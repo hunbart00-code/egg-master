@@ -19,7 +19,7 @@ t('data integrity', () => {
   for (let w = 0; w <= 10; w++) assert.strictEqual(PETS_BY_WORLD[w].length, 6, 'world ' + w);
   for (let w = 1; w <= 10; w++) for (const g of GRADES) assert.ok(PETS_BY_WORLD[w].some(p => p.grade === g.id), `w${w} ${g.id}`);
   assert.strictEqual(RELICS.length, 15);
-  assert.strictEqual(DEX_TOTAL, 198);
+  assert.strictEqual(DEX_TOTAL, 330);
   for (const q of DEFAULT_QUESTIONS) { assert.ok(q.a >= 0 && q.a < q.c.length); assert.strictEqual(new Set(q.c).size, q.c.length, '중복 보기: ' + q.q); }
 });
 
@@ -136,13 +136,13 @@ t('evolution with coins', () => {
   assert.strictEqual(c2, 100 * CONFIG.EVO_COST[1] * 1);
   s.coins = c2 - 1;
   assert.strictEqual(EM.evolve(s, 'u1').reason, 'coins');
-  s.coins = 1e9;
-  const r = EM.evolve(s, 'u1'); assert.ok(r.ok);
+  s.coins = 1e9; s.dust = 1e4;
+  const r = EM.evolve(s, 'u1', Date.now(), { useDust: true }); assert.ok(r.ok && r.success);
   assert.strictEqual(r.pet.tier, 'e2');
   assert.strictEqual(EM.petCps(r.pet), 10 * TIERS[1].mult);
   assert.ok(s.unlockedDex.includes('w1_01_e2'));
   assert.strictEqual(evoName('w1_01', 'e2'), '덩굴 재칼로프');
-  assert.ok(EM.evolve(s, 'u1').ok);
+  assert.ok(EM.evolve(s, 'u1', Date.now(), { useDust: true }).success);
   assert.strictEqual(s.inventory[0].tier, 'e3');
   assert.strictEqual(EM.evolve(s, 'u1').reason, 'max');
   assert.strictEqual(s.stats.evolved, 2);
@@ -266,6 +266,40 @@ t('mystery egg + auto sell + dex set reward', () => {
   assert.strictEqual(s2.dexRewards.includes('w1_e1'), done);
 });
 
+t('evolution failure + grinding', () => {
+  const s = EM.newState('x'); s.coins = 1e12;
+  s.inventory.push({ uid: 'u1', petId: 'w1_01', grade: 'rare', tier: 'e1', trait: 'swift', baseCps: 10, baseAtk: 1, locked: false, w: 1 });
+  EM.setRng(() => 0.99);                                   // 무조건 실패
+  const f = EM.evolve(s, 'u1');
+  assert.ok(f.ok && !f.success); assert.strictEqual(s.inventory[0].tier, 'e1'); assert.strictEqual(s.inventory[0].evoFail, 1);
+  assert.ok(Math.abs(EM.evoChance(s, s.inventory[0]).base - (CONFIG.EVO_RATE.e2 + CONFIG.EVO_FAIL_BONUS)) < 1e-9);
+  // 갈갈이: 장착·최애는 빠지고 가루가 쌓임
+  for (let i = 0; i < 5; i++) s.inventory.push({ uid: 'g' + i, petId: 'w1_02', grade: 'common', tier: i < 4 ? 'e1' : 'e2', trait: 'swift', baseCps: 1, baseAtk: 1, locked: i === 0, w: 1 });
+  s.equippedPetIds = ['g1'];
+  const g = EM.grindPets(s, ['g0', 'g1', 'g2', 'g3', 'g4']);
+  assert.strictEqual(g.count, 3); assert.strictEqual(s.dust, 1 + 1 + 3);
+  // 가루로 100% 만들면 반드시 성공
+  s.dust = 1000;
+  const c = EM.evoChance(s, s.inventory[0], true); assert.strictEqual(c.rate, 1);
+  assert.ok(EM.evolve(s, 'u1', Date.now(), { useDust: true }).success);
+  assert.strictEqual(s.dust, 1000 - c.dustUse);
+  EM.setRng(Math.random);
+});
+
+t('fusion to ultimate/transcend + catch-up', () => {
+  const s = EM.newState('f'); s.unlockedWorld = 4; s.stats.maxWorld = 4;
+  for (let i = 0; i < 3; i++) s.inventory.push({ uid: 'm' + i, petId: 'w1_06', grade: 'mythic', tier: 'e3', trait: 'swift', baseCps: 100 + i, baseAtk: 3, locked: false, w: 1 });
+  s.inventory.push({ uid: 'c', petId: 'w4_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 5e4, baseAtk: 1, locked: false, w: 4 });
+  assert.strictEqual(EM.fuseTargets(s).length, 1);
+  const r = EM.fuse(s, 'w1_06', 'e3');
+  assert.ok(r.ok); assert.strictEqual(r.pet.tier, 'e4'); assert.strictEqual(r.pet.uid, 'm2'); assert.strictEqual(s.inventory.length, 2);
+  assert.strictEqual(r.pet.w, 4);
+  assert.strictEqual(evoName('w1_06', 'e4'), '궁극 ' + evoName('w1_06', 'e3'));
+  EM.autoEquip(s); assert.strictEqual(s.equippedPetIds[0], 'm2');
+  assert.strictEqual(EM.fuse(s, 'w1_06', 'e4').reason, 'need');
+  assert.strictEqual(EM.nextTier('e3'), null);
+});
+
 console.log(`\n통과 ${pass}개`);
 
 t('question bank + evo names', () => {
@@ -289,7 +323,7 @@ t('grade order: higher grade always earns more (same world, same stage)', () => 
   const old = EM.normalize({ inventory: [
     { uid: 'c', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 14, baseAtk: 0.4, w: 1 },
     { uid: 'l', petId: 'w1_01', grade: 'legendary', tier: 'e1', trait: 'swift', baseCps: 40, baseAtk: 1.2, w: 1 }] });
-  assert.strictEqual(old.statVer, 2);
+  assert.strictEqual(old.statVer, 3);
   assert.ok(old.inventory[1].baseCps > old.inventory[0].baseCps * 20);
   const again = EM.normalize(JSON.parse(JSON.stringify(old)));
   assert.strictEqual(again.inventory[0].baseCps, old.inventory[0].baseCps);

@@ -31,9 +31,10 @@ function renderPetVisual(pet, opt = {}) {
   const def = PET_BY[pet.petId];
   const tr = TRAIT_BY[pet.trait] || {};
   const size = opt.size || 40;
-  const scale = opt.noScale ? 1 : (tr.scale || 1) * ({ e2: 1.12, e3: 1.32 }[pet.tier] || 1);
+  const scale = opt.noScale ? 1 : (tr.scale || 1) * ({ e2: 1.12, e3: 1.32, e4: 1.42, e5: 1.52 }[pet.tier] || 1);
   // 진화 그림: evo/<펫>_e2.png(정면) · walk/<펫>_e2.png(걷기). 없으면 1단계 그림 + 임시 장식(날개·왕관·빛)
-  const evo = pet.tier && pet.tier !== 'e1' ? pet.petId + '_' + pet.tier : null;
+  const atier = ART_TIER(pet.tier || 'e1');
+  const evo = atier !== 'e1' ? pet.petId + '_' + atier : null;
   const evoImg = evo ? asset('evo/' + evo) : null;
   const deco = evo && !evoImg;
   const cls = ['pv', 'mv-' + moveOf(pet.petId, pet.tier), 't-' + pet.tier, 'tr-' + pet.trait, opt.shadow ? 'shadow' : '', evoImg ? 'evo-art' : '', deco ? 'evo-deco' : ''].join(' ');
@@ -46,7 +47,7 @@ function renderPetVisual(pet, opt = {}) {
   const crownAt = key => { if (!tr.crown || opt.shadow || !asset('ui/crown_px')) return ''; const h = (typeof HEAD !== 'undefined' && HEAD[key]) || [0.5, 0.12, 64]; return `<span class="pv-crown" style="--hx:${(h[0] * 100).toFixed(2)}%;left:var(--hx);top:${(h[1] * 100).toFixed(2)}%;width:${(15 / h[2] * 100 * 1.1).toFixed(2)}%;background-image:url(${asset('ui/crown_px')})"></span>`; };
   const animHTML = am ? `<span class="pv-anim${opt.anim ? ' auto' : ''}"><span class="pv-anim-in" style="background-image:url(${asset('anim/' + evo)});--n:${am[0]};--r:${am[1]};--end:${(am[0] / (am[0] - 1) * 100).toFixed(3)}%;${opt.anim ? `animation-duration:${(am[0] * 0.11).toFixed(2)}s;animation-timing-function:steps(${am[0]})` : ''}">${crownAt('anim/' + evo)}</span></span>` : '';
   // 대기 모션(풀 뜯기·깃털 다듬기 등): 무대에서 가끔 한 번씩 — 평소엔 숨김
-  const ik = pet.petId + '_' + (pet.tier || 'e1');
+  const ik = pet.petId + '_' + atier;
   const im = opt.walker && typeof IDLE_META !== 'undefined' && IDLE_META[ik] && asset('idle/' + ik) ? IDLE_META[ik] : null;
   const idleHTML = im ? `<span class="pv-idle"><span class="pv-idle-in" style="background-image:url(${asset('idle/' + ik)});--n:${im[0]};--r:${im[1]}">${crownAt('idle/' + ik)}</span></span>` : '';
   const hue = def.hue ? `filter:hue-rotate(${def.hue}deg)` : '';
@@ -96,11 +97,11 @@ function renderPetVisual(pet, opt = {}) {
   const UI = {
     tab: 'quiz', shopSub: 'egg', petSub: 'bag', dexSub: 'pets',
     bagFilter: 'all', bagSort: 'cps', enchantUid: null, showProbs: false,
-    quizFx: null, teacher: false, sellArm: null, resetArm: false, bulk: null, modal: null,
+    quizFx: null, teacher: false, sellArm: null, resetArm: false, bulk: null, modal: null, useDust: false, grind: null, millAng: 0,
   };
   const REASON = {
     coins: '코인이 부족해요', gems: '보석이 부족해요', tokens: '환생 토큰이 부족해요', keys: '유물 열쇠가 없어요',
-    bag: `가방이 가득 찼어요 (${CONFIG.INVENTORY_MAX}마리)! 겹치는 펫을 방출해 주세요`, full: '장착 칸이 가득 찼어요',
+    need: '같은 펫이 더 필요해요', bag: `가방이 가득 찼어요 (${CONFIG.INVENTORY_MAX}마리)! 겹치는 펫을 방출해 주세요`, full: '장착 칸이 가득 찼어요',
     max: '더 이상 올릴 수 없어요', needQuiz: '퀴즈 정답이 더 필요해요', needPrev: '앞 월드를 먼저 열어야 해요',
     locked: '아직 잠긴 월드예요', count: '동시 부화가 아직 안 열렸어요', cooldown: '잠깐! 3초 쉬었다가 풀어요',
     cond: '환생 조건을 아직 못 채웠어요', none: '펫을 찾을 수 없어요',
@@ -305,16 +306,16 @@ function renderPetVisual(pet, opt = {}) {
   function xRange() { return [Stage.w * 0.12, Stage.w * 0.88]; }
   // 월드 배경(256×256)마다 나무·연못·놀이기구를 피한 '걸을 수 있는 바닥'(볼록 다각형, 그림 좌표)
   const WALK_AREA = {
-    1: [[50, 55], [200, 50], [220, 90], [215, 165], [175, 182], [80, 188], [45, 165], [40, 90]],
+    1: [[60, 84], [196, 80], [214, 104], [210, 160], [176, 178], [86, 184], [56, 160], [50, 100]],
     2: [[80, 70], [190, 62], [200, 110], [195, 188], [140, 196], [82, 196], [62, 150], [66, 96]],
     3: [[100, 86], [168, 80], [200, 120], [180, 165], [130, 194], [86, 180], [60, 140], [70, 100]],
     4: [[62, 82], [188, 80], [192, 204], [66, 204]],
-    5: [[76, 56], [200, 52], [234, 100], [200, 144], [126, 172], [82, 168], [70, 110]],
-    6: [[52, 96], [204, 90], [210, 168], [194, 184], [62, 186], [46, 164]],
-    7: [[72, 106], [168, 100], [176, 134], [150, 188], [92, 198], [62, 166]],
+    5: [[78, 60], [198, 56], [222, 100], [198, 142], [126, 168], [84, 164], [72, 110]],
+    6: [[64, 100], [192, 96], [200, 150], [184, 180], [76, 182], [58, 150]],
+    7: [[76, 108], [166, 102], [174, 132], [156, 176], [96, 180], [66, 160]],
     8: [[72, 100], [200, 100], [206, 134], [190, 188], [130, 212], [76, 194], [60, 150]],
     9: [[70, 96], [186, 96], [214, 140], [204, 180], [72, 186], [56, 140]],
-    10: [[62, 66], [204, 60], [220, 100], [176, 144], [110, 150], [52, 120]],
+    10: [[70, 80], [196, 76], [214, 104], [176, 140], [112, 146], [60, 118]],
   };
   const AIR = new Set(['fly', 'float', 'jelly']);
   // 배경 그림은 object-fit: cover — 그림 좌표를 무대 좌표로
@@ -337,10 +338,19 @@ function renderPetVisual(pet, opt = {}) {
     }
     return inside;
   }
+  // 선분까지 거리
+  function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+  // 설 수 있는 곳: 바닥(볼록 다각형) 안 + 가장자리에서 몸 절반만큼 떨어져야 함 → 몸이 울타리·놀이기구·연못에 걸치지 않음
+  // (가장자리에서 일정 거리 안쪽 영역도 볼록이라 두 점 사이 직선 길도 늘 안쪽)
   function canStand(mv, x, y) {
     const [x0, x1] = xRange(), [y0, y1] = yRange();
     if (x < x0 || x > x1 || y < y0 || y > y1) return false;
-    return AIR.has(mv) || !$('#scene .scene-img') || inPoly(areaPoly(), x, y);
+    if (!$('#scene .scene-img')) return true;
+    const poly = areaPoly();
+    if (!inPoly(poly, x, y)) return false;
+    const m = Stage.base * (AIR.has(mv) ? 0.35 : 0.55);
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if (segDist(x, y, poly[j][0], poly[j][1], poly[i][0], poly[i][1]) < m) return false;
+    return true;
   }
   // 걸어갈 곳 고르기: 바닥 안에서만(볼록 다각형이라 두 점 사이 직선도 바닥 안) — 나는 펫은 화면 안 어디든
   function pickPoint(mv) {
@@ -560,6 +570,7 @@ function renderPetVisual(pet, opt = {}) {
     $('[data-tab="shop"]').classList.toggle('alert', shop);
     $('[data-tab="pets"]').classList.toggle('alert', pets);
     $('[data-tab="dex"]').classList.toggle('alert', dex);
+    if (bossState().st === 'live') $('[data-tab="battle"]').classList.add('alert');
   }
 
   /* ---------------- 패널 ---------------- */
@@ -571,6 +582,7 @@ function renderPetVisual(pet, opt = {}) {
     const st = el.scrollTop;
     el.innerHTML = VIEWS[UI.tab]();
     el.scrollTop = keepScroll ? st : 0;
+    const gm = el.querySelector('#grindMill canvas'); if (gm) drawMill(gm.getContext('2d'), UI.millAng, UI.millPile || 0);
     updateAffordance();
     updateLive();
   }
@@ -618,6 +630,7 @@ function renderPetVisual(pet, opt = {}) {
     const r = EM.answer(S, BANK, choice, Date.now());
     if (!r.ok) { fail(r); return; }
     UI.quizFx = r;
+    if (r.correct && bossState().st === 'live') { const { dmg } = bossDamage(10); bossAdd(dmg); toast(`⚔️ 퀴즈 일격! ${fmt(dmg)}`, 'gold', 1200); }
     if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600);
     if (r.correct && r.glasses) toast('👓 현자의 안경! 보석 +1', 'good', 1400);
     commit({ panel: true });
@@ -709,7 +722,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   // 100연차: 등급별 개수 + 좋은 것 위주 카드 10장 + 전체는 작은 칸 격자
   function bulkReveal(rs) {
-    const key = r => GRADE_BY[r.pet.grade].rank * 10 + ({ e1: 0, e2: 1, e3: 2 }[r.pet.tier] || 0) + (r.isNew ? 0.5 : 0);
+    const key = r => GRADE_BY[r.pet.grade].rank * 10 + (TIER_IDX[r.pet.tier] || 0) + (r.isNew ? 0.5 : 0);
     const order = rs.map((r, i) => [r, i]).sort((a, b) => key(b[0]) - key(a[0]));
     const cnt = {}; rs.forEach(r => { cnt[r.pet.grade] = (cnt[r.pet.grade] || 0) + 1; });
     const sold = rs.reduce((a, r) => a + (r.autoSold || 0), 0);
@@ -945,7 +958,7 @@ function renderPetVisual(pet, opt = {}) {
   /* ----- 펫 ----- */
   function viewPets() {
     const eq = EM.equippedPets(S), slots = EM.slotCount(S);
-    const ready = EM.evolveTargets(S).filter(x => x.equipped && x.affordable).length;
+    const ready = EM.evolveTargets(S).filter(x => x.equipped && x.affordable).length + EM.fuseTargets(S).length;
     let h = `<div class="ptitle"><h2>${ico('tabs/pets', '🎒', 32)} 펫</h2><span class="chip">가방 ${S.inventory.length}/${CONFIG.INVENTORY_MAX}</span></div>`;
     h += `<div class="card"><div class="row-between"><h3>장착 ${eq.length}/${slots}칸</h3><button class="btn btn-blue sm" data-act="autoEquip">${ico('icons/auto', '⚡', 18)} 최고 펫 자동 장착</button></div><div class="slots">`;
     for (let i = 0; i < slots; i++) {
@@ -957,8 +970,8 @@ function renderPetVisual(pet, opt = {}) {
       h += `<button class="slot buy" data-act="buySlot" data-cost="${c}"><b>+1칸</b>${fmt(c)}<br>코인</button>`;
     }
     h += `</div><div class="stat-line"><span>수익 <b>${fmt(EM.idleCps(S))}/초</b></span><span>전투력 <b>${fmt(EM.totalPower(S))}</b></span><span>슬롯 최대 ${CONFIG.MAX_SLOTS}칸 (코인 3칸 + 환생 6칸)</span></div></div>`;
-    h += `<div class="seg">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}</div>`;
-    return h + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : viewEnchant());
+    h += `<div class="seg">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'grind', '<i class="i-dust"></i> 갈갈이')}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}</div>`;
+    return h + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : UI.petSub === 'grind' ? viewGrind() : viewEnchant());
   }
   function sortPets(list) {
     const tierIdx = t => TIERS.findIndex(x => x.id === t);
@@ -997,8 +1010,23 @@ function renderPetVisual(pet, opt = {}) {
     }).join('')}</div>`;
   }
   function viewEvolve() {
-    const all = EM.evolveTargets(S);
-    if (!all.length) return `<div class="card empty"><div class="big">🌟</div>${S.inventory.length ? '모두 최종 진화!' : '알을 먼저 부화시켜요'}</div>`;
+    const all = EM.evolveTargets(S), fz = EM.fuseTargets(S);
+    if (!all.length && !fz.length) return `<div class="card empty"><div class="big">🌟</div>${S.inventory.length ? '진화할 펫이 없어요' : '알을 먼저 부화시켜요'}</div>`;
+    let h = `<div class="evo-top">${tierBadge('e2')}<span>×${TIER_BY.e2.mult}</span>${tierBadge('e3')}<span>×${TIER_BY.e3.mult}</span>${tierBadge('e4')}<span>×${TIER_BY.e4.mult}</span>${tierBadge('e5')}<span>×${TIER_BY.e5.mult}</span>
+      <button class="dust-tg ${UI.useDust ? 'on' : ''}" data-act="useDust"><i class="i-dust"></i> 가루 ${fmt(S.dust || 0)} · ${UI.useDust ? '확률 올리기 켬' : '확률 올리기 끔'}</button></div>`;
+    // 합성: 같은 펫 ★★★·궁극 3마리
+    if (fz.length) {
+      h += `<div class="card evo-list fuse-box"><div class="fuse-head">💠 합성 <small>같은 펫 ${CONFIG.FUSE_NEED}마리 → 한 단계 위</small></div>`;
+      for (const f of fz.slice(0, 12)) {
+        const p = f.pets[0];
+        h += `<div class="evo-item ready g-${p.grade}"><div class="evo-pair">${f.pets.slice(0, 3).map(q => renderPetVisual(q, { size: 26, max: 1, noScale: true })).join('')}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: f.next, trait: p.trait }, { size: 40, max: 1, noScale: true })}</div>
+          <div class="evo-info"><div class="evo-nm"><b>${esc(evoName(p.petId, f.next))}</b><i class="evo-cnt">${f.count}/${CONFIG.FUSE_NEED}</i></div>
+          <div class="evo-to">${tierBadge(f.next)}<span>수익 ×${TIER_BY[f.next].mult / TIER_BY[f.tier].mult}</span></div></div>
+          <button class="btn btn-purple sm evo-go" data-act="fuse" data-pid="${p.petId}" data-tier="${f.tier}">합성</button></div>`;
+      }
+      h += '</div>';
+    }
+    if (!all.length) return h;
     // 같은 펫·단계·등급(장착 안 한 것)은 한 줄로 묶고, 버튼은 그중 가장 센 펫을 진화
     const rows = [], by = new Map();
     for (const x of all) {
@@ -1008,19 +1036,82 @@ function renderPetVisual(pet, opt = {}) {
       if (r) r.n++; else { const nr = Object.assign({ n: 1 }, x); by.set(k, nr); rows.push(nr); }
     }
     const shown = rows.slice(0, 30);
-    let h = `<div class="evo-top">${tierBadge('e2')}<span>수익 ×${TIER_BY.e2.mult}</span>${tierBadge('e3')}<span>수익 ×${TIER_BY.e3.mult}</span></div><div class="card evo-list">`;
+    h += '<div class="card evo-list">';
     for (const x of shown) {
       const p = x.pet, nt = x.next, seen = EM.hasDex(S, p.petId, nt), cps = EM.petCps(p);
+      const ch = EM.evoChance(S, p, UI.useDust), pct = Math.round(ch.rate * 100);
       h += `<div class="evo-item g-${p.grade}${x.affordable ? ' ready' : ''}">
         <div class="evo-pair">${renderPetVisual(p, { size: 40, max: 1, noScale: true })}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: nt, trait: p.trait }, { size: 40, max: 1, noScale: true, shadow: !seen })}</div>
         <div class="evo-info"><div class="evo-nm"><b>${esc(petName(p))}</b>${x.equipped ? '<i class="evo-eq">장착</i>' : ''}${x.n > 1 ? `<i class="evo-cnt">×${x.n}</i>` : ''}</div>
           <div class="evo-to">${tierBadge(nt)}<span>${seen ? esc(evoName(p.petId, nt)) : '???'}</span></div>
           <div class="evo-cps">${COIN_S} ${fmt(cps)} → <b>${fmt(cps / TIER_BY[p.tier].mult * TIER_BY[nt].mult)}</b>/초</div></div>
-        <button class="btn ${x.affordable ? 'btn-orange' : 'btn-gray'} sm evo-go" data-act="evolve" data-uid="${p.uid}" data-cost="${x.cost}">진화 ${COIN_S} ${fmt(x.cost)}</button></div>`;
+        <div class="evo-side"><span class="evo-rate r${Math.min(10, Math.floor(pct / 10))}">${pct}%${ch.use ? ` <i class="i-dust"></i>${fmt(ch.dustUse)}` : ''}</span>
+        <button class="btn ${x.affordable ? 'btn-orange' : 'btn-gray'} sm evo-go" data-act="evolve" data-uid="${p.uid}" data-cost="${x.cost}">진화 ${COIN_S} ${fmt(x.cost)}</button></div></div>`;
     }
     h += '</div>';
     if (rows.length > shown.length) h += `<p class="evo-more">+${rows.length - shown.length}종 더</p>`;
     return h;
+  }
+  /* 맷돌(도트, 캔버스 96×72): 아랫돌·윗돌·손잡이·가루 더미 */
+  function drawMill(g, ang, pile, drops) {
+    g.clearRect(0, 0, 96, 72); g.imageSmoothingEnabled = false;
+    const ell = (cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); g.fillStyle = typeof col === 'function' ? col(y) : col; g.fillRect(Math.round(cx - h), Math.round(cy + y), h * 2, 1); } };
+    const stone = (cx, cy, rx, ry, th, top, side, dark) => {
+      for (let k = th; k > 0; k--) ell(cx, cy + k, rx, ry, k === th ? dark : side);
+      ell(cx, cy, rx, ry, y => (y < -ry / 3 ? top[0] : y < ry / 3 ? top[1] : top[2]));
+      // 돌 무늬(점)
+      g.fillStyle = dark; for (let i = 0; i < 9; i++) { const a = i * 2.4 + ang * (cy < 40 ? 1 : 0), r = (i % 3 + 1) / 4; g.fillRect(Math.round(cx + Math.cos(a) * rx * r), Math.round(cy + Math.sin(a) * ry * r), 1, 1); }
+    };
+    // 가루 더미(오른쪽 아래)
+    if (pile > 0) { const h = Math.min(14, 3 + pile); for (let y = 0; y < h; y++) { const w = Math.round((y + 1) * 1.6); g.fillStyle = y < 2 ? '#f3d6ff' : y % 3 ? '#b67cff' : '#8a4fe0'; g.fillRect(84 - w, 66 - h + y, w * 2, 1); } }
+    stone(44, 46, 34, 11, 8, ['#a9a6b8', '#918ea3', '#7b788e'], '#6a677c', '#3f3c50');
+    // 홈(가루 나오는 곳)
+    g.fillStyle = '#3f3c50'; g.fillRect(74, 48, 6, 3); g.fillStyle = '#b67cff'; if (drops) g.fillRect(77, 51, 2, 2);
+    const hx = 44 + Math.cos(ang) * 19, hy = 34 + Math.sin(ang) * 6;
+    const handle = () => { g.fillStyle = '#5a3418'; g.fillRect(Math.round(hx) - 1, Math.round(hy) - 12, 3, 12); g.fillStyle = '#8b5a2b'; g.fillRect(Math.round(hx), Math.round(hy) - 12, 1, 12); g.fillStyle = '#c98a4b'; g.fillRect(Math.round(hx) - 1, Math.round(hy) - 13, 3, 2); };
+    if (Math.sin(ang) < 0) handle();
+    stone(44, 34, 27, 9, 6, ['#c4c1d2', '#adaabd', '#97949f'], '#7b788e', '#4a475b');
+    g.fillStyle = '#2b2838'; ell(44, 33, 5, 2, '#2b2838');
+    if (Math.sin(ang) >= 0) handle();
+  }
+  // 갈기 연출: 펫이 하나씩 구멍으로 쏙 → 맷돌이 돌고 → 보라 가루가 더미로
+  function grindFx(pets) {
+    const cv = $('#grindMill canvas'); if (!cv || RM) return;
+    const g = cv.getContext('2d');
+    const imgs = pets.map(p => { const i = new Image(); i.src = evoSpriteSrc(p.petId, p.tier); return i; });
+    const t0 = performance.now(), dur = 600 + imgs.length * 90, a0 = UI.millAng, pile0 = UI.millPile || 0;
+    const parts = [];
+    const step = now => {
+      const t = now - t0, c = $('#grindMill canvas'); if (c !== cv) return;
+      const k = Math.min(1, t / dur);
+      UI.millAng = a0 + k * Math.PI * 6;
+      UI.millPile = pile0 + k * 6;
+      drawMill(g, UI.millAng, UI.millPile, k < 1);
+      // 떨어지는 펫
+      imgs.forEach((im, i) => {
+        const tt = (t - i * 90) / 380; if (tt < 0 || tt > 1 || !im.complete) return;
+        const sz = Math.max(2, Math.round(18 * (1 - tt * 0.8))), y = Math.round(-14 + tt * 44);
+        g.drawImage(im, 44 - sz / 2, y - sz / 2, sz, sz);
+      });
+      if (k < 1 && Math.random() < 0.8) parts.push({ x: 78, y: 52, vx: Math.random() * 18 - 4, vy: -Math.random() * 20, l: 0 });
+      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l += 16; q.x += q.vx * 0.016; q.y += q.vy * 0.016; q.vy += 80 * 0.016; if (q.l > 500 || q.y > 66) { parts.splice(i, 1); continue; } g.fillStyle = q.l % 3 ? '#d7a9ff' : '#fff2ff'; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); }
+      if (k < 1 || parts.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  /* 갈갈이: 남는 펫을 갈아서 진화 가루로 */
+  function viewGrind() {
+    const sel = UI.grind || (UI.grind = { common: true, rare: true, epic: false, legendary: false, mythic: false, e2: false });
+    const grades = GRADES.map(g => g.id).filter(k => sel[k]);
+    const uids = EM.bulkSellTargets(S, grades, sel.e2 ? ['e1', 'e2'] : ['e1']);
+    const dust = uids.reduce((a, u) => a + EM.dustValue(EM.getPet(S, u)), 0);
+    const pv = uids.slice(0, 14).map(u => EM.getPet(S, u));
+    return `<div class="card grind-card"><div class="grind-mill" id="grindMill"><canvas width="96" height="72"></canvas></div>
+      <div class="grind-main"><div class="grind-have"><i class="i-dust"></i> 진화 가루 <b>${fmt(S.dust || 0)}</b></div>
+      <div class="filters">${GRADES.map(g => `<button class="fchip g g-${g.id} ${sel[g.id] ? 'on' : ''}" data-act="grindToggle" data-k="${g.id}">${g.name}</button>`).join('')}
+      <button class="fchip ${sel.e2 ? 'on' : ''}" data-act="grindToggle" data-k="e2">★★ 포함</button></div>
+      <div class="grind-pv">${pv.map(p => `<span class="gp g-${p.grade}">${renderPetVisual(p, { size: 22, max: 1, noScale: true })}</span>`).join('')}${uids.length > pv.length ? `<span class="gp more">+${uids.length - pv.length}</span>` : ''}</div>
+      <button class="btn btn-purple grind-go" data-act="grind" ${uids.length ? '' : 'disabled'}>${uids.length}마리 갈기 → <i class="i-dust"></i> ${fmt(dust)}</button></div></div>`;
   }
   function viewEnchant() {
     let p = UI.enchantUid && EM.getPet(S, UI.enchantUid);
@@ -1049,14 +1140,16 @@ function renderPetVisual(pet, opt = {}) {
     const def = PET_BY[p.petId], tr = TRAIT_BY[p.trait], b = EM.getBonuses(S);
     const eq = S.equippedPetIds.includes(uid);
     const origin = def.world === 0 ? `스페셜 (${WORLDS[p.w - 1].name} ×${CONFIG.MYSTERY_MULT})` : `${WORLDS[def.world - 1].name} 월드`;
-    const nt = EM.nextTier(p.tier), ec = EM.evolveCost(p);
+    const nt = EM.nextTier(p.tier), ec = EM.evolveCostNow(S, p);
     const armed = UI.sellArm === uid;
     openModal(`<div class="pd g-${p.grade}"><div class="pd-vis">${renderPetVisual(p, { size: 62, anim: true })}</div>
       <h2>${esc(petName(p))}</h2><div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}<span class="chip">${origin}</span>${p.locked ? '<span class="chip">⭐ 최애</span>' : ''}</div>
       <div class="pd-trait"><span style="font-size:26px">${tIco(tr, 32)}</span><b style="font-weight:400;font-size:18px">${tr.name}</b><span class="note keep">${tr.desc}</span></div>
       <div class="pd-stats"><div>코인 수익<b>${fmt(EM.petCps(p) * b.coinMult)}/초</b></div><div>전투력<b>${fmt(EM.petAtk(p) * b.atkMult)}</b></div></div>
       ${evoChain(p, 34)}
-      ${nt ? `<button class="btn btn-orange evo-btn" data-act="evolve" data-uid="${uid}" data-cost="${ec}" ${S.coins >= ec ? '' : 'disabled'}>✨ ${TIER_BY[nt].name}로 진화 ${COIN} ${fmt(ec)}</button>` : '<p class="note keep evo-max">최종 진화</p>'}
+      ${nt ? `<button class="btn btn-orange evo-btn" data-act="evolve" data-uid="${uid}" data-cost="${ec}" ${S.coins >= ec ? '' : 'disabled'}>✨ ${TIER_BY[nt].name}로 진화 ${COIN} ${fmt(ec)} · ${Math.round(EM.evoChance(S, p, UI.useDust).rate * 100)}%</button>`
+        : EM.fuseNext(p.tier) ? (() => { const n = S.inventory.filter(q => q.petId === p.petId && q.tier === p.tier).length; return `<button class="btn btn-purple evo-btn" data-act="fuse" data-pid="${p.petId}" data-tier="${p.tier}" ${n >= CONFIG.FUSE_NEED ? '' : 'disabled'}>💠 ${TIER_BY[EM.fuseNext(p.tier)].name} 합성 (${n}/${CONFIG.FUSE_NEED})</button>`; })()
+        : '<p class="note keep evo-max">최종 단계</p>'}
       <div class="pd-acts">
         <button class="btn ${eq ? 'btn-gray' : ''}" data-act="${eq ? 'unequip' : 'equip'}" data-uid="${uid}">${eq ? '장착 해제' : '장착하기'}</button>
         <button class="btn btn-orange" data-act="fav" data-uid="${uid}">${p.locked ? '⭐ 최애 해제' : '⭐ 최애로 지정'}</button>
@@ -1077,16 +1170,96 @@ function renderPetVisual(pet, opt = {}) {
   }
 
   /* ----- 배틀/보스 ----- */
+  /* ----- 배틀/보스: 선생님이 출현시킨 보스를 반 전체가 같이 때림 ----- */
+  const BOSS_PETS = ['w4_06', 'w9_06', 'w10_06', 'w8_06', 'w5_05', 'w0_06'];
+  const bossName = pid => '보스 ' + evoName(pid, 'e3');
+  function bossState(now = Date.now()) {
+    const v = UI.boss, bo = v && v.boss;
+    if (!bo) return { st: 'none' };
+    const rd = v.raid && v.raid.id === bo.id ? v.raid : { dmg: 0, by: {}, names: {} };
+    const dmg = (rd.dmg || 0) + (UI.bossPend || 0), left = Math.max(0, bo.hp - dmg);
+    const st = left <= 0 ? 'dead' : now > bo.end ? 'gone' : 'live';
+    return { st, bo, rd, dmg, left };
+  }
   function viewBattle() {
-    const b = EM.getBonuses(S);
-    const top = [...EM.equippedPets(S)].sort((x, y) => EM.petAtk(y) - EM.petAtk(x)).slice(0, 3);
-    return `<div class="ptitle"><h2>${ico('tabs/battle', '⚔️', 32)} 배틀 · 보스</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} 트로피 ${S.trophies}</span></div>
-      <div class="card soon"><div class="big">🏟️</div><h3>배틀 아레나와 월드 보스가 곧 열려요!</h3>
-      <p class="note">친구와 1:1 펫 대결, 반 친구들과 힘을 모으는 보스 레이드를 준비하고 있어요.<br>지금부터 전투력을 키워 두세요!</p></div>
-      <div class="card"><h3>내 전투력 ⚔️ ${fmt(EM.totalPower(S))}</h3><div class="kv" style="margin-top:10px">
+    const b = EM.getBonuses(S), B = bossState();
+    let h = `<div class="ptitle"><h2>${ico('tabs/battle', '⚔️', 32)} 배틀 · 보스</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} 트로피 ${S.trophies}</span></div>`;
+    if (B.st === 'live') {
+      const me = ((B.rd.by || {})[Auth.user && Auth.user.no] || 0) + (UI.bossPend || 0);
+      const top = Object.entries(B.rd.by || {}).sort((x, y) => y[1] - x[1]).slice(0, 5);
+      h += `<div class="card boss-card"><div class="boss-top"><b class="boss-name">${esc(bossName(B.bo.pet))}</b><span class="boss-time" id="bossTime"></span></div>
+        <div class="boss-hp"><i id="bossHpBar" style="width:${(B.left / B.bo.hp * 100).toFixed(2)}%"></i><span id="bossHpTxt">${fmt(B.left)} / ${fmt(B.bo.hp)}</span></div>
+        <button class="boss-stage" data-act="bossHit" id="bossStage"><span class="boss-vis">${renderPetVisual({ petId: B.bo.pet, tier: 'e3', trait: 'swift' }, { size: 120, max: 1.4, anim: true, noScale: true })}</span><span class="boss-pops" id="bossPops"></span></button>
+        <div class="boss-me"><span>내 데미지 <b id="bossMine">${fmt(me)}</b></span><span>한 번에 <b>${fmt(EM.totalPower(S))}</b></span><span class="boss-q">퀴즈 정답 = ×10 일격</span></div>
+        ${top.length ? `<div class="boss-rank">${top.map(([no, d], i) => `<span><i>${i + 1}</i>${esc((B.rd.names || {})[no] || no + '번')}<b>${fmt(d)}</b></span>`).join('')}</div>` : ''}</div>`;
+    } else if (B.st === 'dead' || B.st === 'gone') {
+      h += `<div class="card boss-card boss-end ${B.st}"><div class="boss-vis small ${B.st}">${renderPetVisual({ petId: B.bo.pet, tier: 'e3', trait: 'swift' }, { size: 70, max: 1.2, noScale: true })}</div>
+        <h3>${B.st === 'dead' ? '🏆 보스 처치!' : '보스가 도망갔어요'}</h3><p class="note keep">${esc(bossName(B.bo.pet))}</p></div>`;
+    } else {
+      h += `<div class="card boss-card boss-wait"><div class="big">🌑</div><h3>아직 보스가 없어요</h3></div>`;
+    }
+    h += `<div class="card"><h3>내 전투력 ⚔️ ${fmt(EM.totalPower(S))}</h3><div class="kv" style="margin-top:10px">
         <div>전투력 배율<b>×${fmtMult(b.atkMult)}</b></div><div>보스 데미지<b>×${fmtMult(b.bossDmg)}</b></div><div>추가 치명타<b>+${Math.round(b.critChance * 100)}%p</b></div>
-        <div>광폭화 펫<b>${EM.equippedPets(S).filter(p => p.trait === 'berserk').length}마리</b></div></div></div>
-      ${top.length ? `<div class="card"><h3>든든한 우리 팀</h3><div class="pgrid" style="margin-top:8px">${top.map(p => `<button class="pcard g-${p.grade}" data-act="pet" data-uid="${p.uid}">${renderPetVisual(p, { size: 36 })}<span class="pc-name">${esc(petName(p))}</span><span class="pc-cps">⚔️ ${fmt(EM.petAtk(p) * b.atkMult)}</span></button>`).join('')}</div></div>` : ''}`;
+        <div>광폭화 펫<b>${EM.equippedPets(S).filter(p => p.trait === 'berserk').length}마리</b></div></div></div>`;
+    return h;
+  }
+  // 한 번 때리기: 전투력 × 보스 데미지 배율, 치명타(광폭화 등)면 ×3
+  function bossDamage(mult = 1) {
+    const b = EM.getBonuses(S), crit = Math.random() < (b.critChance || 0);
+    return { dmg: Math.max(1, Math.round(EM.totalPower(S) * (b.bossDmg || 1) * mult * (crit ? 3 : 1))), crit };
+  }
+  function bossAdd(dmg) {
+    UI.bossPend = (UI.bossPend || 0) + dmg;
+    const B = bossState();
+    if (B.st === 'dead') bossFlush();
+  }
+  async function bossFlush() {
+    const B = bossState(), u = Auth.user; const d = UI.bossPend || 0;
+    if (!u || !B.bo || d <= 0 || UI.bossFlushing) return;
+    UI.bossFlushing = true; UI.bossPend = 0;
+    const ok = await Auth.raidHit(u.cls, B.bo.id, u.no, u.name || S.name, d);
+    if (!ok) UI.bossPend += d;
+    else { const rd = UI.boss.raid; if (rd && rd.id === B.bo.id && !Auth.hasCloud()) { /* 이 기기 저장은 raidHit 이 이미 반영 */ } else if (rd && rd.id === B.bo.id) { rd.dmg = (rd.dmg || 0) + d; rd.by = rd.by || {}; rd.by[u.no] = (rd.by[u.no] || 0) + d; } }
+    UI.bossFlushing = false; UI.bossFlushAt = Date.now();
+  }
+  async function bossPoll() {
+    const u = Auth.user; if (!u) return;
+    UI.bossPollAt = Date.now();
+    const prev = bossState().st;
+    UI.boss = await Auth.getBoss(u.cls);
+    const B = bossState();
+    if (B.st === 'live' && prev !== 'live') toast(`⚔️ ${bossName(B.bo.pet)} 출현! 배틀 탭으로!`, 'gold', 3200);
+    if (B.st === 'dead') bossClaim(B);
+    $('[data-tab="battle"]') && $('[data-tab="battle"]').classList.toggle('alert', B.st === 'live');
+    if (UI.tab === 'battle' && !UI.modal && (prev !== B.st || B.st === 'live')) { if (prev !== B.st) renderPanel(); else updateBossUI(); }
+  }
+  function bossClaim(B) {
+    const u = Auth.user; if (!u || !B.bo) return;
+    const mine = (B.rd.by || {})[u.no] || 0;
+    if (mine <= 0 || (S.bossClaimed || []).includes(B.bo.id)) return;
+    const r = EM.bossReward(S, B.bo.id, mine / Math.max(1, B.bo.hp));
+    if (!r.ok) return;
+    commit();
+    openModal(`<div class="evo-show cut-done"><div class="hatch-title">🏆 보스 처치!</div>
+      <div class="evo-stage"><div class="evo-new boss-dead">${renderPetVisual({ petId: B.bo.pet, tier: 'e3', trait: 'swift' }, { size: 80, max: 1.2, noScale: true })}</div></div>
+      <div class="pd-stats"><div>보석<b>+${r.gems}</b></div><div>유물 열쇠<b>+${r.keys}</b></div><div>코인<b>+${fmt(r.coins)}</b></div><div>내 데미지<b>${fmt(mine)}</b></div></div>
+      <div class="modal-acts"><button class="btn btn-blue" data-act="close">좋아!</button></div></div>`, { cls: 'hatch-modal', name: 'boss' });
+  }
+  function updateBossUI(now = Date.now()) {
+    if (UI.tab !== 'battle') return;
+    const B = bossState(now); if (B.st !== 'live') { if ($('#bossStage')) renderPanel(); return; }
+    const bar = $('#bossHpBar'), tx = $('#bossHpTxt'), tm = $('#bossTime'), mine = $('#bossMine');
+    if (bar) bar.style.width = (B.left / B.bo.hp * 100).toFixed(2) + '%';
+    if (tx) tx.textContent = `${fmt(B.left)} / ${fmt(B.bo.hp)}`;
+    if (tm) { const l = Math.max(0, (B.bo.end - now) / 1000); tm.textContent = `${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')}`; }
+    if (mine) mine.textContent = fmt(((B.rd.by || {})[Auth.user && Auth.user.no] || 0) + (UI.bossPend || 0));
+  }
+  function bossPop(text, crit) {
+    const box = $('#bossPops'), st = $('#bossStage'); if (!box) return;
+    const el = document.createElement('span'); el.className = 'bp' + (crit ? ' crit' : ''); el.textContent = text;
+    el.style.left = (30 + Math.random() * 40) + '%'; el.style.top = (20 + Math.random() * 30) + '%';
+    box.append(el); setTimeout(() => el.remove(), 800);
+    if (st) { st.classList.remove('hit'); void st.offsetWidth; st.classList.add('hit'); }
   }
 
   /* ----- 도감/기록/환생 ----- */
@@ -1220,99 +1393,162 @@ function renderPetVisual(pet, opt = {}) {
       <button class="btn wide" data-act="close">받기!</button></div>`, { name: 'offline' });
   }
   // ---------- 진화 컷신(디지몬식): 데이터 빛줄기 → 하얗게 빛나며 빙글빙글(옛 모습↔새 모습) → 섬광 → 새 모습 + 이름 ----------
-  function evoSpriteSrc(petId, tier) { return (tier !== 'e1' && asset('evo/' + petId + '_' + tier)) || asset('pets/' + petId); }
+  function evoSpriteSrc(petId, tier) { const t = ART_TIER(tier); return (t !== 'e1' && asset('evo/' + petId + '_' + t)) || asset('pets/' + petId); }
+  /* 진화 연출(2.5D 도트): 원근 바닥 격자가 다가오고, 펫이 떠올라 빛 기둥 속에서 앞뒤로 도는 빛 고리에 감싸여
+     옛 모습↔새 모습이 디더로 뒤섞임 → 성공: 빛 구슬이 터지며 새 모습 / 실패: 빛이 깨져 옛 모습으로 떨어짐 */
   function evoCutscene(o) {
     return new Promise(async done => {
       const load = s => new Promise(r => { if (!s) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
       const [A, B] = await Promise.all([load(o.oldSrc), load(o.newSrc)]);
       if (!A || !B || RM) return done();
-      const H = 124, W = Math.max(124, Math.round(H * innerWidth / Math.max(1, innerHeight)));
-      const wrap = document.createElement('div'); wrap.className = 'evo-cut';
+      const H = 170, W = Math.max(150, Math.round(H * innerWidth / Math.max(1, innerHeight)));
+      const wrap = document.createElement('div'); wrap.className = 'evo-cut' + (o.fail ? ' fail' : '');
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; wrap.append(cv);
       const skip = document.createElement('div'); skip.className = 'evo-skip'; skip.textContent = '터치해서 넘기기'; wrap.append(skip);
-      // 글자는 캔버스에 그리면 확대될 때 깨지므로 HTML로(도트 글꼴 그대로 또렷하게)
       const capT = document.createElement('div'), capB = document.createElement('div');
       capT.className = 'evo-cap top'; capB.className = 'evo-cap bot'; wrap.append(capT, capB);
-      const cap = (el, str) => { if (el.textContent !== str) { el.textContent = str; el.classList.remove('pop'); void el.offsetWidth; if (str) el.classList.add('pop'); } };
+      const cap = (el, str, cls = '') => { if (el.textContent !== str) { el.textContent = str; el.className = 'evo-cap ' + (el === capT ? 'top' : 'bot') + (cls ? ' ' + cls : ''); void el.offsetWidth; if (str) el.classList.add('pop'); } };
       document.body.append(wrap);
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       const pix = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return { w: img.width, h: img.height, d: x.getImageData(0, 0, img.width, img.height).data }; };
       const PA = pix(A), PB = pix(B);
       const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      const bay = (x, y) => BAY[(y & 3) * 4 + (x & 3)] / 16;
       const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-      const GC = hex(o.color || '#ffd84d');
-      // 그림 한 장 → 캔버스 (wl: 하얗게 덮는 정도 0~1, 칸 단위 디더) + 바깥 1칸 테두리 빛
-      const mk = (P, wl) => {
-        const c = document.createElement('canvas'); c.width = P.w + 2; c.height = P.h + 2;
-        const x = c.getContext('2d'), out = x.createImageData(P.w + 2, P.h + 2), d = out.data, s = P.d;
-        const solid = (X, Y) => X >= 0 && Y >= 0 && X < P.w && Y < P.h && s[(Y * P.w + X) * 4 + 3] > 100;
-        for (let y = -1; y <= P.h; y++) for (let X = -1; X <= P.w; X++) {
-          const o4 = ((y + 1) * (P.w + 2) + X + 1) * 4;
-          if (solid(X, y)) {
-            const i = (y * P.w + X) * 4, wht = wl >= 1 || (wl > 0 && BAY[(y & 3) * 4 + (X & 3)] < wl * 16);
-            d[o4] = wht ? 255 : s[i]; d[o4 + 1] = wht ? 255 : s[i + 1]; d[o4 + 2] = wht ? 255 : s[i + 2]; d[o4 + 3] = 255;
-          } else if (wl > 0.3 && (solid(X - 1, y) || solid(X + 1, y) || solid(X, y - 1) || solid(X, y + 1))) {
+      const GCs = o.color || '#ffd84d', GC = hex(GCs);
+      // 두 모습을 발밑 가운데에 맞춰 겹친 한 장: m(0~1)만큼 새 모습, wl만큼 하얗게, 테두리 빛
+      const MW = Math.max(PA.w, PB.w) + 2, MH = Math.max(PA.h, PB.h) + 2;
+      const at = (P, x, y) => { const X = x - ((MW - P.w) >> 1), Y = y - (MH - 1 - P.h); return X >= 0 && Y >= 0 && X < P.w && Y < P.h && P.d[(Y * P.w + X) * 4 + 3] > 100 ? (Y * P.w + X) * 4 : -1; };
+      const cache = new Map();
+      const mix = (m, wl, tint) => {
+        const key = Math.round(m * 16) + ':' + Math.round(wl * 16) + ':' + (tint || '');
+        if (cache.has(key)) return cache.get(key);
+        const c = document.createElement('canvas'); c.width = MW; c.height = MH;
+        const x = c.getContext('2d'), out = x.createImageData(MW, MH), d = out.data;
+        const pick = (X, Y) => { const useB = bay(X, Y) < m; const i = at(useB ? PB : PA, X, Y); return i < 0 ? null : [useB ? PB : PA, i]; };
+        for (let Y = 0; Y < MH; Y++) for (let X = 0; X < MW; X++) {
+          const o4 = (Y * MW + X) * 4, q = pick(X, Y);
+          if (q) {
+            const [P, i] = q, w = wl >= 1 || (wl > 0 && bay(X, Y) < wl);
+            let r = P.d[i], gg = P.d[i + 1], b = P.d[i + 2];
+            if (tint === 'gray') { const l = (r * 0.3 + gg * 0.59 + b * 0.11) * 0.8; r = gg = b = l; }
+            d[o4] = w ? 255 : r; d[o4 + 1] = w ? 255 : gg; d[o4 + 2] = w ? 255 : b; d[o4 + 3] = 255;
+          } else if (wl > 0.3 && (pick(X - 1, Y) || pick(X + 1, Y) || pick(X, Y - 1) || pick(X, Y + 1))) {
             d[o4] = GC[0]; d[o4 + 1] = GC[1]; d[o4 + 2] = GC[2]; d[o4 + 3] = 255;
           }
         }
-        x.putImageData(out, 0, 0); return c;
+        x.putImageData(out, 0, 0); cache.set(key, c); return c;
       };
-      const cache = new Map(), spr = (P, wl) => { const k = (P === PA ? 'a' : 'b') + Math.round(wl * 16); if (!cache.has(k)) cache.set(k, mk(P, Math.round(wl * 16) / 16)); return cache.get(k); };
-      const PAL = [o.color || '#ffd84d', '#3df5ff', '#7dff7a', '#ffffff', '#ff6bf0', '#ffe14d'];
-      const R = Math.random, cx = W >> 1, cy = Math.round(H * 0.5);
-      const streaks = Array.from({ length: Math.round(W / 2.2) }, () => ({ x: Math.floor(R() * W), y: R() * H, len: 4 + Math.floor(R() * 22), v: 60 + R() * 240, c: PAL[Math.floor(R() * PAL.length)] }));
-      const motes = [];
+      const R = Math.random, cx = W >> 1, hz = Math.round(H * 0.52), foot = Math.round(H * 0.7);
+      const PAL = [GCs, '#3df5ff', '#ff6bf0', '#ffffff', '#7dff7a', '#ffe14d'];
       const sp = o.fast ? 0.55 : 1;
-      const T1 = 650 * sp, T2 = 1900 * sp, T3 = 2150 * sp, T4 = 3300 * sp;
-      const dither = (lv, col) => { if (lv <= 0) return; const id = g.getImageData(0, 0, W, H), d = id.data, [r, gg, b] = hex(col); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (lv >= 1 || BAY[(y & 3) * 4 + (x & 3)] < lv * 16) { const i = (y * W + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; } g.putImageData(id, 0, 0); };
-      const text = (str, y, size, col, sh) => { g.font = `bold ${size}px Galmuri11, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = sh || '#000'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) g.fillText(str, cx + dx, y + dy); g.fillStyle = col; g.fillText(str, cx, y); };
-      let t0 = 0, last = 0, theta = 0, ended = false, raf = 0;
+      const T1 = 700 * sp, T2 = 2150 * sp, T3 = T2 + 380 * sp, TE = o.fail ? T2 + 2200 * sp : T3 + 1500 * sp;
+      const rings = [{ r: 38, tilt: 0.26, y: -16, n: 34, v: 1.4, c: PAL[1] }, { r: 46, tilt: -0.22, y: -34, n: 40, v: -1.1, c: PAL[0] }, { r: 32, tilt: 0.3, y: -52, n: 28, v: 1.8, c: PAL[2] }];
+      const motes = [], shards = [], fall = [];
+      const mkBg = fail => {
+        const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+        const sky = fail ? [[11, 10, 20], [18, 16, 32], [23, 20, 42]] : [[10, 8, 32], [21, 13, 51], [40, 18, 78]];
+        const id = x.createImageData(W, H), d = id.data;
+        for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
+          const i = (y * W + X) * 4; let col;
+          if (y < hz) { const f = y / hz * 2, k = Math.min(1, Math.floor(f)), r = f - k; col = bay(X, y) < r ? sky[Math.min(2, k + 1)] : sky[k]; }
+          else if (y === hz) col = fail ? [42, 38, 56] : GC;
+          else { const f = (y - hz) / (H - hz); col = bay(X, y) < f * 0.5 ? (fail ? [16, 15, 26] : [20, 14, 44]) : (fail ? [12, 11, 20] : [12, 10, 28]); }
+          d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+        x.putImageData(id, 0, 0);
+        x.fillStyle = '#ffffff'; for (let i = 0; i < 30; i++) x.fillRect((i * 97 + 13) % W, (i * 53 + 7) % (hz - 4), 1, 1);
+        return c;
+      };
+      const bgOk = mkBg(false), bgFail = o.fail ? mkBg(true) : bgOk;
+      let t0 = 0, last = 0, ended = false, raf = 0, spin = 0, shook = 0;
       const finish = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); wrap.classList.add('out'); setTimeout(() => { wrap.remove(); done(); }, 220); };
       wrap.addEventListener('click', finish);
+      const disc = (x0, y0, rx, ry, col, lv = 1) => { g.fillStyle = col; for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); for (let x = -h; x < h; x++) if (lv >= 1 || bay(x0 + x, y0 + y) < lv) g.fillRect(x0 + x, y0 + y, 1, 1); } };
       const frame = now => {
         if (ended) return;
         if (!t0) t0 = last = now;
         const t = now - t0, dt = Math.min(50, now - last) / 1000; last = now;
-        // 배경: 어둠 + 위로 쏟아지는 데이터 빛줄기 (빨라짐)
-        g.fillStyle = '#0a0820'; g.fillRect(0, 0, W, H);
-        const boost = t < T2 ? 0.5 + t / T2 * 1.6 : 0.8;
-        for (const s of streaks) {
-          s.y -= s.v * boost * dt; if (s.y + s.len < 0) { s.y = H + R() * 20; s.x = Math.floor(R() * W); }
-          g.fillStyle = s.c; g.globalAlpha = 0.55; g.fillRect(s.x, Math.round(s.y), 1, s.len); g.globalAlpha = 1; g.fillRect(s.x, Math.round(s.y), 1, 2);
+        const failing = o.fail && t >= T2 + 520 * sp, dim = failing ? Math.min(1, (t - T2 - 520 * sp) / (400 * sp)) : 0;
+        const k1 = Math.min(1, t / T1), k2 = t < T1 ? 0 : Math.min(1, (t - T1) / (T2 - T1));
+        // ── 하늘·바닥 바탕(한 번 그려 둔 것) + 원근 격자가 화면 쪽으로 다가옴
+        g.drawImage(failing ? bgFail : bgOk, 0, 0);
+        const gcol = failing ? '#4a4660' : GCs, speed = t < T2 ? 0.3 + k2 * 1.6 : o.fail ? 0.2 : 0.5;
+        spin += dt * speed;
+        g.fillStyle = gcol;
+        for (let i = 0; i < 8; i++) {
+          const z = ((i + spin * 2) % 8) / 8, y = Math.round(hz + 2 + (H - hz - 2) * z * z);
+          g.globalAlpha = 0.12 + z * 0.6;
+          for (let x = (y & 1); x < W; x += 2) g.fillRect(x, y, 1, 1);
         }
-        // 가로 띠(스캔라인) 몇 줄
-        for (let k = 0; k < 3; k++) { const yy = Math.floor(((t * 0.06 + k * 53) % (H + 20)) - 10); g.fillStyle = PAL[k + 1]; g.globalAlpha = 0.18; g.fillRect(0, yy, W, 3); }
+        g.globalAlpha = 0.3;
+        for (let i = -9; i <= 9; i++) { const xb = cx + i * W / 7; for (let y = hz + 2; y < H; y += 2) { const f = (y - hz) / (H - hz); g.fillRect(Math.round(cx + (xb - cx) * f), y, 1, 1); } }
         g.globalAlpha = 1;
-        // 동심원 빛 고리 (칸 단위 점선)
-        if (t < T3) for (let k = 0; k < 3; k++) {
-          const rr = ((t * 0.05 + k * 30) % 90) + 6; g.fillStyle = PAL[k % PAL.length];
-          for (let a = 0; a < 64; a++) { if (a % 2) continue; const an = a / 64 * Math.PI * 2; g.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * rr * 0.55), 1, 1); }
+        // ── 빛 기둥
+        const rise = t < T1 ? k1 * 10 : t < T2 ? 10 + Math.sin(t / 140) * 1.5 : o.fail ? (failing ? Math.max(0, 10 - (t - T2 - 520 * sp) / 18) : 12) : Math.max(4, 12 - (t - T2) / 120);
+        const fy = foot - Math.round(rise);
+        if (t > T1 * 0.4 && !failing) {
+          const pw = Math.round(10 + k2 * 10 + Math.sin(t / 90) * 2), lv = Math.min(1, t / T1) * (t > T3 ? Math.max(0, 1 - (t - T3) / 700) : 1);
+          for (let y = 0; y < foot + 4; y++) for (let x = -pw; x <= pw; x++) { const f = Math.abs(x) / pw; if (bay(cx + x, y) < lv * (0.55 - f * 0.5)) { g.fillStyle = f < 0.3 ? '#ffffff' : GCs; g.fillRect(cx + x, y, 1, 1); } }
         }
-        // 뒤쪽 빛살 (새 모습 등장 뒤)
-        if (t >= T3) {
-          const rot = t * 0.0006;
-          for (let k = 0; k < 12; k++) { const an = rot + k / 12 * Math.PI * 2; g.fillStyle = k % 2 ? PAL[0] : '#fff6c2'; for (let r2 = 14; r2 < Math.max(W, H); r2 += 2) g.fillRect(Math.round(cx + Math.cos(an) * r2), Math.round(cy + Math.sin(an) * r2), 1, 1); }
+        // ── 그림자(뜰수록 작아짐)
+        disc(cx, foot + 2, Math.round(26 - rise), 4, '#000000', 0.55);
+        // ── 빛 고리(뒤쪽 반)
+        const ringK = t < T1 ? k1 : t < T2 ? 1 - k2 * 0.25 : o.fail ? (failing ? 0 : 1) : Math.max(0, 1 - (t - T2) / (300 * sp));
+        const drawRing = front => {
+          for (const rg of rings) {
+            const rr = rg.r * (0.4 + 0.6 * ringK) * (t < T2 ? 1 : 1 - Math.min(1, (t - T2) / (300 * sp)) * 0.7);
+            for (let i = 0; i < rg.n; i++) {
+              const a = i / rg.n * Math.PI * 2 + t / 1000 * rg.v * (1 + k2 * 3), z = Math.sin(a);
+              if ((z >= 0) !== front || ringK <= 0) continue;
+              const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(fy + rg.y + z * rr * rg.tilt);
+              g.fillStyle = front ? rg.c : '#5a4a8a'; g.globalAlpha = front ? 1 : 0.7;
+              g.fillRect(x, y, front && i % 3 === 0 ? 2 : 1, front && i % 3 === 0 ? 2 : 1);
+            }
+          }
+          g.globalAlpha = 1;
+        };
+        drawRing(false);
+        // ── 모여드는 빛 알갱이
+        if (t > T1 * 0.4 && t < T2) for (let k = 0; k < 2; k++) { const an = R() * Math.PI * 2, rr = 60 + R() * 50; motes.push({ x: cx + Math.cos(an) * rr, y: fy - 30 + Math.sin(an) * rr * 0.5, c: PAL[Math.floor(R() * PAL.length)] }); }
+        for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.x += (cx - m.x) * 5 * dt; m.y += (fy - 30 - m.y) * 5 * dt; if (Math.abs(m.x - cx) + Math.abs(m.y - fy + 30) < 4 || t >= T2) { motes.splice(i, 1); continue; } g.fillStyle = m.c; g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
+        // ── 몸: 하얗게 → 두 모습이 뒤섞이며 심장 박동처럼 빨라짐 → 성공(새 모습)/실패(옛 모습)
+        let m = 0, wl = 0, sc = 1, jit = 0, tint = '';
+        if (t < T1) wl = k1;
+        else if (t < T2) { wl = 1; const beat = Math.sin((t - T1) / 1000 * (4 + k2 * 22) * Math.PI); m = Math.max(0, Math.min(1, 0.5 + beat * 0.6 * (0.4 + k2))); sc = 1 + Math.max(0, beat) * 0.05 * k2; }
+        else if (!o.fail) { m = 1; wl = Math.max(0, 1 - (t - T3) / (650 * sp)); }
+        else if (!failing) { wl = 1; m = Math.floor(t / 70) % 2; jit = 2; }
+        else { m = 0; wl = dim < 0.5 ? 1 - dim * 2 : 0; }
+        const img = mix(m, wl, tint), dw = Math.round(img.width * sc), dh = Math.round(img.height * sc);
+        if (jit) { for (let b = 0; b < 4; b++) { const sy = Math.floor(img.height * b / 4), sh = Math.ceil(img.height / 4); g.drawImage(img, 0, sy, img.width, sh, Math.round(cx - dw / 2) + Math.round((R() - 0.5) * jit * 2), fy - dh + Math.round(sy * sc), dw, Math.round(sh * sc)); } }
+        else g.drawImage(img, Math.round(cx - dw / 2), fy - dh, dw, dh);
+        drawRing(true);
+        // ── 성공: 빛 구슬이 화면을 덮었다 걷힘 + 바닥 충격파 + 뒤 빛살 + 반짝이 비
+        if (!o.fail && t >= T2 - 140 * sp) {
+          const u = (t - (T2 - 140 * sp)) / (520 * sp), maxR = Math.hypot(W, H);
+          if (u < 1) { const rr = maxR * (1 - (1 - Math.min(1, u)) ** 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dd = Math.hypot(x - cx, (y - fy + 34) * 1.4); if (dd < rr - 3 * bay(x, y)) { g.fillStyle = dd > rr - 5 ? GCs : '#fffbe6'; g.fillRect(x, y, 1, 1); } } }
+          else { const lv = 1 - (t - (T2 + 380 * sp)) / (500 * sp); if (lv > 0) { g.fillStyle = '#fffbe6'; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bay(x, y) < lv) g.fillRect(x, y, 1, 1); } }
+          if (t >= T3) {
+            const w2 = (t - T3) / 900; if (w2 < 1) { const rx = 20 + w2 * W * 0.7, ry = rx * 0.2; g.fillStyle = GCs; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; if (i % 2) g.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(foot + Math.sin(a) * ry), 1, 1); } }
+            if (R() < 0.6) fall.push({ x: R() * W, y: -2, v: 30 + R() * 40, c: PAL[Math.floor(R() * PAL.length)] });
+          }
         }
-        // 모여드는 빛 알갱이
-        if (t > T1 * 0.5 && t < T2) { for (let k = 0; k < 3; k++) { const an = R() * Math.PI * 2, rr = 50 + R() * 60; motes.push({ x: cx + Math.cos(an) * rr, y: cy + Math.sin(an) * rr * 0.7, c: PAL[Math.floor(R() * PAL.length)] }); } }
-        for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.x += (cx - m.x) * 6 * dt; m.y += (cy - m.y) * 6 * dt; if (Math.abs(m.x - cx) + Math.abs(m.y - cy) < 4 || t >= T2) { motes.splice(i, 1); continue; } g.fillStyle = m.c; g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
-        // 몸
-        let P = PA, wl = 0, sx = 1, bob = 0;
-        if (t < T1) { wl = Math.min(1, t / T1) * (0.75 + 0.25 * Math.sin(t / 60)); bob = Math.round(Math.sin(t / 120)); }
-        else if (t < T2) {
-          const k = (t - T1) / (T2 - T1); theta += (5 + k * k * 40) * dt;
-          sx = Math.cos(theta); P = Math.floor(theta / Math.PI) % 2 ? PB : PA; wl = 1;
-        } else if (t < T3) { P = PB; wl = 1; }
-        else { P = PB; wl = Math.max(0, 1 - (t - T3) / (700 * sp)); bob = Math.round(Math.sin((t - T3) / 150)); }
-        const img = spr(P, wl), w2 = Math.max(2, Math.round(img.width * Math.abs(sx)));
-        g.drawImage(img, Math.round(cx - w2 / 2), Math.round(cy - img.height / 2) + bob, w2, img.height);
-        // 섬광
-        if (t >= T2 - 120 * sp && t < T3 + 260 * sp) { const lv = t < T2 + 60 * sp ? (t - (T2 - 120 * sp)) / (180 * sp) : 1 - (t - (T2 + 60 * sp)) / (460 * sp); dither(Math.min(1, lv), '#ffffff'); }
-        // 글자
-        const late = t >= T3 + 200 * sp;
-        cap(capT, t < T2 ? `${o.oldName}의 진화!` : late ? (o.tierName || '') : '');
-        cap(capB, late ? o.newName : '');
-        if (t >= T4) return finish();
+        // ── 실패: 빛이 깨져 조각이 흩어지고 화면이 어두워지며 살짝 흔들림
+        if (o.fail && failing && !shook) { shook = 1; for (let i = 0; i < 60; i++) { const an = R() * Math.PI * 2, v = 30 + R() * 90; shards.push({ x: cx, y: fy - 30, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 40, c: R() < 0.5 ? '#ffffff' : GCs }); } }
+        for (let i = shards.length - 1; i >= 0; i--) { const q = shards[i]; q.vy += 140 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > foot + 6) { q.y = foot + 6; q.vx *= 0.6; q.vy *= -0.3; } g.fillStyle = dim > 0.7 ? '#5a5670' : q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); }
+        for (let i = fall.length - 1; i >= 0; i--) { const q = fall[i]; q.y += q.v * dt; if (q.y > H) { fall.splice(i, 1); continue; } g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 2); }
+        if (dim > 0) { g.fillStyle = '#05040c'; g.globalAlpha = dim * 0.3; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+        cv.style.transform = o.fail && failing && t < T2 + 760 * sp ? `translate(${Math.round((R() - 0.5) * 8)}px, ${Math.round((R() - 0.5) * 6)}px)` : '';
+        // ── 글자(HTML)
+        if (!o.fail) {
+          const late = t >= T3 + 150 * sp;
+          cap(capT, t < T2 ? `${o.oldName}의 진화!` : late ? (o.tierName || '') : '');
+          cap(capB, late ? o.newName : '');
+        } else {
+          cap(capT, t < T2 ? `${o.oldName}의 진화!` : failing ? '진화 실패…' : '', failing ? 'bad' : '');
+          cap(capB, failing && t > T2 + 900 * sp ? (o.failMsg || '') : '', 'sub');
+        }
+        if (t >= TE) return finish();
         raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
@@ -1321,16 +1557,29 @@ function renderPetVisual(pet, opt = {}) {
   async function showEvolve(r) {
     const p = r.pet;
     UI.modalNoClose = true;
-    await evoCutscene({ oldSrc: evoSpriteSrc(p.petId, r.from), newSrc: evoSpriteSrc(p.petId, p.tier), color: GRADE_BY[p.grade].color,
-      oldName: evoName(p.petId, r.from), newName: petName(p), tierName: TIER_BY[p.tier].name + ' 진화', fast: S.settings.fastHatch });
+    const fail = r.success === false;
+    const col = r.to === 'e4' ? '#ffc21a' : r.to === 'e5' ? '#ff6bd5' : GRADE_BY[p.grade].color;
+    await evoCutscene({ oldSrc: evoSpriteSrc(p.petId, r.from), newSrc: evoSpriteSrc(p.petId, r.to || p.tier), color: col, fail,
+      oldName: evoName(p.petId, r.from), newName: petName(p), tierName: (r.fused ? TIER_BY[p.tier].name + ' 합성' : TIER_BY[p.tier].name + ' 진화'),
+      failMsg: fail ? `다음 확률 ${Math.round((r.next || 0) * 100)}%` : '', fast: S.settings.fastHatch });
     UI.modalNoClose = false;
+    if (fail) return showEvolveFail(r);
     showEvolveCard(r);
+  }
+  function showEvolveFail(r) {
+    const p = r.pet;
+    openModal(`<div class="evo-show evo-fail cut-done g-${p.grade}"><div class="hatch-title">진화 실패…</div>
+      <div class="evo-stage"><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
+      <div class="evo-names"><span class="nw">${esc(petName(p))}</span></div>
+      <div class="pd-stats"><div>이번 확률<b>${Math.round((r.rate || 0) * 100)}%</b></div><div>다음 확률<b class="up">${Math.round((r.next || 0) * 100)}%</b></div></div>
+      <div class="modal-acts"><button class="btn btn-blue" data-act="close">확인</button><button class="btn btn-orange" data-act="evolve" data-uid="${p.uid}" data-cost="${EM.evolveCostNow(S, p)}">다시 진화 ${COIN} ${fmt(EM.evolveCostNow(S, p))}</button></div></div>`, { cls: 'hatch-modal', name: 'evolve' });
+    updateAffordance();
   }
   function showEvolveCard(r) {
     const p = r.pet, b = EM.getBonuses(S);
     const old = { petId: p.petId, tier: r.from, trait: p.trait };
     const before = EM.petCps(old.tier ? Object.assign({}, p, { tier: r.from }) : p) * b.coinMult, after = EM.petCps(p) * b.coinMult;
-    openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">✨ 진화!</div>
+    openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">${r.fused ? '💠 합성!' : '✨ 진화!'}</div>
       <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 92, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
       <div class="evo-names"><span>${esc(evoName(p.petId, r.from))}</span><b>▶</b><span class="nw">${esc(petName(p))}</span></div>
       <div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${r.isNew ? '<span class="chip new">도감 NEW!</span>' : ''}</div>
@@ -1406,10 +1655,49 @@ function renderPetVisual(pet, opt = {}) {
       commit();
     },
     evolve: el => {
-      const r = EM.evolve(S, el.dataset.uid);
+      const r = EM.evolve(S, el.dataset.uid, Date.now(), { useDust: !!UI.useDust });
       if (!r.ok) return fail(r);
       commit();
       showEvolve(r);
+    },
+    fuse: el => {
+      const r = EM.fuse(S, el.dataset.pid, el.dataset.tier);
+      if (!r.ok) return fail(r);
+      closeModal(); commit();
+      showEvolve(r);
+    },
+    useDust: () => { UI.useDust = !UI.useDust; renderPanel(); },
+    bossHit: () => {
+      if (bossState().st !== 'live') return;
+      const now = Date.now(); if (now - (UI.bossTapAt || 0) < 280) return; UI.bossTapAt = now;
+      const { dmg, crit } = bossDamage(1);
+      bossAdd(dmg); bossPop((crit ? '치명타! ' : '') + fmt(dmg), crit); updateBossUI();
+      if (bossState().st === 'dead') { bossFlush().then(() => bossPoll()); }
+    },
+    tBossPick: el => { UI.tBoss = Object.assign(UI.tBoss || {}, { pet: el.dataset.v }); renderTeacher(); },
+    tBossMin: el => { UI.tBoss = Object.assign(UI.tBoss || {}, { min: +el.dataset.v }); renderTeacher(); },
+    tBossLv: el => { UI.tBoss = Object.assign(UI.tBoss || {}, { lv: el.dataset.v }); renderTeacher(); },
+    tBossGo: async () => {
+      const t = Auth.teacher; if (!t) return;
+      const c = Object.assign({ pet: BOSS_PETS[0], min: 10, lv: 'mid' }, UI.tBoss || {});
+      const sum = (UI.tPowers || []).reduce((a, x) => a + x, 0) || 2e3 * Math.max(10, (UI.tPowers || []).length);
+      const f = { easy: 0.12, mid: 0.25, hard: 0.45 }[c.lv] || 0.25;
+      const hp = Math.max(1000, Math.round(sum * 2 * c.min * 60 * f));
+      const ok = await Auth.setBoss(t.cls, { id: 'b' + Date.now().toString(36), pet: c.pet, hp, at: Date.now(), end: Date.now() + c.min * 60000 });
+      toast(ok ? `⚔️ ${bossName(c.pet)} 출현!` : '보스를 못 올렸어요(온라인 연결 확인)', ok ? 'gold' : 'bad', 2600);
+      UI.tBossV = await Auth.getBoss(t.cls); renderTeacher();
+    },
+    tBossStop: async () => { const t = Auth.teacher; if (!t) return; await Auth.setBoss(t.cls, null); toast('보스를 철수시켰어요'); UI.tBossV = await Auth.getBoss(t.cls); renderTeacher(); },
+    grindToggle: el => { UI.grind[el.dataset.k] = !UI.grind[el.dataset.k]; renderPanel(); },
+    grind: () => {
+      const sel = UI.grind, grades = GRADES.map(g => g.id).filter(k => sel[k]);
+      const uids = EM.bulkSellTargets(S, grades, sel.e2 ? ['e1', 'e2'] : ['e1']);
+      const pets = uids.slice(0, 12).map(u => EM.getPet(S, u));
+      const r = EM.grindPets(S, uids);
+      if (!r.ok) return;
+      commit();
+      grindFx(pets);
+      toast(`${r.count}마리를 갈아서 진화 가루 +${fmt(r.dust)}`, 'good', 2400);
     },
     pickEnchant: el => { UI.enchantUid = el.dataset.uid; UI.rerollArm = null; renderPanel(); },
     reroll: el => {
@@ -1633,6 +1921,12 @@ function renderPetVisual(pet, opt = {}) {
       updateLive(now);
       n += 1;
       if (n % 5 === 0) updateTabAlerts();
+      if (Auth.user) {
+        const gap = UI.tab === 'battle' ? 10000 : 45000;
+        if (now - (UI.bossPollAt || 0) > gap) bossPoll();
+        if ((UI.bossPend || 0) > 0 && now - (UI.bossFlushAt || 0) > 30000) bossFlush();
+        if (UI.tab === 'battle' && n % 2 === 0) updateBossUI(now);
+      }
       if (n % 25 === 0) save();
     }, 200);
 
@@ -2017,7 +2311,7 @@ function renderPetVisual(pet, opt = {}) {
   async function renderTeacher() {
     const root = $('#teacherRoot'); const t = Auth.teacher; if (!root || !t) return;
     const tab = UI.tTab || 'students';
-    const TABS = [['students', '👥', '학생 현황'], ['roster', '📝', '학생 등록'], ['quiz', '❓', '퀴즈 문제'], ['settings', '⚙️', '학급 설정']];
+    const TABS = [['students', '👥', '학생 현황'], ['roster', '📝', '학생 등록'], ['quiz', '❓', '퀴즈 문제'], ['boss', '⚔️', '보스'], ['settings', '⚙️', '학급 설정']];
     const head = `<div class="tdash-head"><div class="ptitle"><h2>${ico('icons/book', '🧑‍🏫', 22)} 교사 화면</h2></div>
         <div class="tdash-who"><b>${esc(t.cls)}</b><span>${esc(t.name)}${t.master ? ' · 관리자 비밀번호로 들어옴' : ''}</span></div>
         <div class="tdash-acts"><button class="btn btn-orange sm" data-act="tPlay">🎮 게임 해 보기</button><button class="btn btn-gray sm" data-act="tLogout">로그아웃</button></div></div>
@@ -2089,7 +2383,34 @@ function renderPetVisual(pet, opt = {}) {
           <div class="row"><button class="btn sm" data-act="fbSave">저장하고 연결</button><span class="note">지금: ${Auth.cloudState === 'on' ? '🟢 연결됨' : Auth.cloudState === 'error' ? '🟠 실패 ' + esc(Auth.cloudErr) : cfg ? '⏳ 대기' : '꺼짐'}</span></div>
           <p class="note">※ 학생 크롬북마다 넣기 번거로우면 config.js 의 FIREBASE 칸에 넣고 다시 빌드한 파일을 나눠 주세요.</p></details>`;
     }
+    if (tab === 'boss') body = teacherBossView(t);
     root.innerHTML = `<div class="tdash-box">${head}<div class="tdash-body" id="tdashBody">${body}</div></div>`;
+    clearInterval(UI.tBossIv);
+    if (tab === 'boss') {
+      UI.tBossIv = setInterval(() => { if (UI.tTab !== 'boss' || !$('#teacherRoot')) return clearInterval(UI.tBossIv); Auth.getBoss(t.cls).then(v => { UI.tBossV = v; const el = $('#tBossLive'); if (el) el.outerHTML = teacherBossLive(); }); }, 5000);
+      if (!UI.tBossLoaded) { UI.tBossLoaded = true; Auth.getBoss(t.cls).then(v => { UI.tBossV = v; renderTeacher(); }); if (Auth.hasCloud()) Auth.cloudList(t.cls).then(l => { UI.tPowers = (l || []).map(a => (a.summary && a.summary.power) || 0); }); }
+    } else UI.tBossLoaded = false;
+  }
+  function teacherBossLive() {
+    const v = UI.tBossV, bo = v && v.boss, now = Date.now();
+    if (!bo) return '<div class="card" id="tBossLive"><h3>⚔️ 지금 보스</h3><p class="note keep">없음</p></div>';
+    const rd = v.raid && v.raid.id === bo.id ? v.raid : { dmg: 0, by: {}, names: {} };
+    const left = Math.max(0, bo.hp - (rd.dmg || 0)), tl = Math.max(0, (bo.end - now) / 1000);
+    const st = left <= 0 ? '🏆 처치!' : tl <= 0 ? '도망감' : `${Math.floor(tl / 60)}분 ${Math.floor(tl % 60)}초 남음`;
+    const rank = Object.entries(rd.by || {}).sort((a, b) => b[1] - a[1]);
+    return `<div class="card" id="tBossLive"><div class="row-between"><h3>⚔️ ${esc(bossName(bo.pet))}</h3><span class="chip">${st}</span></div>
+      <div class="boss-hp t"><i style="width:${(left / bo.hp * 100).toFixed(2)}%"></i><span>${fmt(left)} / ${fmt(bo.hp)}</span></div>
+      <div class="boss-rank t">${rank.length ? rank.map(([no, d], i) => `<span><i>${i + 1}</i>${esc((rd.names || {})[no] || no + '번')}<b>${fmt(d)}</b></span>`).join('') : '<span class="note keep">아직 공격한 학생 없음</span>'}</div>
+      <div class="row" style="margin-top:10px"><button class="btn btn-gray sm" data-act="tBossStop">보스 철수</button></div></div>`;
+  }
+  function teacherBossView(t) {
+    const c = Object.assign({ pet: BOSS_PETS[0], min: 10, lv: 'mid' }, UI.tBoss || {});
+    return `${teacherBossLive()}<div class="card t-boss"><h3>👹 보스 출현시키기</h3>
+      <div class="t-boss-pick">${BOSS_PETS.map(pid => `<button class="${c.pet === pid ? 'on' : ''}" data-act="tBossPick" data-v="${pid}">${renderPetVisual({ petId: pid, tier: 'e3', trait: 'swift' }, { size: 44, max: 1, noScale: true })}<span>${esc(evoName(pid, 'e3'))}</span></button>`).join('')}</div>
+      <div class="row"><span class="tb-l">시간</span>${[5, 10, 20].map(m => `<button class="fchip ${c.min === m ? 'on' : ''}" data-act="tBossMin" data-v="${m}">${m}분</button>`).join('')}</div>
+      <div class="row"><span class="tb-l">난이도</span>${[['easy', '쉬움'], ['mid', '보통'], ['hard', '어려움']].map(([k, l]) => `<button class="fchip ${c.lv === k ? 'on' : ''}" data-act="tBossLv" data-v="${k}">${l}</button>`).join('')}</div>
+      <button class="btn btn-red wide" data-act="tBossGo" style="margin-top:12px">⚔️ 보스 출현!</button>
+      <p class="note keep">${Auth.hasCloud() ? '반 학생 모두의 게임에 나타나요 (학생 화면은 10~45초 안에 바뀜)' : '온라인 저장이 꺼져 있어서 이 크롬북에만 나타나요'}</p></div>`;
   }
 
   window.EggMaster = {

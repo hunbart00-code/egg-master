@@ -47,8 +47,8 @@ const EM = (() => {
   /* ---------------- 상태 ---------------- */
   function defaults() {
     return {
-      v: 1, statVer: 2, name: '', createdAt: 0,
-      coins: CONFIG.START_COINS, gems: CONFIG.START_GEMS,
+      v: 1, statVer: 3, name: '', createdAt: 0,
+      coins: CONFIG.START_COINS, gems: CONFIG.START_GEMS, dust: 0,
       rebirthCount: 0, rebirthTokens: 0,
       totalSolved: 0, totalAnswered: 0, trophies: 0,
       unlockedWorld: 1,
@@ -61,9 +61,9 @@ const EM = (() => {
       combo: 0, bestCombo: 0, feverUntil: 0, luckUntil: 0, cooldownUntil: 0,
       quiz: { deck: [], cur: -1, order: [], sig: '' },
       artifactKeys: 0, artifactPity: 0, artifacts: {},
-      stats: { hatched: 0, fused: 0, evolved: 0, sold: 0, rerolls: 0, relicPulls: 0, lifetimeEarned: 0, runEarned: 0,
+      stats: { hatched: 0, fused: 0, evolved: 0, evoFailed: 0, ground: 0, sold: 0, rerolls: 0, relicPulls: 0, lifetimeEarned: 0, runEarned: 0,
                tokenBase: 0, tokensEarned: 0, maxWorld: 1 },
-      feed: [], uidSeq: 0,
+      feed: [], uidSeq: 0, bossClaimed: [],
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -110,7 +110,6 @@ const EM = (() => {
       p.baseCps = roundSig(gradeBase(W, G, q) * m);
       p.baseAtk = roundSig(gradeBase(W, G, q) * m * CONFIG.ATK_RATIO);
     });
-    s.statVer = 2;
     const uids = new Set(s.inventory.map(p => p.uid));
     if (!uids.has(s.favoriteUid)) s.favoriteUid = null;
     s.equippedPetIds = [...new Set(s.equippedPetIds.filter(u => uids.has(u)))].slice(0, slotCount(s));
@@ -122,6 +121,8 @@ const EM = (() => {
     }
     s.unlockedWorld = Math.min(WORLDS.length, Math.max(1, s.unlockedWorld));
     // 동시 부화가 기본 기능(1·10·100)이 되면서 예전에 산 '동시 부화' 업그레이드는 환생 토큰으로 돌려줌
+    if (!(raw && raw.statVer >= 3)) s.inventory.forEach(p => { if (p.tier !== 'e1') catchUp(s, p); });
+    s.statVer = 3;
     // 자동 정리가 기본 기능이 되면서 예전에 산 '자동 방출 필터'는 환생 토큰으로 돌려줌
     if (s.upgrades.autoSell > 0) { s.rebirthTokens += 5; s.upgrades.autoSell = 0; }
     if (!s.settings.autoSell) s.settings.autoSell = { common: false, rare: false, epic: false };
@@ -479,37 +480,126 @@ const EM = (() => {
 
   /* ---------------- 진화 (코인) ---------------- */
   const TIER_ORDER = TIERS.map(t => t.id);
-  const nextTier = t => TIER_ORDER[TIER_ORDER.indexOf(t) + 1] || null;
+  // 코인 진화는 3단계까지, 그다음(궁극·초월)은 합성
+  const nextTier = t => ({ e1: 'e2', e2: 'e3' }[t] || null);
+  const fuseNext = t => ({ e3: 'e4', e4: 'e5' }[t] || null);
+  // 진화·합성하면 지금 열린 최고 월드 수준으로 능력치를 끌어올림(품질·미스터리 배율은 그대로) → 높은 등급이 계속 최강
+  function catchUp(s, p) {
+    const to = Math.max(p.w, s.unlockedWorld, s.stats.maxWorld || 1);
+    if (to <= p.w) return;
+    const G = GRADE_BY[p.grade], r = p.baseCps / gradeBase(WORLDS[p.w - 1], G, 0), ra = p.baseAtk / gradeBase(WORLDS[p.w - 1], G, 0);
+    p.baseCps = roundSig(gradeBase(WORLDS[to - 1], G, 0) * r);
+    p.baseAtk = roundSig(gradeBase(WORLDS[to - 1], G, 0) * ra);
+    p.w = to;
+  }
+  /** 합성할 수 있는 묶음: 같은 펫·같은 단계(★★★·궁극)가 3마리 이상 */
+  function fuseTargets(s) {
+    const by = new Map();
+    for (const p of s.inventory) if (fuseNext(p.tier)) { const k = p.petId + '|' + p.tier; (by.get(k) || by.set(k, []).get(k)).push(p); }
+    return [...by.values()].filter(a => a.length >= CONFIG.FUSE_NEED)
+      .map(a => { a.sort((x, y) => petCps(y) - petCps(x)); return { petId: a[0].petId, tier: a[0].tier, next: fuseNext(a[0].tier), pets: a, count: a.length }; })
+      .sort((x, y) => TIER_ORDER.indexOf(y.tier) - TIER_ORDER.indexOf(x.tier) || petCps(y.pets[0]) - petCps(x.pets[0]));
+  }
+  function fuse(s, petId, tier) {
+    const nt = fuseNext(tier);
+    if (!nt) return { ok: false, reason: 'max' };
+    const list = s.inventory.filter(p => p.petId === petId && p.tier === tier).sort((x, y) => (y.locked - x.locked) || petCps(y) - petCps(x));
+    if (list.length < CONFIG.FUSE_NEED) return { ok: false, reason: 'need' };
+    const [keep, ...rest] = list.slice(0, CONFIG.FUSE_NEED);
+    const gone = new Set(rest.map(p => p.uid));
+    s.inventory = s.inventory.filter(p => !gone.has(p.uid));
+    s.equippedPetIds = s.equippedPetIds.filter(u => !gone.has(u));
+    const from = keep.tier;
+    keep.tier = nt; keep.evoAt = Date.now();
+    catchUp(s, keep);
+    const isNew = registerDex(s, keep);
+    s.stats.fused = (s.stats.fused || 0) + 1;
+    pushFeed(s, `💠 ${who(s)} ${evoName(keep.petId, nt)}(${TIER_BY[nt].name}) 합성 성공!`, 'evolve');
+    emit('evolve', { uid: keep.uid, from, to: nt });
+    return { ok: true, success: true, fused: true, pet: keep, from, to: nt, isNew };
+  }
   /** 다음 단계로 진화하는 데 드는 코인 (최종 단계면 0) */
   function evolveCost(p) {
     const nt = nextTier(p.tier);
     if (!nt) return 0;
     return Math.ceil(WORLDS[p.w - 1].price * CONFIG.EVO_COST[TIER_ORDER.indexOf(nt)] * (CONFIG.EVO_GRADE_MULT[p.grade] || 1));
   }
+  function evolveCostNow(s, p) {
+    const nt = nextTier(p.tier);
+    if (!nt) return 0;
+    const w = Math.max(p.w, s.unlockedWorld);
+    return Math.ceil(WORLDS[w - 1].price * CONFIG.EVO_COST[TIER_ORDER.indexOf(nt)] * (CONFIG.EVO_GRADE_MULT[p.grade] || 1));
+  }
+  /** 진화 확률: 기본(단계별) + 실패 보너스, 가루로 10%p씩 올릴 수 있음 */
+  function evoChance(s, p, useDust = false) {
+    const nt = nextTier(p.tier);
+    if (!nt) return null;
+    const base = Math.min(1, (CONFIG.EVO_RATE[nt] || 1) + (p.evoFail || 0) * CONFIG.EVO_FAIL_BONUS);
+    const per10 = (CONFIG.DUST_PER_10[p.grade] || 2) * (nt === 'e3' ? 3 : 1);
+    const steps = Math.ceil(Math.max(0, 1 - base) * 10 - 1e-9);           // 100%까지 몇 칸
+    const use = useDust ? Math.min(steps, Math.floor((s.dust || 0) / per10)) : 0;
+    return { base, rate: Math.min(1, base + use * 0.1), per10, steps, use, dustUse: use * per10, dustFull: steps * per10 };
+  }
+  function dustValue(p) { return (CONFIG.DUST_VALUE[p.grade] || 1) * (p.tier === 'e2' ? 3 : p.tier === 'e3' ? 9 : 1); }
+  function grindPets(s, uids) {
+    const set = new Set(uids), eq = new Set(s.equippedPetIds);
+    let dust = 0, n = 0;
+    s.inventory = s.inventory.filter(p => {
+      if (!set.has(p.uid) || p.locked || eq.has(p.uid)) return true;
+      dust += dustValue(p); n += 1;
+      return false;
+    });
+    s.dust = (s.dust || 0) + dust;
+    s.stats.ground = (s.stats.ground || 0) + n;
+    return { ok: n > 0, dust, count: n };
+  }
   /** 진화할 수 있는 펫 목록: 장착 중 → 수익 높은 순 */
   function evolveTargets(s) {
     const eq = new Set(s.equippedPetIds);
     return s.inventory.filter(p => nextTier(p.tier))
-      .map(p => ({ pet: p, next: nextTier(p.tier), cost: evolveCost(p), equipped: eq.has(p.uid) }))
+      .map(p => ({ pet: p, next: nextTier(p.tier), cost: evolveCostNow(s, p), equipped: eq.has(p.uid) }))
       .map(x => Object.assign(x, { affordable: s.coins >= x.cost }))
       .sort((a, b) => (b.equipped - a.equipped) || (petCps(b.pet) - petCps(a.pet)));
   }
-  function evolve(s, uid, now = Date.now()) {
+  function evolve(s, uid, now = Date.now(), opt = {}) {
     const p = getPet(s, uid);
     if (!p) return { ok: false, reason: 'none' };
     const nt = nextTier(p.tier);
     if (!nt) return { ok: false, reason: 'max' };
-    const cost = evolveCost(p);
+    const cost = evolveCostNow(s, p);
     if (s.coins < cost) return { ok: false, reason: 'coins' };
+    const ch = evoChance(s, p, !!opt.useDust);
     s.coins -= cost;
+    s.dust = Math.max(0, (s.dust || 0) - ch.dustUse);
+    if (!(rng() < ch.rate)) {
+      // 실패: 코인·가루는 쓰이고 모습은 그대로, 대신 그 펫의 다음 확률이 올라감
+      p.evoFail = (p.evoFail || 0) + 1;
+      s.stats.evoFailed = (s.stats.evoFailed || 0) + 1;
+      emit('evolveFail', { uid, to: nt });
+      return { ok: true, success: false, pet: p, from: p.tier, to: nt, cost, rate: ch.rate, next: evoChance(s, p).base };
+    }
+    p.evoFail = 0;
     const from = p.tier;
+    catchUp(s, p);
     p.tier = nt;
     p.evoAt = now;
     const isNew = registerDex(s, p);
     s.stats.evolved = (s.stats.evolved || 0) + 1;
     if (nt === 'e3' && GRADE_BY[p.grade].rank >= 3) pushFeed(s, `🌟 ${who(s)} ${PET_BY[p.petId].name}을(를) ${evoName(p.petId, 'e3')}(으)로 최종 진화시켰습니다!`, 'evolve');
     emit('evolve', { uid, from, to: nt });
-    return { ok: true, pet: p, from, to: nt, cost, isNew };
+    return { ok: true, success: true, pet: p, from, to: nt, cost, isNew, rate: ch.rate };
+  }
+
+  /* ---------------- 보스전 보상 ---------------- */
+  // share: 반 전체 데미지 중 내 몫(0~1). 참여만 해도 기본 보상, 많이 때릴수록 더
+  function bossReward(s, bossId, share, now = Date.now()) {
+    if (!bossId || (s.bossClaimed || []).includes(bossId)) return { ok: false };
+    s.bossClaimed = [...(s.bossClaimed || []), bossId].slice(-30);
+    const sh = Math.max(0, Math.min(1, share || 0));
+    const gems = Math.round(20 + 80 * Math.sqrt(sh)), keys = sh >= 0.1 ? 2 : 1, coins = Math.round(idleCps(s, now) * 600 * (1 + 4 * sh));
+    s.gems += gems; s.artifactKeys = (s.artifactKeys || 0) + keys; s.coins += coins;
+    s.trophies = (s.trophies || 0) + 1;
+    return { ok: true, gems, keys, coins };
   }
 
   /* ---------------- 마법 부여소 ---------------- */
@@ -755,7 +845,8 @@ const EM = (() => {
     gradeTable, pityMinRank, hatchOptions, hatch, hatchMystery, buyLuck, sellValue,
     dexId, hasDex,
     equip, unequip, autoEquip, toggleFavorite, sellPets, bulkSellTargets,
-    evolveTargets, evolveCost, evolve, nextTier,
+    bossReward,
+    evolveTargets, evolveCost, evolveCostNow, evolve, nextTier, fuseNext, fuseTargets, fuse, evoChance, dustValue, grindPets,
     rerollCost, reroll, TRAIT_TABLE,
     currentQuestion, answer, parseQuestions, nextQuestion,
     slotCost, buySlot,

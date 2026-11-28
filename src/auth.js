@@ -304,7 +304,7 @@ const Auth = (() => {
   /* 이 기기에 있는 학생 기록 요약 */
   function localSummary(cls, no) {
     const raw = ls.raw(saveKey(cls, no)); if (!raw) return null;
-    try { const s = JSON.parse(raw); return { coins: s.coins || 0, dex: Object.keys(s.dex || {}).length, solved: s.totalSolved || 0, world: s.unlockedWorld || 1, last: s.lastActiveAt || 0 }; }
+    try { const s = JSON.parse(raw); return { coins: s.coins || 0, dex: Object.keys(s.dex || {}).length, solved: s.totalSolved || 0, world: s.unlockedWorld || 1, last: s.lastActiveAt || 0, power: s.power || 0 }; }
     catch (e) { return null; }
   }
   /* 선생님이 게임을 직접 해 보는 테스트 계정(번호 0) */
@@ -355,6 +355,40 @@ const Auth = (() => {
     return Array.isArray(old) && old.length >= 4 ? { custom: old, mode: 'only' } : null;
   }
 
+  /* ---------- 보스전: classes/{학급}.boss · .raid (온라인이 없으면 이 기기 localStorage) ---------- */
+  const BKEY = cls => 'eggMaster_boss_' + cls;
+  async function getBoss(cls) {
+    cls = cleanCls(cls);
+    if (fbConfig()) {
+      const r = await cloudClassGet(cls);
+      if (r.data) { const v = { boss: r.data.boss || null, raid: r.data.raid || null }; ls.set(BKEY(cls), v); return v; }
+    }
+    return ls.get(BKEY(cls), { boss: null, raid: null });
+  }
+  async function setBoss(cls, boss) {
+    cls = cleanCls(cls);
+    const v = { boss, raid: boss ? { id: boss.id, dmg: 0, by: {}, names: {} } : null };
+    ls.set(BKEY(cls), v);
+    if (fbConfig()) {
+      const c = await connect();
+      if (c) { try { await c.fs.setDoc(classRef(c, cls), { boss: v.boss, raid: v.raid }, { merge: true }); await c.fs.updateDoc(classRef(c, cls), { raid: v.raid }); } catch (e) { cloudErr = String(e && e.message || e).slice(0, 120); return false; } }
+    }
+    return true;
+  }
+  // 내 데미지 보내기(모아서 30초마다): 학급 문서의 raid.dmg 와 raid.by.{번호} 를 늘림
+  async function raidHit(cls, id, no, name, dmg) {
+    cls = cleanCls(cls);
+    const v = ls.get(BKEY(cls), null);
+    if (v && v.raid && v.raid.id === id) { v.raid.dmg = (v.raid.dmg || 0) + dmg; v.raid.by = v.raid.by || {}; v.raid.by[no] = (v.raid.by[no] || 0) + dmg; v.raid.names = v.raid.names || {}; v.raid.names[no] = name; ls.set(BKEY(cls), v); }
+    if (!fbConfig()) return true;
+    const c = await connect(); if (!c) return false;
+    try {
+      const inc = c.fs.increment;
+      await c.fs.updateDoc(classRef(c, cls), { 'raid.dmg': inc(dmg), ['raid.by.' + no]: inc(dmg), ['raid.names.' + no]: name });
+      return true;
+    } catch (e) { cloudErr = String(e && e.message || e).slice(0, 120); return false; }
+  }
+
   /* ---------- 교사 도구 ---------- */
   async function resetPin(cls, no, pin = '0000') {
     const h = await hashPin(cls, no, pin);
@@ -371,6 +405,7 @@ const Auth = (() => {
     get user() { return user; },
     get teacher() { return teacher; },
     teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
+    getBoss, setBoss, raidHit,
     bulkCreate, changePin, localSummary, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
     get cloudState() { return fbConfig() ? cloudState : 'off'; },
     get cloudErr() { return cloudErr; },

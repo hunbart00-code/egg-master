@@ -58,6 +58,12 @@ const CONFIG = {
   // 진화 (코인 사용) — 비용 = 펫 출신 월드 알 가격 × EVO_COST[다음 단계] × 등급 배율
   EVO_COST: [0, 40, 500],
   EVO_GRADE_MULT: { common: 1, rare: 1.5, epic: 2.5, legendary: 4, mythic: 6 },
+  // 진화 성공 확률(다음 단계별) · 실패할 때마다 그 펫의 다음 확률 +15%p
+  EVO_RATE: { e2: 0.8, e3: 0.6 },
+  EVO_FAIL_BONUS: 0.15,
+  // 갈갈이: 남는 펫을 갈아 '진화 가루'로 → 가루로 진화 확률을 10%p씩 올림
+  DUST_VALUE: { common: 1, rare: 3, epic: 8, legendary: 25, mythic: 80 },   // 2단계 펫은 ×3
+  DUST_PER_10: { common: 2, rare: 4, epic: 8, legendary: 16, mythic: 30 },   // 3단계로 갈 때는 ×3
 
   // 마법 부여소 (특성 리롤)
   REROLL_COIN_MULT: 3,          // 일반 리롤 = 펫 출신 월드 알 가격 × 3 (코인)
@@ -89,7 +95,8 @@ const CONFIG = {
   LUCK_PER_LV: 0.1,             // 행운 업그레이드 1단계당 전설·신화 +10%
 
   // 펫 도감 세트 완성 보상 (보석)
-  DEX_SET_REWARD: { e1: 20, e2: 60, e3: 150 },
+  DEX_SET_REWARD: { e1: 20, e2: 60, e3: 150, e4: 300, e5: 600 },
+  FUSE_NEED: 3,                                            // 합성에 필요한 같은 펫 수
 
   // 유물
   RELIC_PULL_GEMS: 30,
@@ -116,7 +123,10 @@ const TIERS = [
   { id: 'e1', name: '1단계', mult: 1,  dex: '',    star: 1 },
   { id: 'e2', name: '2단계', mult: 4,  dex: '_e2', star: 2 },
   { id: 'e3', name: '3단계', mult: 15, dex: '_e3', star: 3 },
+  { id: 'e4', name: '궁극',  mult: 60,  dex: '_e4', star: 4 },   // 같은 펫 ★★★ 3마리 합성
+  { id: 'e5', name: '초월',  mult: 250, dex: '_e5', star: 5 },   // 같은 펫 궁극 3마리 합성
 ];
+const ART_TIER = t => (t === 'e4' || t === 'e5' ? 'e3' : t);   // 궁극·초월은 3단계 그림 + 빛 효과
 const TIER_MIGRATE = { normal: 'e1', golden: 'e2', rainbow: 'e3', cosmic: 'e3' };   // 예전 저장(황금·무지개·코스믹) 이어받기
 
 /* ---------- 특성 ---------- */
@@ -251,7 +261,11 @@ PETS.forEach(p => { (PETS_BY_WORLD[p.world] = PETS_BY_WORLD[p.world] || []).push
 const DEX_TOTAL = PETS.length * TIERS.length;
 const TIER_IDX = Object.fromEntries(TIERS.map((t, i) => [t.id, i]));
 /** 단계별 이름: evoName('w1_01', 'e2') → '덤불토끼' */
-const evoName = (petId, tier) => { const i = TIER_IDX[tier] || 0; return i ? (EVO_NAMES[petId] || [])[i - 1] || PET_BY[petId].name : PET_BY[petId].name; };
+const evoName = (petId, tier) => {
+  const i = TIER_IDX[tier] || 0;
+  if (i >= 3) return TIERS[i].name + ' ' + evoName(petId, 'e3');
+  return i ? (EVO_NAMES[petId] || [])[i - 1] || PET_BY[petId].name : PET_BY[petId].name;
+};
 
 /* ---------- 펫마다 움직이는 방식 [1단계, 2단계, 3단계] ----------
    walk 걷기 · hop 깡충 · fly 날기 · swim 헤엄 · slither 뱀처럼 · float 둥실 · jelly 해파리
@@ -280,4 +294,4 @@ const MOVE = {
   w0_01: ['walk', 'walk', 'heavy'], w0_02: ['walk', 'float', 'float'], w0_03: ['heavy', 'float', 'heavy'],
   w0_04: ['hop', 'hop', 'walk'], w0_05: ['walk', 'walk', 'swim'], w0_06: ['fly', 'fly', 'heavy'],
 };
-const moveOf = (petId, tier) => (MOVE[petId] || [])[TIER_IDX[tier] || 0] || 'walk';
+const moveOf = (petId, tier) => (MOVE[petId] || [])[TIER_IDX[ART_TIER(tier)] || 0] || 'walk';
