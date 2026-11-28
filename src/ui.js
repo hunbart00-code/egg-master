@@ -449,7 +449,15 @@ function renderPetVisual(pet, opt = {}) {
           if (!e.walking) { e.walking = true; e.el.classList.add('walk'); }
           if (e.sheet) {
             // 방향: 0 정면(S) · 1 옆(E, 서쪽은 뒤집기) · 2 뒷면(N)
-            if (Math.abs(dx) > Math.abs(dy) * 0.9) { e.dir = 1; e.west = dx < 0; }
+            // 걷는 그림이 있는 방향만 골라서 늘 다리가 움직이게(뒷면 걷기가 없으면 옆으로, 옆도 없으면 정면 걷기)
+            const has = r => e.cols > 1 && e.rows.includes(r);
+            const side = Math.abs(dx) > Math.abs(dy) * 0.9;
+            if (side && has('E')) { e.dir = 1; e.west = dx < 0; }
+            else if (dy > 0 && has('S') && !side) { e.dir = 0; e.west = false; }
+            else if (dy < 0 && has('N') && !side) { e.dir = 2; e.west = false; }
+            else if (has('E')) { e.dir = 1; e.west = dx < 0; }
+            else if (has('S')) { e.dir = 0; e.west = dx > 0; }
+            else if (side) { e.dir = 1; e.west = dx < 0; }
             else { e.dir = dy > 0 ? 0 : 2; e.west = false; }
           } else if (Math.abs(dx) > 2) e.el.classList.toggle('flip', dx > 0);
         }
@@ -1470,7 +1478,24 @@ function renderPetVisual(pet, opt = {}) {
         return c;
       };
       const bgOk = mkBg(false), bgFail = o.fail ? mkBg(true) : bgOk;
-      let t0 = 0, last = 0, ended = false, raf = 0, spin = 0, shook = 0;
+      let t0 = 0, last = 0, ended = false, raf = 0, spin = 0, shook = 0, theta = 0, swapped = false;
+      // 그림 한 장을 '두께 D칸짜리 입체'로: 뒤 칸부터 옆면(어두운 실루엣)을 겹쳐 그리고 맨 앞에 앞면(뒤돌면 좌우 반전된 뒷면)
+      const silC = new Map();
+      const sil = (img, col) => { const k = col + img.width + 'x' + img.height + (cache.size); let c = silC.get(img); if (c && c.col === col) return c.cv; const cv2 = document.createElement('canvas'); cv2.width = img.width; cv2.height = img.height; const x = cv2.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, img.width, img.height); silC.set(img, { col, cv: cv2 }); return cv2; };
+      const solid = (img, th, wl, fy) => {
+        const c = Math.cos(th), sn = Math.sin(th), D = 8, w = img.width, h = img.height;
+        const side = sil(img, wl > 0.5 ? '#9fb0ff' : '#3a2f5e'), edge = sil(img, wl > 0.5 ? '#6f7fd6' : '#241d3d');
+        const layers = [];
+        for (let k = 0; k < D; k++) { const d = k - (D - 1) / 2; layers.push({ d, z: d * c }); }
+        layers.sort((p, q) => p.z - q.z);
+        const sx = (c < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(c));
+        layers.forEach((L, i) => {
+          const front = i === layers.length - 1;
+          g.save(); g.translate(Math.round(cx + L.d * sn * 1.3), fy - h); g.scale(sx, 1);
+          g.drawImage(front ? img : (i === 0 ? edge : side), -w / 2, 0, w, h);
+          g.restore();
+        });
+      };
       const finish = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); wrap.classList.add('out'); setTimeout(() => { wrap.remove(); done(); }, 220); };
       wrap.addEventListener('click', finish);
       const disc = (x0, y0, rx, ry, col, lv = 1) => { g.fillStyle = col; for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); for (let x = -h; x < h; x++) if (lv >= 1 || bay(x0 + x, y0 + y) < lv) g.fillRect(x0 + x, y0 + y, 1, 1); } };
@@ -1521,16 +1546,21 @@ function renderPetVisual(pet, opt = {}) {
         // ── 모여드는 빛 알갱이
         if (t > T1 * 0.4 && t < T2) for (let k = 0; k < 2; k++) { const an = R() * Math.PI * 2, rr = 60 + R() * 50; motes.push({ x: cx + Math.cos(an) * rr, y: fy - 30 + Math.sin(an) * rr * 0.5, c: PAL[Math.floor(R() * PAL.length)] }); }
         for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.x += (cx - m.x) * 5 * dt; m.y += (fy - 30 - m.y) * 5 * dt; if (Math.abs(m.x - cx) + Math.abs(m.y - fy + 30) < 4 || t >= T2) { motes.splice(i, 1); continue; } g.fillStyle = m.c; g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
-        // ── 몸: 하얗게 → 두 모습이 뒤섞이며 심장 박동처럼 빨라짐 → 성공(새 모습)/실패(옛 모습)
-        let m = 0, wl = 0, sc = 1, jit = 0, tint = '';
-        if (t < T1) wl = k1;
-        else if (t < T2) { wl = 1; const beat = Math.sin((t - T1) / 1000 * (4 + k2 * 22) * Math.PI); m = Math.max(0, Math.min(1, 0.5 + beat * 0.6 * (0.4 + k2))); sc = 1 + Math.max(0, beat) * 0.05 * k2; }
-        else if (!o.fail) { m = 1; wl = Math.max(0, 1 - (t - T3) / (650 * sp)); }
-        else if (!failing) { wl = 1; m = Math.floor(t / 70) % 2; jit = 2; }
-        else { m = 0; wl = dim < 0.5 ? 1 - dim * 2 : 0; }
-        const img = mix(m, wl, tint), dw = Math.round(img.width * sc), dh = Math.round(img.height * sc);
-        if (jit) { for (let b = 0; b < 4; b++) { const sy = Math.floor(img.height * b / 4), sh = Math.ceil(img.height / 4); g.drawImage(img, 0, sy, img.width, sh, Math.round(cx - dw / 2) + Math.round((R() - 0.5) * jit * 2), fy - dh + Math.round(sy * sc), dw, Math.round(sh * sc)); } }
-        else g.drawImage(img, Math.round(cx - dw / 2), fy - dh, dw, dh);
+        // ── 몸: 하얗게 빛나며 떠올라 '두께 있는 입체'로 빙글빙글 돌기 시작(점점 빨라짐)
+        //    옆면이 보일 때(모서리 쪽) 한 번만 새 모습으로 바뀜 → 성공(앞으로 멈춤)/실패(깨져서 옛 모습)
+        let m = swapped ? 1 : 0, wl = 0, jit = 0;
+        if (t < T1) { wl = k1; theta = 0; }
+        else if (t < T2) {
+          wl = 1; theta += (2.2 + 24 * k2 * k2) * dt;
+          if (!swapped && k2 > 0.55 && Math.abs(Math.cos(theta)) < 0.3) swapped = true;
+          m = swapped ? 1 : 0;
+        }
+        else if (!o.fail) { m = 1; wl = Math.max(0, 1 - (t - T3) / (650 * sp)); theta = 0; }
+        else if (!failing) { wl = 1; m = Math.floor(t / 70) % 2; jit = 2; theta += 30 * dt; }
+        else { m = 0; wl = dim < 0.5 ? 1 - dim * 2 : 0; theta = 0; }
+        const img = mix(m, wl);
+        if (jit) { for (let b = 0; b < 4; b++) { const sy = Math.floor(img.height * b / 4), sh = Math.ceil(img.height / 4); g.drawImage(img, 0, sy, img.width, sh, Math.round(cx - img.width / 2) + Math.round((R() - 0.5) * jit * 2), fy - img.height + sy, img.width, sh); } }
+        else solid(img, theta, wl, fy);
         drawRing(true);
         // ── 성공: 빛 구슬이 화면을 덮었다 걷힘 + 바닥 충격파 + 뒤 빛살 + 반짝이 비
         if (!o.fail && t >= T2 - 140 * sp) {
