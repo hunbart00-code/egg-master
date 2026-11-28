@@ -1051,7 +1051,7 @@ function renderPetVisual(pet, opt = {}) {
       h += `<div class="card evo-list fuse-box"><div class="fuse-head">합성 <small>★★★ ${CONFIG.FUSE_NEED}마리 → 궁극 · 궁극 ${CONFIG.FUSE_NEED}마리 → 초월</small></div>`;
       for (const f of fz.slice(0, 12)) {
         const p = f.pets[0];
-        h += `<div class="evo-item ready g-${p.grade}"><div class="evo-pair">${f.pets.slice(0, 3).map(q => renderPetVisual(q, { size: 26, max: 1, noScale: true })).join('')}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: f.next, trait: p.trait }, { size: 40, max: 1, noScale: true })}</div>
+        h += `<div class="evo-item ready g-${p.grade}"><div class="evo-pair">${f.pets.slice(0, 3).map(q => renderPetVisual(q, { size: 34, max: 1, noScale: true })).join('')}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: f.next, trait: p.trait }, { size: 54, max: 1, noScale: true })}</div>
           <div class="evo-info"><div class="evo-nm"><b>${esc(evoName(p.petId, f.next))}</b><i class="evo-cnt">${f.count}/${CONFIG.FUSE_NEED}</i></div>
           <div class="evo-to">${tierBadge(f.next)}<span>수익 ×${TIER_BY[f.next].mult / TIER_BY[f.tier].mult}</span></div></div>
           <button class="btn btn-purple sm evo-go" data-act="fuse" data-pid="${p.petId}" data-tier="${f.tier}">합성</button></div>`;
@@ -1073,7 +1073,7 @@ function renderPetVisual(pet, opt = {}) {
       const p = x.pet, nt = x.next, seen = EM.hasDex(S, p.petId, nt), cps = EM.petCps(p);
       const ch = EM.evoChance(S, p, UI.useDust), pct = Math.round(ch.rate * 100);
       h += `<div class="evo-item g-${p.grade}${x.affordable ? ' ready' : ''}">
-        <div class="evo-pair">${renderPetVisual(p, { size: 40, max: 1, noScale: true })}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: nt, trait: p.trait }, { size: 40, max: 1, noScale: true, shadow: !seen })}</div>
+        <div class="evo-pair">${renderPetVisual(p, { size: 54, max: 1, noScale: true })}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: nt, trait: p.trait }, { size: 54, max: 1, noScale: true, shadow: !seen })}</div>
         <div class="evo-info"><div class="evo-nm"><b>${esc(petName(p))}</b>${x.equipped ? '<i class="evo-eq">장착</i>' : ''}${x.n > 1 ? `<i class="evo-cnt">×${x.n}</i>` : ''}</div>
           <div class="evo-to">${tierBadge(nt)}<span>${seen ? esc(evoName(p.petId, nt)) : '???'}</span></div>
           <div class="evo-cps">${COIN_S} ${fmt(cps)} → <b>${fmt(cps / TIER_BY[p.tier].mult * TIER_BY[nt].mult)}</b>/초</div></div>
@@ -1434,16 +1434,18 @@ function renderPetVisual(pet, opt = {}) {
       const load = s => new Promise(r => { if (!s) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
       const [A, B, ROOM, CIR, VOR, BUR, SPK, SMK] = await Promise.all([load(o.oldSrc), load(o.newSrc), load(asset('evofx/room')), load(asset('evofx/circle')), load(asset('evofx/vortex')), load(asset('evofx/burst')), load(asset('evofx/spark')), load(asset('evofx/smoke'))]);
       if (!A || !B || RM) return done();
-      // 픽셀랩 배경(384×216)을 1:1로: 높이 216 고정, 폭은 화면 비율대로(넘치면 자르고 모자라면 가장자리 색)
-      const H = 216, W = Math.max(240, Math.min(480, Math.round(H * innerWidth / Math.max(1, innerHeight))));
+      // 장면은 픽셀랩 배경 크기(384×216)로 그리고, 화면에는 제단 둘레만 잘라 크게(높이 144칸) 보여 줌
+      const H = 216, W = 384, VH = 144, VW = Math.max(200, Math.min(W, Math.round(VH * innerWidth / Math.max(1, innerHeight)))), Y0 = 62;
       const wrap = document.createElement('div'); wrap.className = 'evo-cut' + (o.fail ? ' fail' : '');
-      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; wrap.append(cv);
+      const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; wrap.append(cv);
+      const sc = document.createElement('canvas'); sc.width = W; sc.height = H;
       const skip = document.createElement('div'); skip.className = 'evo-skip'; skip.textContent = '터치해서 넘기기'; wrap.append(skip);
       const capT = document.createElement('div'), capB = document.createElement('div');
       capT.className = 'evo-cap top'; capB.className = 'evo-cap bot'; wrap.append(capT, capB);
       const cap = (el, str, cls = '') => { if (el.textContent !== str) { el.textContent = str; el.className = 'evo-cap ' + (el === capT ? 'top' : 'bot') + (cls ? ' ' + cls : ''); void el.offsetWidth; if (str) el.classList.add('pop'); } };
       document.body.append(wrap);
-      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      const g = sc.getContext('2d'); g.imageSmoothingEnabled = false;
+      const out = cv.getContext('2d'); out.imageSmoothingEnabled = false;
       const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
       const GCs = o.color || '#ffd84d';
       const R = Math.random, rint = (a, b) => Math.floor(a + R() * (b - a + 1));
@@ -1519,9 +1521,10 @@ function renderPetVisual(pet, opt = {}) {
         if (failing) { g.fillStyle = '#05040c'; g.globalAlpha = Math.min(0.45, (t - TS) / (900 * sp)); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
         // 처음 어둠에서 밝아짐
         if (t < 260 * sp) { g.fillStyle = '#05040c'; g.globalAlpha = 1 - t / (260 * sp); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+        out.drawImage(sc, Math.round(cx - VW / 2), Y0, VW, VH, 0, 0, VW, VH);
         // ── 화면 흔들림(폭발·실패): 캔버스를 통째로 살짝
         const sh = (t >= TS && t < TS + 300 * sp) ? 1 : 0;
-        cv.style.transform = sh ? `translate(${rint(-1, 1) * 4}px, ${rint(-1, 1) * 3}px)` : '';
+        cv.style.transform = sh ? `translate(${rint(-1, 1) * 6}px, ${rint(-1, 1) * 4}px)` : '';
         // ── 글자
         if (!o.fail) {
           const late = t >= TS + 500 * sp;
@@ -1552,7 +1555,7 @@ function renderPetVisual(pet, opt = {}) {
   function showEvolveFail(r) {
     const p = r.pet;
     openModal(`<div class="evo-show evo-fail cut-done g-${p.grade}"><div class="hatch-title">진화 실패…</div>
-      <div class="evo-stage"><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
+      <div class="evo-stage"><div class="evo-new">${renderPetVisual(p, { size: 110, max: 1.3 })}</div></div>
       <div class="evo-names"><span class="nw">${esc(petName(p))}</span></div>
       <div class="pd-stats"><div>이번 확률<b>${Math.round((r.rate || 0) * 100)}%</b></div><div>다음 확률<b class="up">${Math.round((r.next || 0) * 100)}%</b></div></div>
       <div class="modal-acts"><button class="btn btn-blue" data-act="close">확인</button><button class="btn btn-orange" data-act="evolve" data-uid="${p.uid}" data-cost="${EM.evolveCostNow(S, p)}">다시 진화 ${COIN} ${fmt(EM.evolveCostNow(S, p))}</button></div></div>`, { cls: 'hatch-modal', name: 'evolve' });
@@ -1563,7 +1566,7 @@ function renderPetVisual(pet, opt = {}) {
     const old = { petId: p.petId, tier: r.from, trait: p.trait };
     const before = EM.petCps(old.tier ? Object.assign({}, p, { tier: r.from }) : p) * b.coinMult, after = EM.petCps(p) * b.coinMult;
     openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">${r.fused ? '🌟 합성!' : '✨ 진화!'}</div>
-      <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 92, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
+      <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 110, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 110, max: 1.3 })}</div></div>
       <div class="evo-names"><span>${esc(evoName(p.petId, r.from))}</span><b>▶</b><span class="nw">${esc(petName(p))}</span></div>
       <div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${r.isNew ? '<span class="chip new">도감 NEW!</span>' : ''}</div>
       <div class="pd-stats"><div>코인 수익<b>${fmt(before)} → ${fmt(after)}/초</b></div><div>전투력<b>×${TIER_BY[p.tier].mult}</b></div></div>
