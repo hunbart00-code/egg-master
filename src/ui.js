@@ -1411,14 +1411,15 @@ function renderPetVisual(pet, opt = {}) {
   }
   // ---------- 진화 컷신(디지몬식): 데이터 빛줄기 → 하얗게 빛나며 빙글빙글(옛 모습↔새 모습) → 섬광 → 새 모습 + 이름 ----------
   function evoSpriteSrc(petId, tier) { const t = ART_TIER(tier); return (t !== 'e1' && asset('evo/' + petId + '_' + t)) || asset('pets/' + petId); }
-  /* 진화 연출(2.5D 도트): 원근 바닥 격자가 다가오고, 펫이 떠올라 빛 기둥 속에서 앞뒤로 도는 빛 고리에 감싸여
-     옛 모습↔새 모습이 디더로 뒤섞임 → 성공: 빛 구슬이 터지며 새 모습 / 실패: 빛이 깨져 옛 모습으로 떨어짐 */
+  /* 진화 연출(디지털 방 · 도트): 원근 격자 방 + 바닥 마법진 → 청록·금빛 나선 리본이 펫을 감고 올라감(앞뒤 깊이)
+     → 펫이 검은 실루엣으로, 번개·데이터 글자 → 빛 구슬 폭발(네모 픽셀·방사선·보라 호) → 새 실루엣 → 색이 돌아오며 카메라가 다가감
+     실패: 빛 구슬이 깨지고 옛 모습으로 떨어짐 */
   function evoCutscene(o) {
     return new Promise(async done => {
       const load = s => new Promise(r => { if (!s) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
       const [A, B] = await Promise.all([load(o.oldSrc), load(o.newSrc)]);
       if (!A || !B || RM) return done();
-      const H = 170, W = Math.max(150, Math.round(H * innerWidth / Math.max(1, innerHeight)));
+      const H = 200, W = Math.max(170, Math.round(H * innerWidth / Math.max(1, innerHeight)));
       const wrap = document.createElement('div'); wrap.className = 'evo-cut' + (o.fail ? ' fail' : '');
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; wrap.append(cv);
       const skip = document.createElement('div'); skip.className = 'evo-skip'; skip.textContent = '터치해서 넘기기'; wrap.append(skip);
@@ -1426,166 +1427,141 @@ function renderPetVisual(pet, opt = {}) {
       capT.className = 'evo-cap top'; capB.className = 'evo-cap bot'; wrap.append(capT, capB);
       const cap = (el, str, cls = '') => { if (el.textContent !== str) { el.textContent = str; el.className = 'evo-cap ' + (el === capT ? 'top' : 'bot') + (cls ? ' ' + cls : ''); void el.offsetWidth; if (str) el.classList.add('pop'); } };
       document.body.append(wrap);
-      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-      const pix = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return { w: img.width, h: img.height, d: x.getImageData(0, 0, img.width, img.height).data }; };
-      const PA = pix(A), PB = pix(B);
+      const out = cv.getContext('2d'); out.imageSmoothingEnabled = false;
+      const sc = document.createElement('canvas'); sc.width = W; sc.height = H;
+      const g = sc.getContext('2d'); g.imageSmoothingEnabled = false;
       const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
       const bay = (x, y) => BAY[(y & 3) * 4 + (x & 3)] / 16;
       const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-      const GCs = o.color || '#ffd84d', GC = hex(GCs);
-      // 두 모습을 발밑 가운데에 맞춰 겹친 한 장: m(0~1)만큼 새 모습, wl만큼 하얗게, 테두리 빛
-      const MW = Math.max(PA.w, PB.w) + 2, MH = Math.max(PA.h, PB.h) + 2;
-      const at = (P, x, y) => { const X = x - ((MW - P.w) >> 1), Y = y - (MH - 1 - P.h); return X >= 0 && Y >= 0 && X < P.w && Y < P.h && P.d[(Y * P.w + X) * 4 + 3] > 100 ? (Y * P.w + X) * 4 : -1; };
+      const GCs = o.color || '#ffd84d';
+      const R = Math.random, rint = (a, b) => Math.floor(a + R() * (b - a + 1));
+      const cx = W >> 1, foot = Math.round(H * 0.76);
+      // ── 펫 그림: 색 → 검은 실루엣(청록 테두리) / 하얀 빛 (디더로 단계)
+      const pix = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return { w: img.width, h: img.height, d: x.getImageData(0, 0, img.width, img.height).data }; };
+      const PA = pix(A), PB = pix(B);
       const cache = new Map();
-      const mix = (m, wl, tint) => {
-        const key = Math.round(m * 16) + ':' + Math.round(wl * 16) + ':' + (tint || '');
+      const spr = (P, lv, mode) => {
+        const key = (P === PA ? 'a' : 'b') + Math.round(lv * 16) + mode;
         if (cache.has(key)) return cache.get(key);
-        const c = document.createElement('canvas'); c.width = MW; c.height = MH;
-        const x = c.getContext('2d'), out = x.createImageData(MW, MH), d = out.data;
-        const pick = (X, Y) => { const useB = bay(X, Y) < m; const i = at(useB ? PB : PA, X, Y); return i < 0 ? null : [useB ? PB : PA, i]; };
-        for (let Y = 0; Y < MH; Y++) for (let X = 0; X < MW; X++) {
-          const o4 = (Y * MW + X) * 4, q = pick(X, Y);
-          if (q) {
-            const [P, i] = q, w = wl >= 1 || (wl > 0 && bay(X, Y) < wl);
-            let r = P.d[i], gg = P.d[i + 1], b = P.d[i + 2];
-            if (tint === 'gray') { const l = (r * 0.3 + gg * 0.59 + b * 0.11) * 0.8; r = gg = b = l; }
-            d[o4] = w ? 255 : r; d[o4 + 1] = w ? 255 : gg; d[o4 + 2] = w ? 255 : b; d[o4 + 3] = 255;
-          } else if (wl > 0.3 && (pick(X - 1, Y) || pick(X + 1, Y) || pick(X, Y - 1) || pick(X, Y + 1))) {
-            d[o4] = GC[0]; d[o4 + 1] = GC[1]; d[o4 + 2] = GC[2]; d[o4 + 3] = 255;
-          }
+        const c = document.createElement('canvas'); c.width = P.w + 2; c.height = P.h + 2;
+        const x = c.getContext('2d'), id = x.createImageData(P.w + 2, P.h + 2), d = id.data, s = P.d;
+        const solid = (X, Y) => X >= 0 && Y >= 0 && X < P.w && Y < P.h && s[(Y * P.w + X) * 4 + 3] > 100;
+        const fill = mode === 'dark' ? [14, 11, 34] : [255, 255, 255], rim = mode === 'dark' ? [61, 245, 255] : hex(GCs);
+        for (let Y = -1; Y <= P.h; Y++) for (let X = -1; X <= P.w; X++) {
+          const o4 = ((Y + 1) * (P.w + 2) + X + 1) * 4;
+          if (solid(X, Y)) {
+            const i = (Y * P.w + X) * 4, on = lv >= 1 || (lv > 0 && bay(X, Y) < lv);
+            d[o4] = on ? fill[0] : s[i]; d[o4 + 1] = on ? fill[1] : s[i + 1]; d[o4 + 2] = on ? fill[2] : s[i + 2]; d[o4 + 3] = 255;
+          } else if (lv > 0.35 && (solid(X - 1, Y) || solid(X + 1, Y) || solid(X, Y - 1) || solid(X, Y + 1))) { d[o4] = rim[0]; d[o4 + 1] = rim[1]; d[o4 + 2] = rim[2]; d[o4 + 3] = 255; }
         }
-        x.putImageData(out, 0, 0); cache.set(key, c); return c;
+        x.putImageData(id, 0, 0); cache.set(key, c); return c;
       };
-      const R = Math.random, cx = W >> 1, hz = Math.round(H * 0.52), foot = Math.round(H * 0.7);
-      const PAL = [GCs, '#3df5ff', '#ff6bf0', '#ffffff', '#7dff7a', '#ffe14d'];
+      // ── 디지털 방(한 번만 그려 둠): 뒷벽 · 바닥 · 천장 · 옆벽 격자
+      const room = document.createElement('canvas'); room.width = W; room.height = H;
+      { const r = room.getContext('2d'); r.fillStyle = '#07061a'; r.fillRect(0, 0, W, H);
+        const bx0 = Math.round(W * 0.22), bx1 = Math.round(W * 0.78), by0 = Math.round(H * 0.1), by1 = Math.round(H * 0.58);
+        r.fillStyle = '#0b0a24'; r.fillRect(bx0, by0, bx1 - bx0, by1 - by0);
+        const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); r.fillStyle = col; for (let i = 0; i <= n; i += 1) { if (i % 2) continue; r.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); } };
+        const L = '#2c2558', L2 = '#1c1840';
+        for (let i = 0; i <= 8; i++) { const x = bx0 + (bx1 - bx0) * i / 8; line(x, by0, x, by1, L2); }
+        for (let i = 0; i <= 6; i++) { const y = by0 + (by1 - by0) * i / 6; line(bx0, y, bx1, y, L2); }
+        for (let i = 0; i <= 10; i++) { const f = i / 10; line(bx0 + (bx1 - bx0) * f, by1, -W * 0.6 + W * 2.2 * f, H, L); line(bx0 + (bx1 - bx0) * f, by0, -W * 0.6 + W * 2.2 * f, 0, L2); }
+        for (let i = 1; i <= 6; i++) { const f = (i / 6) ** 2; const yb = by1 + (H - by1) * f, xl = bx0 - (bx0 + W * 0.6) * f, xr = bx1 + (W * 1.6 - bx1) * f; line(xl, yb, xr, yb, L); const yt = by0 - by0 * f; line(xl, yt, xr, yt, L2); }
+        for (let i = 0; i <= 5; i++) { const y = by0 + (by1 - by0) * i / 5; line(bx0, y, 0, y + (y - H / 2) * 0.9, L2); line(bx1, y, W, y + (y - H / 2) * 0.9, L2); }
+        line(bx0, by0, bx1, by0, L); line(bx0, by1, bx1, by1, L); line(bx0, by0, bx0, by1, L); line(bx1, by0, bx1, by1, L);
+        r.fillStyle = '#8b5cff'; for (let i = 0; i < 40; i++) r.fillRect(rint(0, W), rint(0, H), 1, 1);
+        r.fillStyle = '#c4a8ff'; for (let i = 0; i < 6; i++) r.fillRect(rint(0, W), rint(0, Math.round(H * 0.6)), 2, 2); }
+      // 데이터 글자(0·1, 3×5 도트)
+      const GL = { 0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'] };
+      const cols = [0.07, 0.13, 0.87, 0.93].map(f => ({ x: Math.round(W * f), off: R() * 200, s: Array.from({ length: 40 }, () => rint(0, 1)) }));
+      const glyph = (ch, x, y) => { const m = GL[ch]; for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (m[j][i] === '1') g.fillRect(x + i, y + j, 1, 1); };
+      const bolt = (x0, y0, x1, y1) => { let px = x0, py = y0; const n = 7; for (let k = 1; k <= n; k++) { const tx = x0 + (x1 - x0) * k / n + (k < n ? rint(-6, 6) : 0), ty = y0 + (y1 - y0) * k / n + (k < n ? rint(-4, 4) : 0); const m = Math.max(Math.abs(tx - px), Math.abs(ty - py)) || 1; for (let i = 0; i <= m; i++) { const x = Math.round(px + (tx - px) * i / m), y = Math.round(py + (ty - py) * i / m); g.fillStyle = '#3df5ff'; g.fillRect(x - 1, y, 3, 1); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); } px = tx; py = ty; } };
       const sp = o.fast ? 0.55 : 1;
-      const T1 = 700 * sp, T2 = 2150 * sp, T3 = T2 + 380 * sp, TE = o.fail ? T2 + 2200 * sp : T3 + 1500 * sp;
-      const rings = [{ r: 38, tilt: 0.26, y: -16, n: 34, v: 1.4, c: PAL[1] }, { r: 46, tilt: -0.22, y: -34, n: 40, v: -1.1, c: PAL[0] }, { r: 32, tilt: 0.3, y: -52, n: 28, v: 1.8, c: PAL[2] }];
-      const motes = [], shards = [], fall = [];
-      const mkBg = fail => {
-        const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-        const sky = fail ? [[11, 10, 20], [18, 16, 32], [23, 20, 42]] : [[10, 8, 32], [21, 13, 51], [40, 18, 78]];
-        const id = x.createImageData(W, H), d = id.data;
-        for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
-          const i = (y * W + X) * 4; let col;
-          if (y < hz) { const f = y / hz * 2, k = Math.min(1, Math.floor(f)), r = f - k; col = bay(X, y) < r ? sky[Math.min(2, k + 1)] : sky[k]; }
-          else if (y === hz) col = fail ? [42, 38, 56] : GC;
-          else { const f = (y - hz) / (H - hz); col = bay(X, y) < f * 0.5 ? (fail ? [16, 15, 26] : [20, 14, 44]) : (fail ? [12, 11, 20] : [12, 10, 28]); }
-          d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-        }
-        x.putImageData(id, 0, 0);
-        x.fillStyle = '#ffffff'; for (let i = 0; i < 30; i++) x.fillRect((i * 97 + 13) % W, (i * 53 + 7) % (hz - 4), 1, 1);
-        return c;
-      };
-      const bgOk = mkBg(false), bgFail = o.fail ? mkBg(true) : bgOk;
-      let t0 = 0, last = 0, ended = false, raf = 0, spin = 0, shook = 0, theta = 0, swapped = false;
-      // 그림 한 장을 '두께 D칸짜리 입체'로: 뒤 칸부터 옆면(어두운 실루엣)을 겹쳐 그리고 맨 앞에 앞면(뒤돌면 좌우 반전된 뒷면)
-      const silC = new Map();
-      const sil = (img, col) => { const k = col + img.width + 'x' + img.height + (cache.size); let c = silC.get(img); if (c && c.col === col) return c.cv; const cv2 = document.createElement('canvas'); cv2.width = img.width; cv2.height = img.height; const x = cv2.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, img.width, img.height); silC.set(img, { col, cv: cv2 }); return cv2; };
-      const solid = (img, th, wl, fy) => {
-        const c = Math.cos(th), sn = Math.sin(th), D = 8, w = img.width, h = img.height;
-        const side = sil(img, wl > 0.5 ? '#9fb0ff' : '#3a2f5e'), edge = sil(img, wl > 0.5 ? '#6f7fd6' : '#241d3d');
-        const layers = [];
-        for (let k = 0; k < D; k++) { const d = k - (D - 1) / 2; layers.push({ d, z: d * c }); }
-        layers.sort((p, q) => p.z - q.z);
-        const sx = (c < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(c));
-        layers.forEach((L, i) => {
-          const front = i === layers.length - 1;
-          g.save(); g.translate(Math.round(cx + L.d * sn * 1.3), fy - h); g.scale(sx, 1);
-          g.drawImage(front ? img : (i === 0 ? edge : side), -w / 2, 0, w, h);
-          g.restore();
-        });
-      };
+      const T1 = 600 * sp, T2 = 1450 * sp, TS = 2400 * sp, T3 = TS + 650 * sp, T4 = T3 + 650 * sp, TE = o.fail ? TS + 2100 * sp : T4 + 1300 * sp;
+      const parts = [], motes = [];
+      let t0 = 0, last = 0, ended = false, raf = 0, burst = false, shook = 0;
       const finish = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); wrap.classList.add('out'); setTimeout(() => { wrap.remove(); done(); }, 220); };
       wrap.addEventListener('click', finish);
-      const disc = (x0, y0, rx, ry, col, lv = 1) => { g.fillStyle = col; for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); for (let x = -h; x < h; x++) if (lv >= 1 || bay(x0 + x, y0 + y) < lv) g.fillRect(x0 + x, y0 + y, 1, 1); } };
+      const disc = (x0, y0, rr, col, lv = 1) => { g.fillStyle = col; const r2 = Math.ceil(rr); for (let y = -r2; y <= r2; y++) { const h = Math.round(Math.sqrt(Math.max(0, rr * rr - y * y))); for (let x = -h; x < h; x++) if (lv >= 1 || bay(x0 + x, y0 + y) < lv) g.fillRect(x0 + x, y0 + y, 1, 1); } };
+      const ring = (x0, y0, rx, ry, col, step = 1, a0 = 0, a1 = Math.PI * 2) => { g.fillStyle = col; const n = Math.round(rx * 4); for (let i = 0; i < n; i++) { if (i % step) continue; const a = a0 + (a1 - a0) * i / n; g.fillRect(Math.round(x0 + Math.cos(a) * rx), Math.round(y0 + Math.sin(a) * ry), 1, 1); } };
       const frame = now => {
         if (ended) return;
         if (!t0) t0 = last = now;
         const t = now - t0, dt = Math.min(50, now - last) / 1000; last = now;
-        const failing = o.fail && t >= T2 + 520 * sp, dim = failing ? Math.min(1, (t - T2 - 520 * sp) / (400 * sp)) : 0;
-        const k1 = Math.min(1, t / T1), k2 = t < T1 ? 0 : Math.min(1, (t - T1) / (T2 - T1));
-        // ── 하늘·바닥 바탕(한 번 그려 둔 것) + 원근 격자가 화면 쪽으로 다가옴
-        g.drawImage(failing ? bgFail : bgOk, 0, 0);
-        const gcol = failing ? '#4a4660' : GCs, speed = t < T2 ? 0.3 + k2 * 1.6 : o.fail ? 0.2 : 0.5;
-        spin += dt * speed;
-        g.fillStyle = gcol;
-        for (let i = 0; i < 8; i++) {
-          const z = ((i + spin * 2) % 8) / 8, y = Math.round(hz + 2 + (H - hz - 2) * z * z);
-          g.globalAlpha = 0.12 + z * 0.6;
-          for (let x = (y & 1); x < W; x += 2) g.fillRect(x, y, 1, 1);
-        }
-        g.globalAlpha = 0.3;
-        for (let i = -9; i <= 9; i++) { const xb = cx + i * W / 7; for (let y = hz + 2; y < H; y += 2) { const f = (y - hz) / (H - hz); g.fillRect(Math.round(cx + (xb - cx) * f), y, 1, 1); } }
+        const failing = o.fail && t >= TS + 520 * sp, dim = failing ? Math.min(1, (t - TS - 520 * sp) / (400 * sp)) : 0;
+        g.drawImage(room, 0, 0);
+        // 데이터 글자 기둥(후반)
+        if (t > T2 * 0.8 && !failing) { g.fillStyle = '#3df5ff'; g.globalAlpha = Math.min(0.75, (t - T2 * 0.8) / 500); for (const c of cols) { for (let j = 0; j < 16; j++) { const y = Math.round(((j * 7 + t * 0.03 + c.off) % (H + 20)) - 10); glyph(c.s[(j + Math.floor(t / 400)) % c.s.length], c.x, y); } } g.globalAlpha = 1; }
+        // 바닥 마법진
+        const cg = Math.min(1, t / T1);
+        g.globalAlpha = 0.35 + 0.55 * cg * (failing ? 0.3 : 1);
+        const crx = 46, cry = 11;
+        ring(cx, foot, crx, cry, '#3df5ff'); ring(cx, foot, crx - 6, cry - 2, '#7fe9ff', 2); ring(cx, foot, crx - 14, cry - 4, '#3df5ff');
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + t / 2000; g.fillStyle = '#bff6ff'; g.fillRect(Math.round(cx + Math.cos(a) * (crx - 3)), Math.round(foot + Math.sin(a) * (cry - 1)), 2, 1); }
         g.globalAlpha = 1;
-        // ── 빛 기둥
-        const rise = t < T1 ? k1 * 10 : t < T2 ? 10 + Math.sin(t / 140) * 1.5 : o.fail ? (failing ? Math.max(0, 10 - (t - T2 - 520 * sp) / 18) : 12) : Math.max(4, 12 - (t - T2) / 120);
-        const fy = foot - Math.round(rise);
-        if (t > T1 * 0.4 && !failing) {
-          const pw = Math.round(10 + k2 * 10 + Math.sin(t / 90) * 2), lv = Math.min(1, t / T1) * (t > T3 ? Math.max(0, 1 - (t - T3) / 700) : 1);
-          for (let y = 0; y < foot + 4; y++) for (let x = -pw; x <= pw; x++) { const f = Math.abs(x) / pw; if (bay(cx + x, y) < lv * (0.55 - f * 0.5)) { g.fillStyle = f < 0.3 ? '#ffffff' : GCs; g.fillRect(cx + x, y, 1, 1); } }
-        }
-        // ── 그림자(뜰수록 작아짐)
-        disc(cx, foot + 2, Math.round(26 - rise), 4, '#000000', 0.55);
-        // ── 빛 고리(뒤쪽 반)
-        const ringK = t < T1 ? k1 : t < T2 ? 1 - k2 * 0.25 : o.fail ? (failing ? 0 : 1) : Math.max(0, 1 - (t - T2) / (300 * sp));
-        const drawRing = front => {
-          for (const rg of rings) {
-            const rr = rg.r * (0.4 + 0.6 * ringK) * (t < T2 ? 1 : 1 - Math.min(1, (t - T2) / (300 * sp)) * 0.7);
-            for (let i = 0; i < rg.n; i++) {
-              const a = i / rg.n * Math.PI * 2 + t / 1000 * rg.v * (1 + k2 * 3), z = Math.sin(a);
-              if ((z >= 0) !== front || ringK <= 0) continue;
-              const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(fy + rg.y + z * rr * rg.tilt);
-              g.fillStyle = front ? rg.c : '#5a4a8a'; g.globalAlpha = front ? 1 : 0.7;
-              g.fillRect(x, y, front && i % 3 === 0 ? 2 : 1, front && i % 3 === 0 ? 2 : 1);
-            }
-          }
-          g.globalAlpha = 1;
-        };
-        drawRing(false);
-        // ── 모여드는 빛 알갱이
-        if (t > T1 * 0.4 && t < T2) for (let k = 0; k < 2; k++) { const an = R() * Math.PI * 2, rr = 60 + R() * 50; motes.push({ x: cx + Math.cos(an) * rr, y: fy - 30 + Math.sin(an) * rr * 0.5, c: PAL[Math.floor(R() * PAL.length)] }); }
-        for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.x += (cx - m.x) * 5 * dt; m.y += (fy - 30 - m.y) * 5 * dt; if (Math.abs(m.x - cx) + Math.abs(m.y - fy + 30) < 4 || t >= T2) { motes.splice(i, 1); continue; } g.fillStyle = m.c; g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
-        // ── 몸: 하얗게 빛나며 떠올라 '두께 있는 입체'로 빙글빙글 돌기 시작(점점 빨라짐)
-        //    옆면이 보일 때(모서리 쪽) 한 번만 새 모습으로 바뀜 → 성공(앞으로 멈춤)/실패(깨져서 옛 모습)
-        let m = swapped ? 1 : 0, wl = 0, jit = 0;
-        if (t < T1) { wl = k1; theta = 0; }
-        else if (t < T2) {
-          wl = 1; theta += (2.2 + 24 * k2 * k2) * dt;
-          if (!swapped && k2 > 0.55 && Math.abs(Math.cos(theta)) < 0.3) swapped = true;
-          m = swapped ? 1 : 0;
-        }
-        else if (!o.fail) { m = 1; wl = Math.max(0, 1 - (t - T3) / (650 * sp)); theta = 0; }
-        else if (!failing) { wl = 1; m = Math.floor(t / 70) % 2; jit = 2; theta += 30 * dt; }
-        else { m = 0; wl = dim < 0.5 ? 1 - dim * 2 : 0; theta = 0; }
-        const img = mix(m, wl);
-        if (jit) { for (let b = 0; b < 4; b++) { const sy = Math.floor(img.height * b / 4), sh = Math.ceil(img.height / 4); g.drawImage(img, 0, sy, img.width, sh, Math.round(cx - img.width / 2) + Math.round((R() - 0.5) * jit * 2), fy - img.height + sy, img.width, sh); } }
-        else solid(img, theta, wl, fy);
-        drawRing(true);
-        // ── 성공: 빛 구슬이 화면을 덮었다 걷힘 + 바닥 충격파 + 뒤 빛살 + 반짝이 비
-        if (!o.fail && t >= T2 - 140 * sp) {
-          const u = (t - (T2 - 140 * sp)) / (520 * sp), maxR = Math.hypot(W, H);
-          if (u < 1) { const rr = maxR * (1 - (1 - Math.min(1, u)) ** 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dd = Math.hypot(x - cx, (y - fy + 34) * 1.4); if (dd < rr - 3 * bay(x, y)) { g.fillStyle = dd > rr - 5 ? GCs : '#fffbe6'; g.fillRect(x, y, 1, 1); } } }
-          else { const lv = 1 - (t - (T2 + 380 * sp)) / (500 * sp); if (lv > 0) { g.fillStyle = '#fffbe6'; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bay(x, y) < lv) g.fillRect(x, y, 1, 1); } }
-          if (t >= T3) {
-            const w2 = (t - T3) / 900; if (w2 < 1) { const rx = 20 + w2 * W * 0.7, ry = rx * 0.2; g.fillStyle = GCs; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; if (i % 2) g.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(foot + Math.sin(a) * ry), 1, 1); } }
-            if (R() < 0.6) fall.push({ x: R() * W, y: -2, v: 30 + R() * 40, c: PAL[Math.floor(R() * PAL.length)] });
+        // 기둥 빛(나선이 돌 때)
+        const k2 = t < T1 ? 0 : Math.min(1, (t - T1) / (TS - T1));
+        if (t > T1 && t < T3 && !failing) { const pw = Math.round(10 + 14 * k2); for (let y = 0; y < foot; y++) for (let x = -pw; x <= pw; x++) { const f = Math.abs(x) / pw; if (bay(cx + x, y) < 0.42 * k2 * (1 - f) * (y / foot)) { g.fillStyle = f < 0.35 ? '#e8fdff' : '#3df5ff'; g.fillRect(cx + x, y, 1, 1); } } }
+        // 뒤 빛살(후반)
+        if (t > T2 && t < T3 && !failing) { const n = 14, rot = t / 1500; g.globalAlpha = Math.min(0.6, (t - T2) / 600); for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; g.fillStyle = i % 2 ? GCs : '#fff6c2'; for (let r2 = 20; r2 < W; r2 += 3) g.fillRect(Math.round(cx + Math.cos(a) * r2), Math.round(foot - 34 + Math.sin(a) * r2 * 0.8), 1, 1); } g.globalAlpha = 1; }
+        // 나선 리본 2줄(청록·금빛): 발밑에서 위로 자라며 감아 올라감. 뒤쪽 반은 몸 뒤에, 앞쪽 반은 몸 앞에
+        const PH = Math.max(PA.h, PB.h), helH = Math.round(PH * 1.15 * Math.min(1, k2 * 1.6)), rib = [];
+        if (t > T1 && t < TS + 250 * sp && !failing) {
+          const spin = t / 1000 * (3 + 12 * k2), rad = 26 + 6 * Math.sin(t / 300);
+          for (const [col, ph, w] of [['#3df5ff', 0, 3], ['#ffd84d', Math.PI, 3], ['#bff6ff', Math.PI / 2, 1]]) {
+            for (let s = 0; s <= helH; s += 1) { const f = s / Math.max(1, helH), a = f * Math.PI * 5 + spin + ph, rr = rad * (0.75 + 0.35 * Math.sin(f * Math.PI)); rib.push({ x: Math.round(cx + Math.cos(a) * rr), y: Math.round(foot - 2 - s), z: Math.sin(a), col, w }); }
           }
         }
-        // ── 실패: 빛이 깨져 조각이 흩어지고 화면이 어두워지며 살짝 흔들림
-        if (o.fail && failing && !shook) { shook = 1; for (let i = 0; i < 60; i++) { const an = R() * Math.PI * 2, v = 30 + R() * 90; shards.push({ x: cx, y: fy - 30, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 40, c: R() < 0.5 ? '#ffffff' : GCs }); } }
-        for (let i = shards.length - 1; i >= 0; i--) { const q = shards[i]; q.vy += 140 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > foot + 6) { q.y = foot + 6; q.vx *= 0.6; q.vy *= -0.3; } g.fillStyle = dim > 0.7 ? '#5a5670' : q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); }
-        for (let i = fall.length - 1; i >= 0; i--) { const q = fall[i]; q.y += q.v * dt; if (q.y > H) { fall.splice(i, 1); continue; } g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 2); }
-        if (dim > 0) { g.fillStyle = '#05040c'; g.globalAlpha = dim * 0.3; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-        cv.style.transform = o.fail && failing && t < T2 + 760 * sp ? `translate(${Math.round((R() - 0.5) * 8)}px, ${Math.round((R() - 0.5) * 6)}px)` : '';
-        // ── 글자(HTML)
+        const drawRib = front => {
+          for (const p of rib) { if ((p.z >= 0) !== front) continue; const back = p.col === '#ffd84d' ? '#8a6a1a' : '#1d7c8a';
+            if (front && p.w > 1) { g.fillStyle = back; g.fillRect(p.x - 1, p.y - 1, p.w + 2, 3); }
+            g.fillStyle = front ? p.col : back; g.fillRect(p.x, p.y, p.w + (front && p.z > 0.7 ? 1 : 0), front ? 2 : 1);
+            if (front && p.w > 1) { g.fillStyle = '#ffffff'; g.fillRect(p.x + 1, p.y, 1, 1); } } };
+        drawRib(false);
+        // ── 펫
+        let P = PA, lv = 0, mode = 'dark', show = true;
+        if (t < T1) { lv = 0; }
+        else if (t < T2) { lv = 0; }
+        else if (t < TS) { lv = Math.min(1, (t - T2) / (500 * sp)); }
+        else if (!o.fail) { P = PB; mode = 'dark'; lv = t < T3 ? 1 : Math.max(0, 1 - (t - T3) / (600 * sp)); show = t > TS + 260 * sp; }
+        else if (!failing) { P = Math.floor(t / 70) % 2 ? PB : PA; lv = 1; }
+        else { P = PA; lv = dim < 0.5 ? 1 - dim * 2 : 0; }
+        if (show) { const im = spr(P, lv, mode); g.drawImage(im, Math.round(cx - im.width / 2), foot - im.height + 1); }
+        drawRib(true);
+        // 번개(후반, 가끔)
+        if (t > T2 + 200 * sp && t < TS && !failing && R() < 0.22) { const s = R() < 0.5 ? -1 : 1; bolt(cx + s * rint(30, 60), rint(Math.round(H * 0.15), Math.round(H * 0.5)), cx + s * rint(8, 20), foot - rint(20, 50)); }
+        // ── 폭발(TS): 빛 구슬 + 보라 호 + 네모 픽셀 + 방사선
+        if (!burst && t >= TS) { burst = true; for (let i = 0; i < 160; i++) { const a = R() * Math.PI * 2, v = 30 + R() * 160; parts.push({ x: cx, y: foot - 34, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, s: rint(1, 3), c: ['#ffffff', '#fff2b0', '#ffd84d', '#3df5ff', '#c4a8ff'][rint(0, 4)], life: 0.6 + R() * 0.9 }); } }
+        if (t >= TS && t < T3 + 200 * sp) {
+          const u = (t - TS) / (T3 - TS), rr = (o.fail ? 26 : 30 + 18 * Math.sin(Math.min(1, u) * Math.PI)) * (u < 0.15 ? u / 0.15 : 1);
+          if (!failing) {
+            for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + u; g.fillStyle = i % 2 ? '#fff6c2' : GCs; for (let r2 = rr; r2 < W; r2 += 2) g.fillRect(Math.round(cx + Math.cos(a) * r2), Math.round(foot - 34 + Math.sin(a) * r2 * 0.7), 1, 1); }
+            disc(cx, foot - 34, rr * 1.25, '#f3e9ff', 0.4); disc(cx, foot - 34, rr, '#ffffff', u < 0.85 ? 1 : 1 - (u - 0.85) / 0.15);
+            for (const [rx, c, off] of [[rr * 1.55, '#8b5cff', 0], [rr * 1.4, '#ffd84d', Math.PI]]) { g.fillStyle = c; for (let a = -0.9; a < 0.9; a += 0.02) for (const sg of [0, Math.PI]) { const aa = a + sg + off + u * 2; g.fillRect(Math.round(cx + Math.cos(aa) * rx), Math.round(foot - 34 + Math.sin(aa) * rx * 0.9), 2, 2); } }
+            const rx2 = 20 + u * W * 0.7; ring(cx, foot, rx2, rx2 * 0.18, '#ffd84d', 2);
+          } else { disc(cx, foot - 34, rr * (1 - dim), '#ffffff', 0.6 * (1 - dim)); }
+        }
+        // 다시 모이는 반짝이(새 모습이 드러날 때)
+        if (!o.fail && t > T3 - 300 * sp && t < T4) for (let k = 0; k < 4; k++) { const a = R() * Math.PI * 2, d = 50 + R() * 60; motes.push({ x: cx + Math.cos(a) * d, y: foot - 34 + Math.sin(a) * d * 0.7, c: ['#ffffff', '#3df5ff', '#ffd84d'][rint(0, 2)] }); }
+        for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.x += (cx - m.x) * 4 * dt; m.y += (foot - 34 - m.y) * 4 * dt; if (Math.abs(m.x - cx) + Math.abs(m.y - foot + 34) < 6) { motes.splice(i, 1); continue; } g.fillStyle = m.c; g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
+        for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.97; q.vy = q.vy * 0.97 + (failing ? 120 * dt : 0); g.fillStyle = failing && dim > 0.5 ? '#4a4660' : q.c; g.fillRect(Math.round(q.x), Math.round(q.y), q.s, q.s); }
+        if (dim > 0) { g.fillStyle = '#05040c'; g.globalAlpha = dim * 0.35; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+        // 새 모습 둘레 번개(마지막)
+        if (!o.fail && t > T4 - 200 * sp && R() < 0.12) { const s = R() < 0.5 ? -1 : 1; bolt(cx + s * rint(14, 30), foot - rint(10, 60), cx + s * rint(30, 50), foot - rint(10, 70)); }
+        // ── 카메라: 마지막에 새 모습 쪽으로 다가감
+        const z = !o.fail && t > T4 - 300 * sp ? 1 + 0.55 * (1 - (1 - Math.min(1, (t - T4 + 300 * sp) / (900 * sp))) ** 3) : 1;
+        const shake = o.fail && failing && t < TS + 760 * sp ? [rint(-3, 3), rint(-2, 2)] : [0, 0];
+        out.fillStyle = '#07061a'; out.fillRect(0, 0, W, H);
+        const fx = cx, fyy = foot - 40, sw = W / z, sh = H / z;
+        out.drawImage(sc, Math.round(fx - sw / 2 - shake[0]), Math.round(fyy - sh * ((fyy) / H) - shake[1]), sw, sh, 0, 0, W, H);
+        // ── 글자
         if (!o.fail) {
           const late = t >= T3 + 150 * sp;
-          cap(capT, t < T2 ? `${o.oldName}의 진화!` : late ? (o.tierName || '') : '');
+          cap(capT, t < TS ? `${o.oldName}의 진화!` : late ? (o.tierName || '') : '');
           cap(capB, late ? o.newName : '');
         } else {
-          cap(capT, t < T2 ? `${o.oldName}의 진화!` : failing ? '진화 실패…' : '', failing ? 'bad' : '');
-          cap(capB, failing && t > T2 + 900 * sp ? (o.failMsg || '') : '', 'sub');
+          cap(capT, t < TS ? `${o.oldName}의 진화!` : failing ? '진화 실패…' : '', failing ? 'bad' : '');
+          cap(capB, failing && t > TS + 900 * sp ? (o.failMsg || '') : '', 'sub');
         }
         if (t >= TE) return finish();
         raf = requestAnimationFrame(frame);
