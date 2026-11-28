@@ -33,10 +33,10 @@ textarea { user-select: text; -webkit-user-select: text; }
 /* ---------- 앱 골격 ---------- */
 #app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .hud { padding: 8px 12px 6px; background: linear-gradient(var(--sky), var(--sky-d)); color: #fff; display: grid; gap: 6px; box-shadow: 0 3px 0 var(--sky-dd); z-index: 5; }
-.main { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr); gap: 10px; padding: 10px; min-height: 0; }
+.main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, .9fr); gap: 10px; padding: 10px; min-height: 0; }
 .panel { background: var(--cream); border-radius: 26px; overflow: auto; min-height: 0; padding: 14px 14px 22px; box-shadow: inset 0 0 0 3px #fff, 0 5px 0 rgba(0,0,0,.12); overscroll-behavior: contain; scroll-behavior: auto; }
 @media (max-width: 920px) {
-  .main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(190px, 36vh) minmax(0, 1fr); }
+  .main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(220px, 46vh) minmax(0, 1fr); }
 }
 @media (max-height: 520px) and (min-width: 640px) {
   .main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; padding: 6px; gap: 6px; }
@@ -88,6 +88,11 @@ textarea { user-select: text; -webkit-user-select: text; }
 @keyframes glowPulse { from { box-shadow: 0 0 0 rgba(255,200,0,.0); } to { box-shadow: 0 0 18px rgba(255,210,60,.95); } }
 
 /* ---------- 무대(펫 놀이터) ---------- */
+.main.big { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+.main.big .panel { display: none; }
+.stage-big { position: absolute; right: 10px; bottom: 10px; z-index: 2000; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(20, 30, 60, .55); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+.stage-big .sb-off, .main.big .stage-big .sb-on { display: none; }
+.main.big .stage-big .sb-off { display: inline; }
 .stage { position: relative; border-radius: 26px; overflow: hidden; min-height: 0; background: #9be7ff; box-shadow: inset 0 0 0 3px rgba(255,255,255,.75), 0 5px 0 rgba(0,0,0,.12); touch-action: manipulation; }
 .scene, .scene svg, .particles, .pets, .fever-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
 .particles { pointer-events: none; overflow: hidden; }

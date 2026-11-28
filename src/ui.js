@@ -1619,7 +1619,8 @@ function renderPetVisual(pet, opt = {}) {
 
   /* ---------------- 동작 ---------------- */
   const ACT = {
-    tab: el => { UI.tab = el.dataset.tab; $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === UI.tab)); renderPanel(false); },
+    stageBig: () => { $('.main').classList.toggle('big'); },
+    tab: el => { $('.main').classList.remove('big'); UI.tab = el.dataset.tab; $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === UI.tab)); renderPanel(false); },
     seg: el => { UI[el.dataset.k] = el.dataset.v; renderPanel(false); },
     answer: el => doAnswer(+el.dataset.i),
     hatchCount: el => { S.settings.hatchCount = +el.dataset.n; renderPanel(); },
