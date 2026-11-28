@@ -652,6 +652,7 @@ function renderPetVisual(pet, opt = {}) {
     h += `<div class="card"><div class="row-between"><h3>${ico('icons/dice', '🎲', 22)} 부화 확률</h3></div>
       <div class="pity"><span>영웅 이상 확정까지 ${CONFIG.PITY_EPIC - S.pity.epic}회</span><span>전설 이상 확정까지 ${CONFIG.PITY_LEGEND - S.pity.legend}회</span>${b.luck > 1 ? `<span>🍀 전설·신화 ×${fmtMult(b.luck)}</span>` : ''}</div>
       <button class="btn btn-white sm" data-act="toggleProbs" style="margin-top:10px">${UI.showProbs ? '확률표 닫기' : '📊 지금 확률 보기'}</button>${UI.showProbs ? probTable() : ''}</div>`;
+    h += autoCleanRow();
     h += '<div class="egg-cards">';
     h += `<div class="card egg-card st-open">${eggHTML(0)}<div><h3>${ico('icons/sparkle', '✨', 20)} 미스터리 알</h3><p class="sub">희귀 이상만 나와요! 스페셜 펫 6종 · 지금 최고 월드(${WORLDS[S.unlockedWorld - 1].name}) 수익 ×${CONFIG.MYSTERY_MULT}</p></div>
       <div class="egg-acts"><button class="btn btn-pink" data-act="mystery" data-gems="${CONFIG.MYSTERY_EGG_GEMS}">${GEM} ${CONFIG.MYSTERY_EGG_GEMS}</button></div></div>`;
@@ -704,7 +705,7 @@ function renderPetVisual(pet, opt = {}) {
       ${r.isNew ? '<span class="new-badge">NEW!</span>' : ''}${r.pityHit ? '<span class="pity-badge">천장!</span>' : ''}
       ${renderPetVisual(p, { size: single ? 84 : 40 })}
       <div class="rv-name">${esc(petName(p))}</div><div class="rv-badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}</div>
-      <div class="rv-trait">${tIco(tr, single ? 20 : 14)} ${tr.name}</div>${r.autoSold ? `<div class="rv-sold">자동 방출 +${fmt(r.autoSold)}</div>` : ''}</div>`;
+      <div class="rv-trait">${tIco(tr, single ? 20 : 14)} ${tr.name}</div>${r.autoSold ? `<div class="rv-sold">자동 정리 +${fmt(r.autoSold)}</div>` : ''}</div>`;
   }
   // 100연차: 등급별 개수 + 좋은 것 위주 카드 10장 + 전체는 작은 칸 격자
   function bulkReveal(rs) {
@@ -715,7 +716,7 @@ function renderPetVisual(pet, opt = {}) {
     const chips = [...GRADES].reverse().filter(g => cnt[g.id]).map(g => `<span class="bulk-chip g-${g.id}">${gradeBadge(g.id)} ${cnt[g.id]}</span>`).join('');
     const top = order.slice(0, 5).map(([r], i) => revealCard(r, i, false)).join('');
     const mini = order.map(([r]) => `<div class="bulk-cell g-${r.pet.grade} ${r.autoSold ? 'sold' : ''}" title="${esc(petName(r.pet))}">${r.isNew ? '<i class="bulk-new"></i>' : ''}${renderPetVisual(r.pet, { size: 26, noScale: true })}</div>`).join('');
-    return `<div class="bulk-sum">${chips}${sold ? `<span class="bulk-chip">자동 방출 ${COIN_S} +${fmt(sold)}</span>` : ''}</div>
+    return `<div class="bulk-sum">${chips}${sold ? `<span class="bulk-chip">자동 정리 ${COIN_S} +${fmt(sold)}</span>` : ''}</div>
       <div class="reveals multi bulk-top">${top}</div>
       <div class="bulk-grid">${mini}</div>`;
   }
@@ -877,11 +878,26 @@ function renderPetVisual(pet, opt = {}) {
       updateAffordance();
     }, RM || !H.anim ? (RM ? 0 : 260) : 1150);
   }
+  // 자동 정리: 고른 등급의 1단계 펫은 도감에 이미 있으면 부화하자마자 코인으로(새 펫·2·3단계는 그대로)
+  const AUTO_G = ['common', 'rare', 'epic'];
+  function autoCleanRow() {
+    const a = S.settings.autoSell || {};
+    return `<div class="card auto-clean"><h3>${ico('icons/broom', '🧹', 20)} 자동 정리</h3><div class="filters">${AUTO_G.map(g => `<button class="fchip g g-${g} ${a[g] ? 'on' : ''}" data-act="autoClean" data-g="${g}">${GRADE_BY[g].name}</button>`).join('')}</div></div>`;
+  }
+  function openBagFull(retry) {
+    const uids = EM.bulkSellTargets(S, ['common', 'rare']);
+    const total = uids.reduce((a, u) => a + EM.sellValue(EM.getPet(S, u)), 0);
+    UI.bagRetry = retry || null;
+    openModal(`<h2>🎒 가방이 꽉 찼어요</h2><p style="font-size:18px;text-align:center;margin:10px 0">일반·희귀 ${uids.length}마리 → ${COIN} ${fmt(total)}</p>
+      <div class="modal-acts col"><button class="btn btn-orange" data-act="bagClean" data-auto="1" ${uids.length ? '' : 'disabled'}>정리하고 앞으로 자동 정리</button>
+      <button class="btn btn-blue" data-act="bagClean" ${uids.length ? '' : 'disabled'}>이번만 정리</button><button class="btn btn-gray" data-act="close">닫기</button></div>`, { name: 'bagfull' });
+  }
   function doHatch(w, count) {
     const r = EM.hatch(S, w, count);
-    if (!r.ok) return fail(r);
+    if (!r.ok) return r.reason === 'bag' ? openBagFull({ w, count }) : fail(r);
     commit();
     showHatch(r, { kind: 'egg', w, count });
+    if (r.refunded) toast(`가방이 꽉 차서 ${r.refunded}개는 환불했어요`, 'bad', 3200);
   }
   function doMystery() {
     const r = EM.hatchMystery(S);
@@ -1137,7 +1153,6 @@ function renderPetVisual(pet, opt = {}) {
       case 'luckLv': return `전설·신화 확률 +${Math.round(lv * CONFIG.LUCK_PER_LV * 100)}% → +${Math.round((lv + 1) * CONFIG.LUCK_PER_LV * 100)}%`;
       case 'multiHatchLv': return `한 번에 ${M[lv]}개 → ${M[lv + 1]}개 부화`;
       case 'slotLv': return `영구 장착 칸 +${lv} → +${lv + 1}`;
-      case 'autoSell': return '도감에 이미 있는 기본 티어 펫을 부화 즉시 코인으로 (설정에서 등급 선택)';
       default: return '';
     }
   }
@@ -1167,10 +1182,8 @@ function renderPetVisual(pet, opt = {}) {
 
   /* ---------------- 설정 / 시작 / 방치 ---------------- */
   function openSettings() {
-    const as = S.upgrades.autoSell
-      ? `<h3 style="margin-top:12px">🧹 자동 방출 필터</h3><p class="note">도감에 이미 있는 <b>1단계</b> 펫만 부화 즉시 코인으로 바꿔요. (새 펫·진화한 펫은 그대로!)</p>
-        ${['common', 'rare', 'epic'].map(g => `<label class="toggle"><input type="checkbox" data-change="autoSell" data-g="${g}" ${S.settings.autoSell[g] ? 'checked' : ''}> ${GRADE_BY[g].name} 등급 자동 방출</label>`).join('')}`
-      : '<p class="note">🧹 자동 방출 필터는 환생 토큰 상점에서 열 수 있어요.</p>';
+    const as = `<h3 style="margin-top:12px">🧹 자동 정리</h3>
+        ${AUTO_G.map(g => `<label class="toggle"><input type="checkbox" data-change="autoSell" data-g="${g}" ${S.settings.autoSell && S.settings.autoSell[g] ? 'checked' : ''}> ${GRADE_BY[g].name}</label>`).join('')}`;
     const u = Auth.user || {};
     const cs = Auth.cloudState;
     openModal(`<h2>⚙️ 설정</h2>
@@ -1217,6 +1230,10 @@ function renderPetVisual(pet, opt = {}) {
       const wrap = document.createElement('div'); wrap.className = 'evo-cut';
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; wrap.append(cv);
       const skip = document.createElement('div'); skip.className = 'evo-skip'; skip.textContent = '터치해서 넘기기'; wrap.append(skip);
+      // 글자는 캔버스에 그리면 확대될 때 깨지므로 HTML로(도트 글꼴 그대로 또렷하게)
+      const capT = document.createElement('div'), capB = document.createElement('div');
+      capT.className = 'evo-cap top'; capB.className = 'evo-cap bot'; wrap.append(capT, capB);
+      const cap = (el, str) => { if (el.textContent !== str) { el.textContent = str; el.classList.remove('pop'); void el.offsetWidth; if (str) el.classList.add('pop'); } };
       document.body.append(wrap);
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       const pix = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return { w: img.width, h: img.height, d: x.getImageData(0, 0, img.width, img.height).data }; };
@@ -1292,8 +1309,9 @@ function renderPetVisual(pet, opt = {}) {
         // 섬광
         if (t >= T2 - 120 * sp && t < T3 + 260 * sp) { const lv = t < T2 + 60 * sp ? (t - (T2 - 120 * sp)) / (180 * sp) : 1 - (t - (T2 + 60 * sp)) / (460 * sp); dither(Math.min(1, lv), '#ffffff'); }
         // 글자
-        if (t < T2) text(`${o.oldName} 진화━!`, Math.round(H * 0.13), 12, '#fff', '#2a1660');
-        if (t >= T3 + 200 * sp) { text(o.newName, Math.round(H * 0.86), 14, '#ffe14d', '#3a1a00'); text(o.tierName || '', Math.round(H * 0.13), 11, '#fff', '#2a1660'); }
+        const late = t >= T3 + 200 * sp;
+        cap(capT, t < T2 ? `${o.oldName}의 진화!` : late ? (o.tierName || '') : '');
+        cap(capB, late ? o.newName : '');
         if (t >= T4) return finish();
         raf = requestAnimationFrame(frame);
       };
@@ -1313,7 +1331,7 @@ function renderPetVisual(pet, opt = {}) {
     const old = { petId: p.petId, tier: r.from, trait: p.trait };
     const before = EM.petCps(old.tier ? Object.assign({}, p, { tier: r.from }) : p) * b.coinMult, after = EM.petCps(p) * b.coinMult;
     openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">✨ 진화!</div>
-      <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 70, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 70, max: 1.3, anim: true })}</div></div>
+      <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 92, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
       <div class="evo-names"><span>${esc(evoName(p.petId, r.from))}</span><b>▶</b><span class="nw">${esc(petName(p))}</span></div>
       <div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${r.isNew ? '<span class="chip new">도감 NEW!</span>' : ''}</div>
       <div class="pd-stats"><div>코인 수익<b>${fmt(before)} → ${fmt(after)}/초</b></div><div>전투력<b>×${TIER_BY[p.tier].mult}</b></div></div>
@@ -1328,6 +1346,16 @@ function renderPetVisual(pet, opt = {}) {
     hatchCount: el => { S.settings.hatchCount = +el.dataset.n; renderPanel(); },
     toggleProbs: () => { UI.showProbs = !UI.showProbs; renderPanel(); },
     hatch: el => doHatch(+el.dataset.w, +el.dataset.n || S.settings.hatchCount),
+    autoClean: el => { const a = S.settings.autoSell || (S.settings.autoSell = {}); a[el.dataset.g] = !a[el.dataset.g]; save(); renderPanel(); },
+    bagClean: el => {
+      const uids = EM.bulkSellTargets(S, ['common', 'rare']);
+      const r = EM.sellPets(S, uids);
+      if (el.dataset.auto) { S.settings.autoSell.common = true; S.settings.autoSell.rare = true; }
+      closeModal(); commit();
+      toast(`🧹 ${r.count}마리 정리 +${fmt(r.total)} 코인${el.dataset.auto ? ' · 자동 정리 켜짐' : ''}`, 'good', 2600);
+      const rt = UI.bagRetry; UI.bagRetry = null;
+      if (rt && r.count) doHatch(rt.w, rt.count);
+    },
     mystery: () => doMystery(),
     hatchSkip: () => { if (UI.hatch && UI.hatch.reveal) UI.hatch.reveal(); else revealHatch(); },
     hatchAgain: () => { const c = UI.hatch && UI.hatch.ctx; closeModal(); if (!c) return; if (c.kind === 'mystery') doMystery(); else doHatch(c.w, c.count); },
@@ -1537,7 +1565,7 @@ function renderPetVisual(pet, opt = {}) {
     qmode: el => { if (!UI.qc) return; if (el.value === 'only' && UI.qc.custom.length < 4) return toast('문제를 4개 이상 넣고 [문제 넣기]를 누르면 적용돼요'); UI.qc.mode = el.value; qcPersist(); },
     sort: el => { UI.bagSort = el.value; renderPanel(); },
     fastHatch: el => { S.settings.fastHatch = el.checked; save(); },
-    autoSell: el => { S.settings.autoSell[el.dataset.g] = el.checked; save(); },
+    autoSell: el => { (S.settings.autoSell || (S.settings.autoSell = {}))[el.dataset.g] = el.checked; save(); },
   };
 
   /* ---------------- 시작 ---------------- */

@@ -1403,3 +1403,31 @@ body { background: #0b0d16 !important; }
 .ent.idling .pv-main { visibility: hidden; }
 .ent.idling .ent-body { animation: none !important; }
 .egg-fx { position: fixed; z-index: 2000; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+.modal-acts.col { flex-direction: column; align-items: stretch; max-width: 300px; margin-left: auto; margin-right: auto; }
+.auto-clean { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.auto-clean h3 { margin: 0; }
+.auto-clean .filters { margin: 0; }
+
+/* ---------- 진화 연출 글자(HTML, 또렷하게) · 진화 결과 카드 ---------- */
+.evo-cap { position: absolute; left: 4vw; right: 4vw; text-align: center; font-family: var(--font); font-weight: 700; line-height: 1.2; pointer-events: none;
+  color: #fff; letter-spacing: .5px; word-break: keep-all;
+  text-shadow: 3px 3px 0 #1c1046, -2px 0 0 #1c1046, 2px 0 0 #1c1046, 0 -2px 0 #1c1046, 0 2px 0 #1c1046; }
+.evo-cap.top { top: 6vh; font-size: clamp(22px, 3.6vw, 38px); }
+.evo-cap.bot { bottom: 9vh; font-size: clamp(28px, 4.8vw, 50px); color: #ffe14d;
+  text-shadow: 3px 3px 0 #4a2200, -2px 0 0 #4a2200, 2px 0 0 #4a2200, 0 -2px 0 #4a2200, 0 2px 0 #4a2200; }
+.evo-cap.pop { animation: capPop .32s steps(4) both; }
+@keyframes capPop { from { transform: scale(1.35); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal.hatch-modal:has(.evo-show) { width: min(440px, 94vw); max-width: min(440px, 94vw); }
+.evo-show { gap: 12px; padding: 6px 4px 2px; }
+.evo-show .hatch-title { font-size: 26px; }
+.evo-show .evo-stage { width: 190px; height: 190px; }
+.evo-show .evo-names { font-size: 17px; gap: 10px; color: #c9cfe3; }
+.evo-show .evo-names b { font-size: 14px; }
+.evo-show .evo-names .nw { font-size: 24px; }
+.evo-show .badges { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.evo-show .badges .tb, .evo-show .badges .chip, .evo-show .badges > span { font-size: 13px !important; padding: 3px 9px !important; }
+.evo-show .pd-stats { width: 100%; gap: 10px; }
+.evo-show .pd-stats div { font-size: 13px; padding: 10px 8px; }
+.evo-show .pd-stats b { font-size: 20px; margin-top: 4px; }
+.evo-show .modal-acts .btn { font-size: 15px; min-width: 120px; min-height: 42px; }
+.evo-show .pd-stats b { white-space: nowrap; font-size: clamp(15px, 4.4vw, 20px); }

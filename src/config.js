@@ -235,7 +235,6 @@ const UPGRADES = [
   { key: 'coinMultLv',   name: '코인 수익 배율', icon: '💰', max: 30, cost: lv => 2 + lv * 2 },
   { key: 'luckLv',       name: '행운 부적',      icon: '🔮', max: 10, cost: lv => 3 + lv * 3 },
   { key: 'slotLv',       name: '펫 슬롯 영구 확장', icon: '🧺', max: 6, cost: lv => 4 + lv * 3 },
-  { key: 'autoSell',     name: '자동 방출 필터', icon: '🧹', max: 1,  cost: () => 5 },
 ];
 
 /* ---------- 인덱스 ---------- */

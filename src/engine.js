@@ -122,6 +122,9 @@ const EM = (() => {
     }
     s.unlockedWorld = Math.min(WORLDS.length, Math.max(1, s.unlockedWorld));
     // 동시 부화가 기본 기능(1·10·100)이 되면서 예전에 산 '동시 부화' 업그레이드는 환생 토큰으로 돌려줌
+    // 자동 정리가 기본 기능이 되면서 예전에 산 '자동 방출 필터'는 환생 토큰으로 돌려줌
+    if (s.upgrades.autoSell > 0) { s.rebirthTokens += 5; s.upgrades.autoSell = 0; }
+    if (!s.settings.autoSell) s.settings.autoSell = { common: false, rare: false, epic: false };
     if (s.upgrades.multiHatchLv > 0) {
       s.rebirthTokens += [3, 8, 15].slice(0, Math.min(3, s.upgrades.multiHatchLv)).reduce((a, b) => a + b, 0);
       s.upgrades.multiHatchLv = 0;
@@ -362,7 +365,7 @@ const EM = (() => {
     };
   }
   function shouldAutoSell(s, pet) {
-    return s.upgrades.autoSell > 0 && pet.tier === 'e1' && !!s.settings.autoSell[pet.grade];
+    return pet.tier === 'e1' && !!(s.settings.autoSell && s.settings.autoSell[pet.grade]);
   }
   function sellValue(p) { return Math.floor(WORLDS[p.w - 1].price * CONFIG.SELL_RATE * TIER_BY[p.tier].mult); }
 
@@ -405,12 +408,15 @@ const EM = (() => {
     if (!hatchOptions(s).includes(count)) return { ok: false, reason: 'count' };
     const cost = WORLDS[worldId - 1].price * count;
     if (s.coins < cost) return { ok: false, reason: 'coins' };
-    if (s.inventory.length + count > CONFIG.INVENTORY_MAX) return { ok: false, reason: 'bag' };
+    if (s.inventory.length >= CONFIG.INVENTORY_MAX) return { ok: false, reason: 'bag' };
     s.coins -= cost;
     const results = [];
-    for (let i = 0; i < count; i++) results.push(hatchOne(s, 'normal', worldId, now));
-    s.stats.hatched += count;
-    return { ok: true, results };
+    // 가방이 중간에 차면 거기서 멈추고 남은 알값은 돌려줌(자동 정리로 빠지는 펫은 자리를 안 차지함)
+    for (let i = 0; i < count && s.inventory.length < CONFIG.INVENTORY_MAX; i++) results.push(hatchOne(s, 'normal', worldId, now));
+    const refunded = count - results.length;
+    if (refunded) s.coins += WORLDS[worldId - 1].price * refunded;
+    s.stats.hatched += results.length;
+    return { ok: true, results, refunded };
   }
   function hatchMystery(s, now = Date.now()) {
     if (s.gems < CONFIG.MYSTERY_EGG_GEMS) return { ok: false, reason: 'gems' };
