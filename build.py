@@ -241,12 +241,17 @@ for sub in ['anim', 'idle', 'side']:
         im = _I.open(f); c = im.height
         h = _head(im.crop((0, 0, c, c)))
         if h: head[f'{sub}/{f.stem}'] = h
+import hashlib as _hl
+BUILD_ID = None  # 아래에서 코드·그림 내용으로 정함
 scripts = [f'/* ===== assets ({len(assets)}) ===== */\nconst ASSETS = {json.dumps(assets)};\nconst SPRITE_COLS = {json.dumps(sprite_cols)};\nconst SPRITE_ROWS = {json.dumps(sprite_rows)};\nconst ANIM_META = {json.dumps(anim_meta)};\nconst IDLE_META = {json.dumps(idle_meta)};\nconst SIDE_META = {json.dumps(side_meta)};\nconst HEAD = {json.dumps(head)};']
 for name in ['config.js', 'questions.js', 'engine.js', 'auth.js', 'ui.js']:
     code = (src / name).read_text(encoding='utf-8')
     scripts.append(f'/* ===== {name} ===== */\n{code}')
 js = '\n'.join(scripts).replace('</script', '<\\/script')
+BUILD_ID = _hl.sha1((js + css).encode('utf-8')).hexdigest()[:10]
+js = f"const BUILD_ID = '{BUILD_ID}';\n" + js
 out = html.replace('/*__STYLE__*/', css).replace('/*__SCRIPTS__*/', js)
 (root / 'dist').mkdir(exist_ok=True)
 (root / 'dist' / 'egg-master.html').write_text(out, encoding='utf-8')
+(root / 'dist' / 'version.json').write_text(json.dumps({'v': BUILD_ID}), encoding='utf-8')
 print(f'built dist/egg-master.html — {len(out) / 1024:.0f} KB, 그림 {len(assets)}개, 추가 CSS {len(extra_css)}개')

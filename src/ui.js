@@ -376,7 +376,7 @@ function renderPetVisual(pet, opt = {}) {
     const eq = EM.equippedPets(S);
     const ids = new Set(eq.map(p => p.uid));
     for (const [uid, e] of Stage.ents) if (!ids.has(uid)) { e.el.remove(); Stage.ents.delete(uid); }
-    const base = Math.round(Math.max(44, Math.min(96, Stage.h / 4.8)) / (eq.length > 8 ? 1.12 : 1));
+    const base = Math.round(Math.max(48, Math.min(128, Stage.h / 4.2)) / (eq.length > 8 ? 1.12 : 1));
     Stage.base = base;
     const [y0, y1] = yRange();
     const [x0, x1] = xRange();
@@ -1845,7 +1845,19 @@ function renderPetVisual(pet, opt = {}) {
   };
 
   /* ---------------- 시작 ---------------- */
+  // 깃허브 페이지: 새 버전이 올라왔으면(브라우저가 옛 파일을 들고 있으면) 저장하고 새 주소로 다시 열기
+  function checkUpdate() {
+    if (!/^https?:$/.test(location.protocol) || typeof BUILD_ID === 'undefined') return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.v || j.v === BUILD_ID) return;
+      if (UI.modal || document.querySelector('.evo-cut')) return;
+      try { if (S) { save(); Auth.flush(); } } catch (e) { /* 무시 */ }
+      location.replace(location.pathname + '?v=' + j.v);
+    }).catch(() => {});
+  }
   function init() {
+    checkUpdate();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
     try { localStorage.setItem('__egg_test', '1'); localStorage.removeItem('__egg_test'); } catch (e) { storageOK = false; }
     BANK = loadBank();
 
