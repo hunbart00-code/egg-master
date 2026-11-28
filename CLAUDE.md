@@ -150,3 +150,8 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - **왕관(우주 최강)**: 이모지 대신 15×10 도트 왕관(`ui/crown_px`). build.py가 그림마다 머리 꼭대기 위치를 `HEAD`로 넣고 그 자리에 펫과 같은 점 크기로 얹음.
 - **알 카드**: 1개·10개·100개 버튼이 카드마다 바로 있음.
 - **배경음악**: 잔잔한 곡(A장조, 약 86BPM, 오르골·마림바). 크롬 자동재생 막힘 → 터치·클릭·키 입력 때마다 재생될 때까지 다시 시도. 스피커 버튼으로 끄면 기억.
+
+## 온라인(Firebase) · 깃허브
+- Firebase 프로젝트 `egg-master-eb78e` (Firestore 서울, 익명 로그인, 규칙 `firebase/firestore.rules`) — 설정값은 `src/config.js` FIREBASE
+- 깃허브 `hunbart00-code/egg-master` (main) → 깃허브 페이지 https://hunbart00-code.github.io/egg-master/ (온라인 저장은 이 주소에서만; claude.ai 아티팩트는 외부 연결 차단)
+- 배포할 때마다: `python3 build.py` → `cp dist/egg-master.html index.html` → 커밋·`git push`
