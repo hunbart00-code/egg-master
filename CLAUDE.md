@@ -154,4 +154,4 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 ## 온라인(Firebase) · 깃허브
 - Firebase 프로젝트 `egg-master-eb78e` (Firestore 서울, 익명 로그인, 규칙 `firebase/firestore.rules`) — 설정값은 `src/config.js` FIREBASE
 - 깃허브 `hunbart00-code/egg-master` (main) → 깃허브 페이지 https://hunbart00-code.github.io/egg-master/ (온라인 저장은 이 주소에서만; claude.ai 아티팩트는 외부 연결 차단)
-- 배포할 때마다: `python3 build.py` → `cp dist/egg-master.html index.html` → 커밋·`git push`
+- 배포할 때마다: `python3 build.py` → `cp dist/egg-master.html index.html && cp dist/version.json version.json` → 커밋·`git push` (version.json이 바뀌면 열려 있던 게임이 스스로 새 주소로 다시 열림)
