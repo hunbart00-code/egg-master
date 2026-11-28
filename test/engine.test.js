@@ -1,0 +1,297 @@
+const assert = require('assert');
+const G = require('./load')();
+const { EM, CONFIG, WORLDS, PETS, PETS_BY_WORLD, RELICS, DEX_TOTAL, DEFAULT_QUESTIONS, GRADES, TIERS, evoName, EVO_NAMES } = G;
+let pass = 0;
+const t = (name, fn) => { try { fn(); pass++; } catch (e) { console.error('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
+
+// 시드 고정 난수
+function seeded(seed) { let x = seed >>> 0; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+
+t('fmt', () => {
+  const cases = [[0, '0'], [5, '5'], [5.55, '5.5'], [999, '999'], [1000, '1K'], [1234, '1.23K'], [12345, '12.3K'], [999999, '999K'],
+    [1e6, '1M'], [2.5e7, '25M'], [1.5e10, '15B'], [4e11, '400B'], [1e13, '10T'], [5e14, '500T'], [1e15, '1Qa'], [1.2e18, '1.2Qi'],
+    [3e21, '3Sx'], [100000, '100K'], [1e33, '1Dc'], [1e36, '1.00e36']];
+  for (const [n, s] of cases) assert.strictEqual(EM.fmt(n), s, `${n} → ${EM.fmt(n)} (기대 ${s})`);
+});
+
+t('data integrity', () => {
+  assert.strictEqual(PETS.length, 66);
+  for (let w = 0; w <= 10; w++) assert.strictEqual(PETS_BY_WORLD[w].length, 6, 'world ' + w);
+  for (let w = 1; w <= 10; w++) for (const g of GRADES) assert.ok(PETS_BY_WORLD[w].some(p => p.grade === g.id), `w${w} ${g.id}`);
+  assert.strictEqual(RELICS.length, 15);
+  assert.strictEqual(DEX_TOTAL, 198);
+  for (const q of DEFAULT_QUESTIONS) { assert.ok(q.a >= 0 && q.a < q.c.length); assert.strictEqual(new Set(q.c).size, q.c.length, '중복 보기: ' + q.q); }
+});
+
+t('hatch basics + pity', () => {
+  EM.setRng(seeded(7));
+  const s = EM.newState('테스트');
+  s.coins = 1e9;
+  s.upgrades.multiHatchLv = 3;
+  let maxEpicGap = 0, maxLegGap = 0, gapE = 0, gapL = 0;
+  const counts = {};
+  for (let i = 0; i < 400; i++) {
+    const r = EM.hatch(s, 1, 10);
+    assert.ok(r.ok, r.reason);
+    for (const x of r.results) {
+      const rank = G.GRADE_BY[x.pet.grade].rank;
+      counts[x.pet.grade] = (counts[x.pet.grade] || 0) + 1;
+      gapE = rank >= 2 ? 0 : gapE + 1; gapL = rank >= 3 ? 0 : gapL + 1;
+      maxEpicGap = Math.max(maxEpicGap, gapE); maxLegGap = Math.max(maxLegGap, gapL);
+    }
+    EM.sellPets(s, s.inventory.filter(p => !s.equippedPetIds.includes(p.uid)).map(p => p.uid));
+  }
+  assert.ok(maxEpicGap <= 19, 'epic gap ' + maxEpicGap);
+  assert.ok(maxLegGap <= 99, 'legend gap ' + maxLegGap);
+  const n = 4000;
+  assert.ok(Math.abs(counts.common / n - 0.6) < 0.04, 'common ' + counts.common / n);
+  console.log('  부화 4000회 분포:', counts, '최대 영웅 간격', maxEpicGap, '최대 전설 간격', maxLegGap);
+});
+
+t('gradeTable luck normalization', () => {
+  const s = EM.newState('x');
+  s.upgrades.luckLv = 10; s.artifacts.art_clover = { level: 10, exp: 0 };
+  const now = Date.now(); s.luckUntil = now + 1e6; s.feverUntil = now + 1e6;
+  const tb = EM.gradeTable(s, now);
+  const sum = Object.values(tb).reduce((a, x) => a + x, 0);
+  assert.ok(Math.abs(sum - 100) < 1e-6);
+  assert.ok(tb.common >= 0 && tb.legendary > 4.5);
+  const m = EM.gradeTable(s, now, 'mystery');
+  assert.strictEqual(m.common, 0);
+});
+
+t('equip, slots, income', () => {
+  EM.setRng(seeded(3));
+  const s = EM.newState('x');
+  const r = EM.hatch(s, 1, 1); assert.ok(r.ok);
+  assert.strictEqual(s.equippedPetIds.length, 1);
+  const now = 1e12; s._lastTick = now - 1000; s.lastActiveAt = now - 1000;
+  const before = s.coins;
+  EM.tick(s, now);
+  const p = s.inventory[0];
+  assert.ok(Math.abs((s.coins - before) - EM.petCps(p)) < 1e-6);
+  assert.strictEqual(EM.slotCount(s), 3);
+  s.coins = 1e12; EM.buySlot(s); EM.buySlot(s); EM.buySlot(s);
+  assert.strictEqual(EM.slotCount(s), 6);
+  assert.strictEqual(EM.buySlot(s).ok, false);
+  s.rebirthTokens = 1000; for (let i = 0; i < 10; i++) EM.buyUpgrade(s, 'slotLv');
+  assert.strictEqual(EM.slotCount(s), 12);
+});
+
+t('offline cap 2h', () => {
+  const s = EM.newState('x');
+  s.inventory.push({ uid: 'a', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 10, baseAtk: 1, locked: false, w: 1 });
+  s.equippedPetIds = ['a'];
+  const now = 1e12; s.lastActiveAt = now - 10 * 3600e3;
+  const off = EM.applyOffline(s, now);
+  assert.strictEqual(off.sec, 7200);
+  assert.ok(off.capped);
+  assert.ok(Math.abs(off.amt - 72000) < 1e-6);
+  s.artifacts.art_time_clock = { level: 3, exp: 0 };  // +1h +30m*2 = +2h
+  s.lastActiveAt = now - 10 * 3600e3;
+  assert.strictEqual(EM.applyOffline(s, now).sec, 4 * 3600);
+});
+
+t('quiz, fever, cooldown, gems', () => {
+  EM.setRng(seeded(11));
+  const s = EM.newState('x');
+  const bank = DEFAULT_QUESTIONS;
+  let now = 1e12;
+  for (let i = 0; i < 3; i++) { const { q } = EM.currentQuestion(s, bank); const r = EM.answer(s, bank, q.a, now); assert.ok(r.correct); now += 1000; }
+  assert.ok(EM.isFever(s, now));
+  assert.strictEqual(s.gems, 9);
+  const { q } = EM.currentQuestion(s, bank);
+  const wrong = (q.a + 1) % q.c.length;
+  assert.strictEqual(EM.answer(s, bank, wrong, now).correct, false);
+  assert.strictEqual(s.combo, 0);
+  assert.strictEqual(EM.answer(s, bank, 0, now + 1000).reason, 'cooldown');
+  assert.ok(EM.answer(s, bank, 0, now + 3100).ok);
+  // 덱: 한 바퀴 동안 같은 문제 반복 없음
+  const s2 = EM.newState('y'); const seen = new Set();
+  for (let i = 0; i < bank.length; i++) { const { q } = EM.currentQuestion(s2, bank); seen.add(q.q); EM.answer(s2, bank, q.a, 1e12 + i); }
+  assert.strictEqual(seen.size, bank.length);
+  // 피버 중 수익 5배
+  const s3 = EM.newState('z');
+  s3.inventory.push({ uid: 'a', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 10, baseAtk: 1, locked: false, w: 1 });
+  s3.equippedPetIds = ['a']; s3.feverUntil = now + 10000;
+  assert.strictEqual(EM.cps(s3, now), 50);
+  // 피버 모래시계: 30 + 3 + 2*(lv-1)
+  s3.artifacts.art_hourglass = { level: 4, exp: 0 };
+  assert.strictEqual(EM.getBonuses(s3, now).feverSec, 39);
+});
+
+t('parseQuestions', () => {
+  const qs = EM.parseQuestions('수학|1+1은?|2|3|4|5|1|쉬워요\n잘못된 줄\n영어|cat 뜻|개|고양이|소|말|2');
+  assert.strictEqual(qs.length, 2);
+  assert.strictEqual(qs[1].a, 1);
+  assert.strictEqual(EM.parseQuestions('[{"s":"a","q":"b","c":["1","2"],"a":1}]').length, 1);
+});
+
+t('evolution with coins', () => {
+  EM.setRng(seeded(5));
+  const s = EM.newState('x');
+  s.inventory.push({ uid: 'u1', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 10, baseAtk: 1, locked: false, w: 1 });
+  s.equippedPetIds = ['u1'];
+  const c2 = EM.evolveCost(s.inventory[0]);
+  assert.strictEqual(c2, 100 * CONFIG.EVO_COST[1] * 1);
+  s.coins = c2 - 1;
+  assert.strictEqual(EM.evolve(s, 'u1').reason, 'coins');
+  s.coins = 1e9;
+  const r = EM.evolve(s, 'u1'); assert.ok(r.ok);
+  assert.strictEqual(r.pet.tier, 'e2');
+  assert.strictEqual(EM.petCps(r.pet), 10 * TIERS[1].mult);
+  assert.ok(s.unlockedDex.includes('w1_01_e2'));
+  assert.strictEqual(evoName('w1_01', 'e2'), '덩굴 재칼로프');
+  assert.ok(EM.evolve(s, 'u1').ok);
+  assert.strictEqual(s.inventory[0].tier, 'e3');
+  assert.strictEqual(EM.evolve(s, 'u1').reason, 'max');
+  assert.strictEqual(s.stats.evolved, 2);
+  // 예전 저장(황금·무지개) 이어받기
+  const old = EM.normalize({ inventory: [{ uid: 'a', petId: 'w1_02', grade: 'common', tier: 'golden', trait: 'swift', baseCps: 5, baseAtk: 1, w: 1 },
+    { uid: 'b', petId: 'w1_02', grade: 'common', tier: 'cosmic', trait: 'swift', baseCps: 5, baseAtk: 1, w: 1 }], unlockedDex: ['w1_02', 'w1_02_gold', 'w1_02_cosmic'], dexRewards: ['w1_normal'] });
+  assert.strictEqual(JSON.stringify(old.inventory.map(p => p.tier)), '["e2","e3"]');
+  assert.strictEqual(JSON.stringify(old.unlockedDex), '["w1_02","w1_02_e2","w1_02_e3"]');
+  assert.strictEqual(JSON.stringify(old.dexRewards), '["w1_e1"]');
+});
+
+t('reroll', () => {
+  EM.setRng(seeded(9));
+  const s = EM.newState('x');
+  s.inventory.push({ uid: 'a', petId: 'w2_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 300, baseAtk: 9, locked: false, w: 2 });
+  s.coins = 1e6; s.gems = 100;
+  const c = EM.rerollCost(s, s.inventory[0], 'coin');
+  assert.strictEqual(c, 7500);
+  const r = EM.reroll(s, 'a', 'coin'); assert.ok(r.ok); assert.notStrictEqual(r.trait, 'swift');
+  s.coins = 1e9; const gems0 = s.gems;
+  for (let i = 0; i < 30; i++) { const g = EM.reroll(s, 'a', 'premium'); if (!g.ok) break; assert.ok(!['swift', 'sturdy'].includes(g.trait)); }
+  assert.strictEqual(s.gems, gems0);                       // 보석은 쓰지 않음
+  assert.strictEqual(EM.rerollCost(s, s.inventory[0], 'premium'), 37500);
+  s.artifacts.art_quill = { level: 1, exp: 0 };
+  assert.strictEqual(EM.rerollCost(s, s.inventory[0], 'coin'), 6750);
+  assert.strictEqual(EM.reroll(s, 'a', 'gem').ok, true);   // 예전 'gem' 값도 코인 일반 리롤로 처리
+});
+
+t('world unlock + rebirth', () => {
+  EM.setRng(seeded(13));
+  const s = EM.newState('x');
+  assert.strictEqual(EM.worldStatus(s, 2), 'needQuiz');
+  assert.strictEqual(EM.worldStatus(s, 3), 'needPrev');
+  s.totalSolved = 100; s.coins = 0;
+  assert.strictEqual(EM.unlockWorld(s, 2).reason, 'coins');
+  EM.addCoins(s, 1e9);
+  for (let w = 2; w <= 4; w++) assert.ok(EM.unlockWorld(s, w).ok);
+  assert.strictEqual(EM.unlockWorld(s, 5).reason, 'needQuiz');
+  EM.hatch(s, 4, 1);
+  EM.toggleFavorite(s, s.inventory[0].uid);
+  EM.hatch(s, 4, 1);
+  const info = EM.rebirthInfo(s);
+  assert.ok(info.can, JSON.stringify(info));
+  assert.strictEqual(info.gain, EM.tokensFor(s.stats.lifetimeEarned));
+  const r = EM.doRebirth(s);
+  assert.ok(r.ok);
+  assert.strictEqual(s.unlockedWorld, 1);
+  assert.strictEqual(s.inventory.length, 1);
+  assert.strictEqual(s.totalSolved, 100);
+  assert.ok(s.rebirthTokens >= 1);
+  // 같은 누적 코인으로는 바로 또 환생 못 함 (토큰 농사 방지)
+  s.coins = 1e7; s.unlockedWorld = 4;
+  assert.strictEqual(EM.rebirthInfo(s).gain, 0);
+  // 깃털+나침반: 토큰 배율
+  s.artifacts.art_feather = { level: 1, exp: 0 };
+  assert.ok(Math.abs(EM.getBonuses(s).tokenMult - 1.2) < 1e-9);
+  console.log('  토큰 예시: 1e7→', EM.tokensFor(1e7), ' 1e9→', EM.tokensFor(1e9), ' 1e12→', EM.tokensFor(1e12), ' 1e16→', EM.tokensFor(1e16), ' 1e20→', EM.tokensFor(1e20));
+});
+
+t('relics: pull, level up, refund, pity, dex bonus', () => {
+  EM.setRng(seeded(21));
+  const s = EM.newState('x');
+  s.gems = 1e6;
+  let gap = 0, maxGap = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = EM.relicPull(s, i % 2 ? 'ten' : 'one');
+    assert.ok(r.ok);
+    for (const x of r.results) { const rank = G.GRADE_BY[G.RELIC_BY[x.id].grade].rank; gap = rank >= 3 ? 0 : gap + 1; maxGap = Math.max(maxGap, gap); }
+  }
+  assert.ok(maxGap <= 29, 'relic pity gap ' + maxGap);
+  assert.strictEqual(s.artifacts.art_coin_pouch.level, 10);
+  const b = EM.getBonuses(s);
+  assert.ok(Math.abs(EM.relicValue(s, 'art_coin_pouch') - 1.5) < 1e-9);
+  console.log('  유물 보유', EM.relicCount(s), '종, 도감 단계', EM.relicDexSteps(s), ' 코인배율', b.coinMult.toFixed(2));
+  // 키 사용
+  const s2 = EM.newState('k');
+  assert.strictEqual(EM.relicPull(s2, 'key').reason, 'keys');
+  s2.artifactKeys = 1; assert.ok(EM.relicPull(s2, 'key').ok); assert.strictEqual(s2.artifactKeys, 0);
+  // 레벨업 필요량 합계 = 25
+  let tot = 0; for (let lv = 1; lv < 10; lv++) tot += EM.relicNeed(lv);
+  assert.strictEqual(tot, 25);
+  // 만렙 환급
+  const s3 = EM.newState('m'); s3.gems = 30;
+  RELICS.forEach(R => { s3.artifacts[R.id] = { level: 10, exp: 0 }; });
+  EM.relicPull(s3, 'one'); assert.strictEqual(s3.gems, 15);
+  assert.strictEqual(EM.relicDexSteps(s3), 3);
+  assert.ok(Math.abs(EM.getBonuses(s3).relicDex - 1.75) < 1e-9);
+});
+
+t('save roundtrip + export code', () => {
+  EM.setRng(seeded(2));
+  const s = EM.newState('홍길동'); s.coins = 1e9; EM.hatch(s, 1, 1); s.artifacts.art_compass = { level: 2, exp: 1 };
+  s._lastTick = 123;
+  const str = EM.serialize(s);
+  assert.ok(!str.includes('_lastTick'));
+  const s2 = EM.deserialize(str);
+  assert.strictEqual(s2.name, '홍길동');
+  assert.strictEqual(s2.inventory.length, 1);
+  const s3 = EM.importCode(EM.exportCode(s));
+  assert.strictEqual(s3.artifacts.art_compass.level, 2);
+  // 망가진 저장 정상화
+  const s4 = EM.normalize({ coins: 'abc', inventory: [{ petId: 'zzz' }], equippedPetIds: ['nope'], artifacts: { bad: 1 } });
+  assert.strictEqual(s4.coins, CONFIG.START_COINS);
+  assert.strictEqual(s4.inventory.length, 0);
+  assert.deepStrictEqual(Object.keys(s4.artifacts), []);
+});
+
+t('mystery egg + auto sell + dex set reward', () => {
+  EM.setRng(seeded(4));
+  const s = EM.newState('x'); s.gems = 500; s.unlockedWorld = 3;
+  const r = EM.hatchMystery(s); assert.ok(r.ok);
+  const p = r.results[0].pet;
+  assert.strictEqual(p.w, 3);
+  assert.ok(p.baseCps >= WORLDS[2].cps[0] * 3 * 0.99);
+  assert.notStrictEqual(p.grade, 'common');
+  const s2 = EM.newState('y'); s2.coins = 1e9; s2.upgrades.autoSell = 1; s2.settings.autoSell.common = true; s2.upgrades.multiHatchLv = 3;
+  for (let i = 0; i < 20; i++) EM.hatch(s2, 1, 10);
+  assert.ok(s2.inventory.every(p => p.grade !== 'common' || p.tier !== 'e1' || s2.inventory.filter(q => q.petId === p.petId && q.tier === 'e1').length >= 1));
+  assert.ok(s2.inventory.filter(p => p.grade === 'common' && p.tier === 'e1').length <= 2);
+  const done = G.PETS_BY_WORLD[1].every(p => EM.hasDex(s2, p.id, 'e1'));
+  assert.strictEqual(s2.dexRewards.includes('w1_e1'), done);
+});
+
+console.log(`\n통과 ${pass}개`);
+
+t('question bank + evo names', () => {
+  // 문제 은행: 학년·과목 모두 있고, 보기 4개가 서로 다르며 정답 번호가 맞다
+  for (const s of G.SUBJECTS) for (const g of G.GRADES_Q) assert.ok(DEFAULT_QUESTIONS.filter(q => q.s === s && q.g === g).length >= 30, s + g);
+  for (const q of DEFAULT_QUESTIONS) { assert.strictEqual(q.c.length, 4, q.q); assert.strictEqual(new Set(q.c).size, 4, q.q); assert.ok(q.a >= 0 && q.a < 4); }
+  // 모든 펫에 진화 이름 2개
+  for (const p of PETS) { assert.ok(EVO_NAMES[p.id] && EVO_NAMES[p.id].length === 2 && EVO_NAMES[p.id].every(Boolean), p.id); }
+});
+t('grade order: higher grade always earns more (same world, same stage)', () => {
+  EM.setRng(seeded(11));
+  const s = EM.newState('g'); s.coins = 1e30; s.unlockedWorld = 10;
+  for (let i = 0; i < 30; i++) EM.hatch(s, 4, 100);
+  const by = {};
+  for (const p of s.inventory) { if (p.tier !== 'e1') continue; const k = p.grade; (by[k] = by[k] || []).push(p.baseCps * 2.5); }
+  for (let i = 0; i < GRADES.length - 1; i++) {
+    const a = by[GRADES[i].id], b = by[GRADES[i + 1].id];
+    if (a && b) assert.ok(Math.max(...a) < Math.min(...b) / 2.5, GRADES[i].id + ' < ' + GRADES[i + 1].id);
+  }
+  // 예전 공식 펫 → 다시 계산
+  const old = EM.normalize({ inventory: [
+    { uid: 'c', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 14, baseAtk: 0.4, w: 1 },
+    { uid: 'l', petId: 'w1_01', grade: 'legendary', tier: 'e1', trait: 'swift', baseCps: 40, baseAtk: 1.2, w: 1 }] });
+  assert.strictEqual(old.statVer, 2);
+  assert.ok(old.inventory[1].baseCps > old.inventory[0].baseCps * 20);
+  const again = EM.normalize(JSON.parse(JSON.stringify(old)));
+  assert.strictEqual(again.inventory[0].baseCps, old.inventory[0].baseCps);
+});
+console.log(`통과(추가 포함) ${pass}개`);

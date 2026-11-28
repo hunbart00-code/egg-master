@@ -1,0 +1,2354 @@
+{
+ "about": "에그 마스터 도트 그림 제작 목록 (PixelLab). key = 게임 안에서 쓰는 이름, file = 저장 위치.",
+ "style": {
+  "common_prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background",
+  "negative": "text, letters, watermark, background scenery, ground, shadow blob, cropped, multiple characters, scary, gore, realistic",
+  "item_prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background",
+  "bg_prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges",
+  "settings": {
+   "outline": "single color black outline",
+   "shading": "basic shading",
+   "detail": "medium detail"
+  },
+  "grade_flavor": {
+   "common": "simple and humble design",
+   "rare": "charming design with one special detail",
+   "epic": "heroic design with bold accessories",
+   "legendary": "majestic design with small glowing details",
+   "mythic": "mythical ornate design with sparkling magical accents"
+  }
+ },
+ "anchors": [
+  "pets/w1_01",
+  "pets/w1_04",
+  "pets/w4_05"
+ ],
+ "assets": [
+  {
+   "key": "pets/w1_01",
+   "file": "assets/pets/w1_01.png",
+   "group": "펫",
+   "name_ko": "풀잎토끼",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, small white bunny with a green leaf sprouting from its head, simple and humble design",
+   "priority": 0,
+   "status": "done",
+   "grade": "common",
+   "world": 1
+  },
+  {
+   "key": "pets/w1_02",
+   "file": "assets/pets/w1_02.png",
+   "group": "펫",
+   "name_ko": "도토리다람쥐",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, chubby brown squirrel hugging an acorn, fluffy tail, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 1
+  },
+  {
+   "key": "pets/w1_03",
+   "file": "assets/pets/w1_03.png",
+   "group": "펫",
+   "name_ko": "졸린부엉이",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, sleepy round owl with half-closed eyes, brown feathers, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 1
+  },
+  {
+   "key": "pets/w1_04",
+   "file": "assets/pets/w1_04.png",
+   "group": "펫",
+   "name_ko": "단풍여우",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, orange-red fox with maple leaf patterns on its fur, heroic design with bold accessories",
+   "priority": 0,
+   "status": "done",
+   "grade": "epic",
+   "world": 1
+  },
+  {
+   "key": "pets/w1_05",
+   "file": "assets/pets/w1_05.png",
+   "group": "펫",
+   "name_ko": "달빛사슴",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, elegant pale blue deer with glowing crescent moon antlers, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 1
+  },
+  {
+   "key": "pets/w1_06",
+   "file": "assets/pets/w1_06.png",
+   "group": "펫",
+   "name_ko": "숲의 유니콘",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, white unicorn with a flower-vine mane and a golden horn, forest spirit, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 1
+  },
+  {
+   "key": "pets/w2_01",
+   "file": "assets/pets/w2_01.png",
+   "group": "펫",
+   "name_ko": "줄무늬열대어",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, round tropical fish with yellow and blue stripes, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 2
+  },
+  {
+   "key": "pets/w2_02",
+   "file": "assets/pets/w2_02.png",
+   "group": "펫",
+   "name_ko": "집게꽃게",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, little red crab raising both claws, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 2
+  },
+  {
+   "key": "pets/w2_03",
+   "file": "assets/pets/w2_03.png",
+   "group": "펫",
+   "name_ko": "느림보거북",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, slow sea turtle with a green shell and a sleepy smile, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 2
+  },
+  {
+   "key": "pets/w2_04",
+   "file": "assets/pets/w2_04.png",
+   "group": "펫",
+   "name_ko": "파도돌고래",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, playful blue dolphin with a wave-shaped fin, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 2
+  },
+  {
+   "key": "pets/w2_05",
+   "file": "assets/pets/w2_05.png",
+   "group": "펫",
+   "name_ko": "번개상어",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, small shark with lightning bolt markings, electric blue, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 2
+  },
+  {
+   "key": "pets/w2_06",
+   "file": "assets/pets/w2_06.png",
+   "group": "펫",
+   "name_ko": "바다왕고래",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, giant royal blue whale wearing a coral crown, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 2
+  },
+  {
+   "key": "pets/w3_01",
+   "file": "assets/pets/w3_01.png",
+   "group": "펫",
+   "name_ko": "모래도마뱀",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, sandy yellow lizard with tiny back spikes, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 3
+  },
+  {
+   "key": "pets/w3_02",
+   "file": "assets/pets/w3_02.png",
+   "group": "펫",
+   "name_ko": "꼬마전갈",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, tiny cute scorpion, tan color, curled tail, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 3
+  },
+  {
+   "key": "pets/w3_03",
+   "file": "assets/pets/w3_03.png",
+   "group": "펫",
+   "name_ko": "쌍봉낙타",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, two-humped camel with a colorful saddle blanket, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 3
+  },
+  {
+   "key": "pets/w3_04",
+   "file": "assets/pets/w3_04.png",
+   "group": "펫",
+   "name_ko": "황금코브라",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, golden cobra with a jeweled hood, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 3
+  },
+  {
+   "key": "pets/w3_05",
+   "file": "assets/pets/w3_05.png",
+   "group": "펫",
+   "name_ko": "모래폭풍독수리",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, desert eagle with sand-swirl feathers, wings spread, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 3
+  },
+  {
+   "key": "pets/w3_06",
+   "file": "assets/pets/w3_06.png",
+   "group": "펫",
+   "name_ko": "태양 스핑크스",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, lion sphinx with a pharaoh headdress and a sun disk halo, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 3
+  },
+  {
+   "key": "pets/w4_01",
+   "file": "assets/pets/w4_01.png",
+   "group": "펫",
+   "name_ko": "용암멧돼지",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, small boar with glowing lava cracks on dark skin, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 4
+  },
+  {
+   "key": "pets/w4_02",
+   "file": "assets/pets/w4_02.png",
+   "group": "펫",
+   "name_ko": "불씨박쥐",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, tiny bat with ember-orange wings and flame tips, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 4
+  },
+  {
+   "key": "pets/w4_03",
+   "file": "assets/pets/w4_03.png",
+   "group": "펫",
+   "name_ko": "마그마악어",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, crocodile made of black rock with glowing magma veins, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 4
+  },
+  {
+   "key": "pets/w4_04",
+   "file": "assets/pets/w4_04.png",
+   "group": "펫",
+   "name_ko": "화강암코뿔소",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, rhino covered in granite stone armor plates, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 4
+  },
+  {
+   "key": "pets/w4_05",
+   "file": "assets/pets/w4_05.png",
+   "group": "펫",
+   "name_ko": "불꽃티라노",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, baby t-rex with flaming red scales, majestic design with small glowing details",
+   "priority": 0,
+   "status": "done",
+   "grade": "legendary",
+   "world": 4
+  },
+  {
+   "key": "pets/w4_06",
+   "file": "assets/pets/w4_06.png",
+   "group": "펫",
+   "name_ko": "용암 용왕",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, lava dragon king with molten wings and a crown of fire, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 4
+  },
+  {
+   "key": "pets/w5_01",
+   "file": "assets/pets/w5_01.png",
+   "group": "펫",
+   "name_ko": "아기펭귄",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, baby penguin wearing a tiny blue scarf, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 5
+  },
+  {
+   "key": "pets/w5_02",
+   "file": "assets/pets/w5_02.png",
+   "group": "펫",
+   "name_ko": "눈송이물범",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, white seal pup with snowflake spots, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 5
+  },
+  {
+   "key": "pets/w5_03",
+   "file": "assets/pets/w5_03.png",
+   "group": "펫",
+   "name_ko": "북극곰",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, fluffy polar bear cub, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 5
+  },
+  {
+   "key": "pets/w5_04",
+   "file": "assets/pets/w5_04.png",
+   "group": "펫",
+   "name_ko": "서리늑대",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, frost wolf with icy blue fur and ice crystals on its back, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 5
+  },
+  {
+   "key": "pets/w5_05",
+   "file": "assets/pets/w5_05.png",
+   "group": "펫",
+   "name_ko": "얼음매머드",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, woolly mammoth with icicle tusks, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 5
+  },
+  {
+   "key": "pets/w5_06",
+   "file": "assets/pets/w5_06.png",
+   "group": "펫",
+   "name_ko": "오로라 고래",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, flying whale with glowing aurora-colored stripes, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 5
+  },
+  {
+   "key": "pets/w6_01",
+   "file": "assets/pets/w6_01.png",
+   "group": "펫",
+   "name_ko": "구름병아리",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, yellow chick sitting in a small fluffy cloud, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 6
+  },
+  {
+   "key": "pets/w6_02",
+   "file": "assets/pets/w6_02.png",
+   "group": "펫",
+   "name_ko": "하늘비둘기",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, white dove with light blue wingtips, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 6
+  },
+  {
+   "key": "pets/w6_03",
+   "file": "assets/pets/w6_03.png",
+   "group": "펫",
+   "name_ko": "무지개앵무",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, parrot with rainbow feathers, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 6
+  },
+  {
+   "key": "pets/w6_04",
+   "file": "assets/pets/w6_04.png",
+   "group": "펫",
+   "name_ko": "은빛백조",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, silver swan with an elegant curved neck, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 6
+  },
+  {
+   "key": "pets/w6_05",
+   "file": "assets/pets/w6_05.png",
+   "group": "펫",
+   "name_ko": "천둥공작",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, peacock with a storm-cloud tail and lightning eye spots, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 6
+  },
+  {
+   "key": "pets/w6_06",
+   "file": "assets/pets/w6_06.png",
+   "group": "펫",
+   "name_ko": "천공의 페가수스",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, white pegasus with golden feathered wings and a starry mane, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 6
+  },
+  {
+   "key": "pets/w7_01",
+   "file": "assets/pets/w7_01.png",
+   "group": "펫",
+   "name_ko": "버그봇",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, tiny ladybug robot with LED eyes, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 7
+  },
+  {
+   "key": "pets/w7_02",
+   "file": "assets/pets/w7_02.png",
+   "group": "펫",
+   "name_ko": "마우스봇",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, robot mouse with a cable tail and an antenna, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 7
+  },
+  {
+   "key": "pets/w7_03",
+   "file": "assets/pets/w7_03.png",
+   "group": "펫",
+   "name_ko": "픽셀몬",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, retro 8-bit space-invader style creature, neon green, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 7
+  },
+  {
+   "key": "pets/w7_04",
+   "file": "assets/pets/w7_04.png",
+   "group": "펫",
+   "name_ko": "로보펫",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, cute robot dog with a metal body and a screen face, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 7
+  },
+  {
+   "key": "pets/w7_05",
+   "file": "assets/pets/w7_05.png",
+   "group": "펫",
+   "name_ko": "UFO냥",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, cat riding a small flying saucer, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 7
+  },
+  {
+   "key": "pets/w7_06",
+   "file": "assets/pets/w7_06.png",
+   "group": "펫",
+   "name_ko": "사이버 드래곤",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, cyber dragon with neon circuit lines and chrome scales, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 7
+  },
+  {
+   "key": "pets/w8_01",
+   "file": "assets/pets/w8_01.png",
+   "group": "펫",
+   "name_ko": "뽀글복어",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, puffed-up round pufferfish with tiny spikes, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 8
+  },
+  {
+   "key": "pets/w8_02",
+   "file": "assets/pets/w8_02.png",
+   "group": "펫",
+   "name_ko": "형광새우",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, glowing neon pink shrimp, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 8
+  },
+  {
+   "key": "pets/w8_03",
+   "file": "assets/pets/w8_03.png",
+   "group": "펫",
+   "name_ko": "먹물오징어",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, small purple squid with ink drops, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 8
+  },
+  {
+   "key": "pets/w8_04",
+   "file": "assets/pets/w8_04.png",
+   "group": "펫",
+   "name_ko": "심해문어",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, deep-sea octopus with glowing blue spots, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 8
+  },
+  {
+   "key": "pets/w8_05",
+   "file": "assets/pets/w8_05.png",
+   "group": "펫",
+   "name_ko": "심연해파리",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, bioluminescent jellyfish with a translucent bell and glowing tentacles, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 8
+  },
+  {
+   "key": "pets/w8_06",
+   "file": "assets/pets/w8_06.png",
+   "group": "펫",
+   "name_ko": "심해 수장룡",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, plesiosaur sea dragon with glowing deep-sea patterns, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 8
+  },
+  {
+   "key": "pets/w9_01",
+   "file": "assets/pets/w9_01.png",
+   "group": "펫",
+   "name_ko": "꼬마외계인",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, little green alien with big eyes and an antenna, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 9
+  },
+  {
+   "key": "pets/w9_02",
+   "file": "assets/pets/w9_02.png",
+   "group": "펫",
+   "name_ko": "달토끼",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, pale yellow moon rabbit holding a small wooden mallet, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 9
+  },
+  {
+   "key": "pets/w9_03",
+   "file": "assets/pets/w9_03.png",
+   "group": "펫",
+   "name_ko": "블랙홀냥이",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, black cat with a swirling galaxy pattern on its fur, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 9
+  },
+  {
+   "key": "pets/w9_04",
+   "file": "assets/pets/w9_04.png",
+   "group": "펫",
+   "name_ko": "별똥도마뱀",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, lizard with a shooting-star tail and starry blue skin, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 9
+  },
+  {
+   "key": "pets/w9_05",
+   "file": "assets/pets/w9_05.png",
+   "group": "펫",
+   "name_ko": "별빛 유니콘",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, lavender starlight unicorn with a constellation mane, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 9
+  },
+  {
+   "key": "pets/w9_06",
+   "file": "assets/pets/w9_06.png",
+   "group": "펫",
+   "name_ko": "은하수 드래곤",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, galaxy dragon with milky way wings and nebula colors, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 9
+  },
+  {
+   "key": "pets/w10_01",
+   "file": "assets/pets/w10_01.png",
+   "group": "펫",
+   "name_ko": "차원달팽이",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, snail with a swirling portal shell, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 10
+  },
+  {
+   "key": "pets/w10_02",
+   "file": "assets/pets/w10_02.png",
+   "group": "펫",
+   "name_ko": "시공나비",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, butterfly with clock-face patterns on its wings, simple and humble design",
+   "priority": 1,
+   "status": "done",
+   "grade": "common",
+   "world": 10
+  },
+  {
+   "key": "pets/w10_03",
+   "file": "assets/pets/w10_03.png",
+   "group": "펫",
+   "name_ko": "시간도도",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, dodo bird wearing a pocket watch on a chain, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 10
+  },
+  {
+   "key": "pets/w10_04",
+   "file": "assets/pets/w10_04.png",
+   "group": "펫",
+   "name_ko": "차원크라켄",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, small purple kraken with tentacles curling out of a portal, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 10
+  },
+  {
+   "key": "pets/w10_05",
+   "file": "assets/pets/w10_05.png",
+   "group": "펫",
+   "name_ko": "타임티라노",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, t-rex with clockwork gear armor, teal and gold, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 10
+  },
+  {
+   "key": "pets/w10_06",
+   "file": "assets/pets/w10_06.png",
+   "group": "펫",
+   "name_ko": "차원의 지배자",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, dimension dragon lord with prism crystal wings and a void crown, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 10
+  },
+  {
+   "key": "pets/w0_01",
+   "file": "assets/pets/w0_01.png",
+   "group": "펫",
+   "name_ko": "미스터리 판다",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, panda wearing a magician top hat, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 0
+  },
+  {
+   "key": "pets/w0_02",
+   "file": "assets/pets/w0_02.png",
+   "group": "펫",
+   "name_ko": "마법사 코알라",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, koala with a wizard hat and a tiny wand, charming design with one special detail",
+   "priority": 1,
+   "status": "done",
+   "grade": "rare",
+   "world": 0
+  },
+  {
+   "key": "pets/w0_03",
+   "file": "assets/pets/w0_03.png",
+   "group": "펫",
+   "name_ko": "나무늘보 현자",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, sloth sage with a long white beard holding a scroll, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 0
+  },
+  {
+   "key": "pets/w0_04",
+   "file": "assets/pets/w0_04.png",
+   "group": "펫",
+   "name_ko": "개구리 왕자",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, frog prince with a small golden crown, heroic design with bold accessories",
+   "priority": 1,
+   "status": "done",
+   "grade": "epic",
+   "world": 0
+  },
+  {
+   "key": "pets/w0_05",
+   "file": "assets/pets/w0_05.png",
+   "group": "펫",
+   "name_ko": "수달 탐험가",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, otter explorer with a backpack and goggles, majestic design with small glowing details",
+   "priority": 1,
+   "status": "done",
+   "grade": "legendary",
+   "world": 0
+  },
+  {
+   "key": "pets/w0_06",
+   "file": "assets/pets/w0_06.png",
+   "group": "펫",
+   "name_ko": "보물 드래곤",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "bitforge(style=assets/_style/pet_anchor.png)",
+   "no_background": true,
+   "prompt": "cute chibi creature for a kids idle pet game, pixel art, full body, side view facing left, centered, big round head and small body, bright pastel colors, clean single-color dark purple outline (#4b3f72), soft basic shading, readable silhouette, no text, no background, treasure dragon sitting on gold coins, golden scales, mythical ornate design with sparkling magical accents",
+   "priority": 1,
+   "status": "done",
+   "grade": "mythic",
+   "world": 0
+  },
+  {
+   "key": "eggs/w1",
+   "file": "assets/eggs/w1.png",
+   "group": "알",
+   "name_ko": "1번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, light green shell with dark green spots and a small leaf on top",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w2",
+   "file": "assets/eggs/w2.png",
+   "group": "알",
+   "name_ko": "2번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, light blue shell with wave patterns and bubble spots",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w3",
+   "file": "assets/eggs/w3.png",
+   "group": "알",
+   "name_ko": "3번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, sandy yellow shell with an orange zigzag band",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w4",
+   "file": "assets/eggs/w4.png",
+   "group": "알",
+   "name_ko": "4번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, dark red shell with glowing orange lava cracks",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w5",
+   "file": "assets/eggs/w5.png",
+   "group": "알",
+   "name_ko": "5번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, icy white-blue shell with frost crystal patterns",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w6",
+   "file": "assets/eggs/w6.png",
+   "group": "알",
+   "name_ko": "6번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, cream shell with two tiny white wings and cloud spots",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w7",
+   "file": "assets/eggs/w7.png",
+   "group": "알",
+   "name_ko": "7번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, chrome cyan shell with neon magenta circuit lines",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w8",
+   "file": "assets/eggs/w8.png",
+   "group": "알",
+   "name_ko": "8번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, deep navy shell with glowing teal dots",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w9",
+   "file": "assets/eggs/w9.png",
+   "group": "알",
+   "name_ko": "9번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, dark purple shell with yellow stars and a tiny ringed planet",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/w10",
+   "file": "assets/eggs/w10.png",
+   "group": "알",
+   "name_ko": "10번 월드 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, pink-purple shell with a swirling portal pattern",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "eggs/mystery",
+   "file": "assets/eggs/mystery.png",
+   "group": "알",
+   "name_ko": "미스터리 알",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, a big cute egg standing upright, rainbow pastel shell with a big white question mark",
+   "priority": 1,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_coin_pouch",
+   "file": "assets/relics/art_coin_pouch.png",
+   "group": "유물",
+   "name_ko": "낡은 동전 주머니",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, worn brown leather coin pouch with gold coins peeking out",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_wood_shield",
+   "file": "assets/relics/art_wood_shield.png",
+   "group": "유물",
+   "name_ko": "나무 방패",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, small round wooden shield with an iron rim",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_thermometer",
+   "file": "assets/relics/art_thermometer.png",
+   "group": "유물",
+   "name_ko": "부화기 온도계",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, egg incubator thermometer with red liquid",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_quill",
+   "file": "assets/relics/art_quill.png",
+   "group": "유물",
+   "name_ko": "마법 깃펜",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, magic feather quill pen with sparkles",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_hourglass",
+   "file": "assets/relics/art_hourglass.png",
+   "group": "유물",
+   "name_ko": "피버 모래시계",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, golden hourglass with glowing orange sand",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_pickaxe",
+   "file": "assets/relics/art_pickaxe.png",
+   "group": "유물",
+   "name_ko": "황금 곡괭이",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, shiny golden pickaxe",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_glasses",
+   "file": "assets/relics/art_glasses.png",
+   "group": "유물",
+   "name_ko": "현자의 안경",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, wise round glasses with a sparkle on the lens",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_clover",
+   "file": "assets/relics/art_clover.png",
+   "group": "유물",
+   "name_ko": "네잎클로버",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, glowing bright green four-leaf clover",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_giant_ring",
+   "file": "assets/relics/art_giant_ring.png",
+   "group": "유물",
+   "name_ko": "거인의 반지",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, giant's heavy gold ring with a big red gem",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_feather",
+   "file": "assets/relics/art_feather.png",
+   "group": "유물",
+   "name_ko": "환생의 깃털",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, phoenix rebirth feather with an orange-pink flame gradient",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_golden_crown",
+   "file": "assets/relics/art_golden_crown.png",
+   "group": "유물",
+   "name_ko": "황금 왕관",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, golden royal crown with colorful jewels",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_dragon_heart",
+   "file": "assets/relics/art_dragon_heart.png",
+   "group": "유물",
+   "name_ko": "용의 심장",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, dragon heart crystal burning with red flames",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_golden_nest",
+   "file": "assets/relics/art_golden_nest.png",
+   "group": "유물",
+   "name_ko": "황금 알 둥지",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, straw bird nest holding a shining golden egg",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_compass",
+   "file": "assets/relics/art_compass.png",
+   "group": "유물",
+   "name_ko": "우주의 나침반",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, cosmic compass with a starry dial",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "relics/art_time_clock",
+   "file": "assets/relics/art_time_clock.png",
+   "group": "유물",
+   "name_ko": "시간의 시계",
+   "size": [
+    64,
+    64
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient treasure relic, ornate golden pocket watch with glowing hands",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w1",
+   "file": "assets/bg/w1.png",
+   "group": "배경",
+   "name_ko": "1번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, sunny forest meadow with round trees, flowers and a bright blue sky",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w2",
+   "file": "assets/bg/w2.png",
+   "group": "배경",
+   "name_ko": "2번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, sunny beach with a sea horizon, palm tree at the edge and soft sand ground",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w3",
+   "file": "assets/bg/w3.png",
+   "group": "배경",
+   "name_ko": "3번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, desert with sand dunes, cacti at the edges and a big sun",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w4",
+   "file": "assets/bg/w4.png",
+   "group": "배경",
+   "name_ko": "4번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, volcano land with a smoking volcano far away, lava rivers at the edges and a dark red sky, rocky ground",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w5",
+   "file": "assets/bg/w5.png",
+   "group": "배경",
+   "name_ko": "5번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, glacier land with icebergs, snowy ground and a pale blue sky",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w6",
+   "file": "assets/bg/w6.png",
+   "group": "배경",
+   "name_ko": "6번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, floating sky island above the clouds, fluffy cloud floor, golden sunlight",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w7",
+   "file": "assets/bg/w7.png",
+   "group": "배경",
+   "name_ko": "7번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, cyber city at night with neon buildings far away and a glowing grid floor",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w8",
+   "file": "assets/bg/w8.png",
+   "group": "배경",
+   "name_ko": "8번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, deep sea floor with kelp at the edges, glowing bubbles and sandy seabed",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w9",
+   "file": "assets/bg/w9.png",
+   "group": "배경",
+   "name_ko": "9번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, moon surface with craters, a ringed planet and stars in a dark purple sky",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "bg/w10",
+   "file": "assets/bg/w10.png",
+   "group": "배경",
+   "name_ko": "10번 월드 배경",
+   "size": [
+    256,
+    256
+   ],
+   "tool": "pixflux",
+   "no_background": false,
+   "prompt": "pixel art side-view game background for a cute kids game, bright pastel colors, no characters, no text, the lower 45% of the image is open flat walkable ground with no objects, interesting details at the top and edges, dimension rift world with floating crystals, swirling portals and a pink-purple sky",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "icons/coin",
+   "file": "assets/icons/coin.png",
+   "group": "아이콘",
+   "name_ko": "coin",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, shiny gold coin, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/gem",
+   "file": "assets/icons/gem.png",
+   "group": "아이콘",
+   "name_ko": "gem",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, pink faceted gem diamond, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/token",
+   "file": "assets/icons/token.png",
+   "group": "아이콘",
+   "name_ko": "token",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, purple hexagon crystal token, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/key",
+   "file": "assets/icons/key.png",
+   "group": "아이콘",
+   "name_ko": "key",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, ancient golden key, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/power",
+   "file": "assets/icons/power.png",
+   "group": "아이콘",
+   "name_ko": "power",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, two crossed swords, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/settings",
+   "file": "assets/icons/settings.png",
+   "group": "아이콘",
+   "name_ko": "settings",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, grey gear cog, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/fever",
+   "file": "assets/icons/fever.png",
+   "group": "아이콘",
+   "name_ko": "fever",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, orange fire flame, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/luck",
+   "file": "assets/icons/luck.png",
+   "group": "아이콘",
+   "name_ko": "luck",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, green four-leaf clover, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/lock",
+   "file": "assets/icons/lock.png",
+   "group": "아이콘",
+   "name_ko": "lock",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, closed padlock, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/unlock",
+   "file": "assets/icons/unlock.png",
+   "group": "아이콘",
+   "name_ko": "unlock",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, open padlock, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/star",
+   "file": "assets/icons/star.png",
+   "group": "아이콘",
+   "name_ko": "star",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, yellow star, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/trophy",
+   "file": "assets/icons/trophy.png",
+   "group": "아이콘",
+   "name_ko": "trophy",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, golden trophy cup, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/news",
+   "file": "assets/icons/news.png",
+   "group": "아이콘",
+   "name_ko": "news",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, red megaphone, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/egg",
+   "file": "assets/icons/egg.png",
+   "group": "아이콘",
+   "name_ko": "egg",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, white egg with spots, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/fuse",
+   "file": "assets/icons/fuse.png",
+   "group": "아이콘",
+   "name_ko": "fuse",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, three merging sparkles, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/enchant",
+   "file": "assets/icons/enchant.png",
+   "group": "아이콘",
+   "name_ko": "enchant",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, purple crystal ball, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/paw",
+   "file": "assets/icons/paw.png",
+   "group": "아이콘",
+   "name_ko": "paw",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, pink paw print, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/rebirth",
+   "file": "assets/icons/rebirth.png",
+   "group": "아이콘",
+   "name_ko": "rebirth",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, swirling phoenix flame, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/auto",
+   "file": "assets/icons/auto.png",
+   "group": "아이콘",
+   "name_ko": "auto",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, yellow lightning bolt, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/broom",
+   "file": "assets/icons/broom.png",
+   "group": "아이콘",
+   "name_ko": "broom",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, wooden broom, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/map",
+   "file": "assets/icons/map.png",
+   "group": "아이콘",
+   "name_ko": "map",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, rolled treasure map, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/warning",
+   "file": "assets/icons/warning.png",
+   "group": "아이콘",
+   "name_ko": "warning",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, yellow warning triangle, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/dice",
+   "file": "assets/icons/dice.png",
+   "group": "아이콘",
+   "name_ko": "dice",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, white dice, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "icons/sparkle",
+   "file": "assets/icons/sparkle.png",
+   "group": "아이콘",
+   "name_ko": "sparkle",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, yellow four-point sparkle, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "tabs/quiz",
+   "file": "assets/tabs/quiz.png",
+   "group": "탭 아이콘",
+   "name_ko": "quiz",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, pencil on a quiz paper sheet, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "tabs/shop",
+   "file": "assets/tabs/shop.png",
+   "group": "탭 아이콘",
+   "name_ko": "shop",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, egg in a straw nest, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "tabs/pets",
+   "file": "assets/tabs/pets.png",
+   "group": "탭 아이콘",
+   "name_ko": "pets",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, cute red backpack, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "tabs/battle",
+   "file": "assets/tabs/battle.png",
+   "group": "탭 아이콘",
+   "name_ko": "battle",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, sword and round shield, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "tabs/dex",
+   "file": "assets/tabs/dex.png",
+   "group": "탭 아이콘",
+   "name_ko": "dex",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, open book with a paw mark, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/swift",
+   "file": "assets/traits/swift.png",
+   "group": "특성 아이콘",
+   "name_ko": "swift",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, light blue wind gust swirl, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/sturdy",
+   "file": "assets/traits/sturdy.png",
+   "group": "특성 아이콘",
+   "name_ko": "sturdy",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, blue shield, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/midas",
+   "file": "assets/traits/midas.png",
+   "group": "특성 아이콘",
+   "name_ko": "midas",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, golden glove hand, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/genius",
+   "file": "assets/traits/genius.png",
+   "group": "특성 아이콘",
+   "name_ko": "genius",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, graduation cap, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/giant",
+   "file": "assets/traits/giant.png",
+   "group": "특성 아이콘",
+   "name_ko": "giant",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, green mountain, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/berserk",
+   "file": "assets/traits/berserk.png",
+   "group": "특성 아이콘",
+   "name_ko": "berserk",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, red anger mark, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "traits/cosmos",
+   "file": "assets/traits/cosmos.png",
+   "group": "특성 아이콘",
+   "name_ko": "cosmos",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, golden crown with a rainbow glow, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "upgrades/coinMultLv",
+   "file": "assets/upgrades/coinMultLv.png",
+   "group": "업그레이드 아이콘",
+   "name_ko": "coinMultLv",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, money bag full of coins, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "upgrades/luckLv",
+   "file": "assets/upgrades/luckLv.png",
+   "group": "업그레이드 아이콘",
+   "name_ko": "luckLv",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, purple crystal ball amulet, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "upgrades/multiHatchLv",
+   "file": "assets/upgrades/multiHatchLv.png",
+   "group": "업그레이드 아이콘",
+   "name_ko": "multiHatchLv",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, three eggs together, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "upgrades/slotLv",
+   "file": "assets/upgrades/slotLv.png",
+   "group": "업그레이드 아이콘",
+   "name_ko": "slotLv",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, wicker basket, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "upgrades/autoSell",
+   "file": "assets/upgrades/autoSell.png",
+   "group": "업그레이드 아이콘",
+   "name_ko": "autoSell",
+   "size": [
+    32,
+    32
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, small UI icon, broom with sparkles, very simple shapes, thick outline",
+   "priority": 3,
+   "status": "done"
+  },
+  {
+   "key": "ui/urn",
+   "file": "assets/ui/urn.png",
+   "group": "UI",
+   "name_ko": "유물 제단 항아리",
+   "size": [
+    128,
+    128
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art game item icon, single object centered, bright pastel colors, clean dark purple outline (#4b3f72), soft basic shading, no text, no background, ancient clay treasure urn with gold trim and a soft magic glow",
+   "priority": 2,
+   "status": "done"
+  },
+  {
+   "key": "ui/panel",
+   "file": "assets/ui/panel.png",
+   "group": "UI(선택)",
+   "name_ko": "카드 테두리 9조각",
+   "size": [
+    48,
+    48
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art UI panel frame for a cute game, cream parchment fill, rounded pixel corners, dark purple 3px outline, pastel, symmetric, empty center, 16px corners, no text",
+   "priority": 9,
+   "status": "todo",
+   "slice": 16,
+   "optional": true
+  },
+  {
+   "key": "ui/modal",
+   "file": "assets/ui/modal.png",
+   "group": "UI(선택)",
+   "name_ko": "창 테두리 9조각",
+   "size": [
+    48,
+    48
+   ],
+   "tool": "pixflux",
+   "no_background": true,
+   "prompt": "pixel art UI dialog window frame, light cream fill, pastel blue border with dark purple outline, symmetric, empty center, 16px corners, no text",
+   "priority": 9,
+   "status": "todo",
+   "slice": 16,
+   "optional": true
+  }
+ ]
+}

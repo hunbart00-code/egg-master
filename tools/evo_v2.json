@@ -1,0 +1,399 @@
+{
+ "_설명": "진짜 진화(몸 모양이 바뀌는) 2·3단계 설명문과 이름. [2단계 설명, 3단계 설명, 2단계 이름, 3단계 이름]. 1단계 색 계열만 이어받는다.",
+ "w1_01": [
+  "lanky green and white jackalope teen standing on its hind legs, small twig antlers, long leaf-shaped ears, a scarf of vines",
+  "majestic white forest spirit stag-rabbit with huge blossoming cherry-tree antlers, a flowing mane of leaves, glowing green runes, pink petals floating around it",
+  "덩굴 재칼로프",
+  "벚꽃뿔 숲정령"
+ ],
+ "w1_02": [
+  "brown flying squirrel gliding with wide leaf-patterned wing membranes and an acorn-cap helmet",
+  "great oak squirrel knight in polished acorn-shell armor with a giant fluffy golden tail like a cape, holding an oak branch spear, autumn leaves swirling",
+  "날다람쥐 정찰병",
+  "참나무 기사왕"
+ ],
+ "w1_03": [
+  "round owl wrapped in a cozy cocoon of night-sky feathers with tiny stars on it, only its big sleepy eyes peeking out",
+  "grand night sage owl with enormous star-spangled navy wings spread wide, a crescent moon halo, glowing golden eyes, constellation patterns on its feathers",
+  "별빛 고치부엉이",
+  "밤하늘 대현자"
+ ],
+ "w1_04": [
+  "sleek young fox with three maple-leaf tails and ember orange fur, standing proudly",
+  "elegant nine-tailed autumn fox spirit with flowing crimson and gold tails like falling maple leaves, floating blue spirit flames, glowing markings",
+  "세꼬리 단풍여우",
+  "구미호 단풍신"
+ ],
+ "w1_05": [
+  "slender young stag with branching crystal silver antlers and a starry pale blue coat",
+  "towering celestial moon stag with gigantic glowing antlers cradling a crescent moon, a flowing aurora mane, sparkling silver hooves",
+  "은빛뿔 수사슴",
+  "달빛 대수호사슴"
+ ],
+ "w1_06": [
+  "young unicorn with a blooming vine mane and small flower-petal wings sprouting, pink and green",
+  "magnificent winged unicorn with huge rose-petal wings, a mane of cascading flowers and vines, a glowing golden spiral horn, butterflies around it",
+  "꽃날개 유니콘",
+  "세계수 천마유니콘"
+ ],
+ "w2_01": [
+  "sleek orange and white lionfish with long flowing striped fins",
+  "dazzling royal dragon fish with huge flowing rainbow veil fins, a coral crown, pearl jewels and sparkling bubbles",
+  "줄무늬 쏠배감펭",
+  "무지개 산호 용어"
+ ],
+ "w2_02": [
+  "hermit crab living in a big pink spiral seashell with one oversized claw",
+  "giant armored king crab knight with spiky red and gold shell armor, huge coral-covered claws and a pearl crown",
+  "소라게",
+  "철갑 킹크랩 기사"
+ ],
+ "w2_03": [
+  "sturdy sea turtle with a rocky shell growing seaweed and one tiny palm tree",
+  "colossal island turtle carrying a whole tropical island on its shell with palm trees, a waterfall and a little lighthouse",
+  "바위등 거북",
+  "섬거북 대장로"
+ ],
+ "w2_04": [
+  "sleek dolphin made of swirling water riding a curling wave",
+  "majestic tidal sea serpent dolphin with long flowing water-ribbon fins, a crashing wave mane and a glowing blue sea gem on its forehead",
+  "물보라 돌고래",
+  "해일 해룡돌고래"
+ ],
+ "w2_05": [
+  "hammerhead shark with crackling yellow electric stripes",
+  "cool thunder megalodon with jagged lightning fins, a storm cloud aura, glowing yellow eyes and an armored dark blue body",
+  "번개 귀상어",
+  "폭풍 메갈로돈"
+ ],
+ "w2_06": [
+  "big humpback whale with golden barnacle patterns and a water spout shaped like a crown",
+  "colossal ocean emperor whale with a palace of coral and pearls on its back, fins like royal robes and a rainbow water spout",
+  "황금 혹등고래",
+  "대양의 황제고래"
+ ],
+ "w3_01": [
+  "frilled lizard standing on two legs with a big sand-colored neck frill wide open",
+  "sandstorm desert drake with sweeping dune-colored wings, a swirling sand tornado tail and glowing amber gems",
+  "목도리 도마뱀",
+  "모래폭풍 드레이크"
+ ],
+ "w3_02": [
+  "scorpion with bronze armor plates and a glowing crystal-tipped stinger",
+  "golden emperor scorpion with ornate gold armor, a jeweled stinger glowing red and a regal crown",
+  "수정침 전갈",
+  "황금황제 전갈"
+ ],
+ "w3_03": [
+  "tall caravan camel carrying a striped tent, lanterns and rolled carpets",
+  "mythical mirage camel with a shimmering golden body, flying carpet wings and a tiny floating oasis above its humps",
+  "대상 낙타",
+  "신기루 천상낙타"
+ ],
+ "w3_04": [
+  "longer royal cobra with golden hood patterns and two red jewels",
+  "giant three-headed pharaoh cobra with an ornate gold hood inlaid with blue jewels and a glowing sun disk halo",
+  "쌍보석 코브라",
+  "파라오 삼두코브라"
+ ],
+ "w3_05": [
+  "falcon with wing feathers shaped like swirling sand dunes and a golden beak",
+  "radiant sun god eagle with blazing golden fire wings spread wide, a sun disk behind its head and feathers like sun rays",
+  "모래바람 매",
+  "태양신 독수리"
+ ],
+ "w3_06": [
+  "winged sphinx lion with a blue and gold headdress and small falcon wings",
+  "monumental guardian sphinx with golden armor, huge falcon wings, floating little golden pyramids and glowing hieroglyphs",
+  "날개 스핑크스",
+  "피라미드 수호신"
+ ],
+ "w4_01": [
+  "big armored boar with magma rock plates and curved glowing lava tusks",
+  "volcanic behemoth boar with a small erupting volcano on its back, molten golden tusks and a mane of flames",
+  "마그마 멧돼지",
+  "분화산 멧돼지왕"
+ ],
+ "w4_02": [
+  "fire bat with larger flame wings, smoky ember ears and a fiery tail",
+  "majestic phoenix bat lord with huge blazing wings of fire, golden horns, a fiery ribbon tail and sparks",
+  "화염박쥐",
+  "불사조 박쥐왕"
+ ],
+ "w4_03": [
+  "black caiman with obsidian armor scales and a glowing lava stripe, standing upright on two legs",
+  "volcano titan crocodile with a jagged obsidian ridge on its back spouting flames, magma glowing in its jaws and golden eyes",
+  "흑요석 카이만",
+  "화산섬 악어대왕"
+ ],
+ "w4_04": [
+  "rhinoceros on four legs with a glowing purple crystal horn and cracked lava armor",
+  "molten armored juggernaut rhinoceros with massive twin crystal horns, gold-trimmed volcanic plate armor and glowing magma veins",
+  "수정뿔 코뿔소",
+  "용암 철갑코뿔소"
+ ],
+ "w4_05": [
+  "young t-rex with a bigger flame crest and fire spikes along its back",
+  "mighty volcano rex with a towering crown of flames, molten armor plates, a glowing lava chest and a fiery tail",
+  "화염 티라노",
+  "볼케이노 렉스"
+ ],
+ "w4_06": [
+  "huge lava dragon with four fiery wings and an obsidian crown",
+  "primordial fire dragon god with six blazing wings, a body of molten gold and obsidian and a sun-like halo of fire",
+  "분화 용왕",
+  "태초의 불용"
+ ],
+ "w5_01": [
+  "chubby teen penguin with fluffy grey baby down half molted into sleek feathers, ice skating",
+  "regal emperor penguin knight with an ice crystal crown, a flowing frost cape and a glittering icicle sword",
+  "털갈이 펭귄",
+  "빙결 황제펭귄"
+ ],
+ "w5_02": [
+  "sleek leopard-spotted ice seal sliding on ice with frosty whiskers",
+  "mighty glacier walrus king with gleaming crystal ice tusks, snowflake armor and aurora colored fur",
+  "얼음 물범",
+  "빙산 바다코끼리왕"
+ ],
+ "w5_03": [
+  "young polar bear standing tall with icy blue claws and frost armor patches",
+  "towering glacier bear titan with ice crystal armor, huge frozen claws and an aurora glowing on its back",
+  "설원 곰",
+  "빙하 대곰"
+ ],
+ "w5_04": [
+  "sleek blizzard wolf with a flowing snowy mane and icicle spikes",
+  "majestic aurora wolf king with a flowing mane of northern lights, an ice crystal crown and swirling snowflakes",
+  "눈보라 늑대",
+  "오로라 늑대왕"
+ ],
+ "w5_05": [
+  "bigger mammoth with crystal ice tusks and a snowdrift on its back",
+  "colossal glacier mammoth with a small ice castle on its back, gigantic glowing crystal tusks and frozen aurora fur",
+  "빙결 매머드",
+  "만년설 성채 매머드"
+ ],
+ "w5_06": [
+  "aurora whale swimming in the air with long glowing fins",
+  "celestial sky whale with gigantic translucent aurora wings, a galaxy of stars inside its body and a rainbow light trail",
+  "극광 하늘고래",
+  "오로라 천공고래"
+ ],
+ "w6_01": [
+  "fluffy cloud-feathered young rooster with a little sun-shaped crest",
+  "majestic sky phoenix with long flowing golden-white tail plumes, sunrise colored wings and a radiant sun crest",
+  "솜구름 닭",
+  "하늘 봉황"
+ ],
+ "w6_02": [
+  "elegant white swallow with a long forked tail of wind ribbons",
+  "angelic celestial dove with three pairs of glowing white wings, a golden halo and olive leaves made of light",
+  "바람 제비",
+  "천사 비둘기"
+ ],
+ "w6_03": [
+  "macaw with long rainbow tail feathers and a tall feathered crest",
+  "dazzling rainbow bird of paradise with enormous cascading rainbow tail streamers, a jeweled crest and sparkling feathers",
+  "칠색 앵무",
+  "무지개 극락조"
+ ],
+ "w6_04": [
+  "graceful silver swan with crystal feathers and a long elegant neck",
+  "radiant sky swan queen with huge glowing platinum wings, a diamond tiara and flowing star-studded tail feathers",
+  "백금 백조",
+  "천공의 백조여왕"
+ ],
+ "w6_05": [
+  "peacock with an electric tail fan crackling with lightning",
+  "thunder god peacock with a gigantic electric blue and gold tail fan like a halo of lightning and a storm crown",
+  "번개 공작",
+  "뇌신 공작왕"
+ ],
+ "w6_06": [
+  "pegasus with a fluffy cloud mane and bigger wings",
+  "celestial pegasus with four great wings, a flowing starry mane, golden armor and a rainbow trail",
+  "구름갈기 페가수스",
+  "하늘의 대천마"
+ ],
+ "w7_01": [
+  "robot beetle with a larger metal horn and folding drone wings",
+  "giant hyper mecha stag beetle with chrome armor, glowing laser horns and holographic wings",
+  "드론 풍뎅이봇",
+  "하이퍼 사슴벌레봇"
+ ],
+ "w7_02": [
+  "robot rat with a cyber visor and roller skate wheels",
+  "mecha mouse king with a huge glowing cursor-arrow tail, an armored chrome body and floating holographic screens",
+  "클릭 쥐봇",
+  "메가 마우스킹"
+ ],
+ "w7_03": [
+  "bigger 16-bit pixel monster with a little cape and a pixel sword",
+  "epic glowing pixel titan made of colorful cubes with a crown of pixels and laser eyes",
+  "16비트몬",
+  "메가픽셀 타이탄"
+ ],
+ "w7_04": [
+  "white robot dog with jet boots and a glowing cyber collar",
+  "sleek mecha wolf guardian with armored chrome plates, a glowing blue energy core and thruster wings",
+  "로켓 멍봇",
+  "기가 메카울프"
+ ],
+ "w7_05": [
+  "grey cat in a bigger UFO with two little robot arms",
+  "cosmic cat captain riding a giant mothership UFO with glowing rings and light beams",
+  "로봇팔 우주선냥",
+  "모선 함장냥"
+ ],
+ "w7_06": [
+  "sleek cyber wyvern with holographic wings and neon circuit veins",
+  "quantum mecha dragon with huge holographic energy wings, chrome armor, glowing data streams and laser horns",
+  "홀로 와이번",
+  "퀀텀 드래곤"
+ ],
+ "w8_01": [
+  "spiky armored pufferfish with glowing spike tips",
+  "giant crowned puffer king with golden spikes, a glowing lantern on its head and jewel scales",
+  "가시 복어",
+  "등불 복어왕"
+ ],
+ "w8_02": [
+  "mantis shrimp with rainbow armor and boxing claws",
+  "dazzling deep sea lantern lobster lord with glowing neon armor, giant claws and flowing antennae of light",
+  "무지개 갯가재",
+  "심해 등불 가재왕"
+ ],
+ "w8_03": [
+  "bigger purple squid with glowing fins and long tentacles",
+  "colossal abyss squid with bioluminescent patterns, a crown of tentacles, huge glowing eyes and an ink galaxy aura",
+  "대왕 오징어",
+  "심연의 대왕오징어"
+ ],
+ "w8_04": [
+  "octopus wearing a spiral seashell helmet",
+  "deep sea octopus sorcerer lord with glowing rune tentacles, a pearl crown and floating magic orbs",
+  "소라투구 문어",
+  "해저 문어 군주"
+ ],
+ "w8_05": [
+  "jellyfish with a flower-shaped bell and long glowing ribbon tentacles",
+  "magnificent jellyfish queen with a crystal crown bell and cascading rainbow light tentacles like a gown, sparkles",
+  "꽃 해파리",
+  "심연의 해파리 여왕"
+ ],
+ "w8_06": [
+  "plesiosaur with glowing fin armor and coral spikes",
+  "ancient sea dragon leviathan with a long glowing body, bioluminescent fins like wings and a coral crown",
+  "해저 수장룡",
+  "고대 바다용"
+ ],
+ "w9_01": [
+  "alien teen in a space suit with a jetpack and a ray gun",
+  "cool alien commander in sleek glowing armor with a flowing cape, an energy staff and floating mini saucers",
+  "외계 탐사대원",
+  "외계 사령관"
+ ],
+ "w9_02": [
+  "moon rabbit with crescent-moon shaped ears holding a floating star mallet",
+  "majestic full moon rabbit goddess with flowing silver robes, a giant glowing full moon halo and star ribbons",
+  "반달 토끼",
+  "보름달 토끼여신"
+ ],
+ "w9_03": [
+  "black cat with a swirling wormhole portal tail",
+  "majestic black hole panther with a cosmic mane of swirling galaxies, a glowing ring around it and starry eyes",
+  "웜홀 고양이",
+  "블랙홀 표범"
+ ],
+ "w9_04": [
+  "comet salamander with a long blazing comet tail and small wings",
+  "meteor drake with huge comet-trail wings, star-studded armor and blazing meteor horns",
+  "혜성 도롱뇽",
+  "유성 드레이크"
+ ],
+ "w9_05": [
+  "nebula unicorn with small galaxy wings starting to grow",
+  "supernova winged unicorn with blazing star wings, a mane of exploding nebulae and a glowing crystal horn",
+  "성운 유니콘",
+  "초신성 유니콘"
+ ],
+ "w9_06": [
+  "nebula dragon with bigger starry wings",
+  "cosmic dragon god with small planets orbiting it, galaxy wings and a crown of stars",
+  "성운 드래곤",
+  "코스믹 드래곤"
+ ],
+ "w0_01": [
+  "rowdy panda brawler standing tall with bamboo shoots growing from its shoulders",
+  "legendary giant panda guardian with jade armor, a mane of bamboo leaves, a glowing jade emblem and a golden aura",
+  "대나무 판다",
+  "비취 판다 수호신"
+ ],
+ "w0_02": [
+  "koala with glowing rune-marked fur and floating eucalyptus leaves orbiting it, purple magic aura",
+  "majestic arcane koala sage floating on a magic cloud with an enormous starry mane and glowing purple runes orbiting",
+  "룬 코알라",
+  "대마법 현자 코알라"
+ ],
+ "w0_03": [
+  "sloth hanging from a floating branch with moss and little mushrooms growing on its fur",
+  "ancient forest hermit sloth spirit with a tree growing on its back, glowing mushrooms, a long mossy beard and floating zen stones",
+  "이끼 나무늘보",
+  "느림의 신선"
+ ],
+ "w0_04": [
+  "agile tree frog teen with long legs and a lily pad cape",
+  "majestic ninja frog emperor with a sleek blue and gold body, a flowing water scarf, a golden crown and water shuriken",
+  "연잎 개구리",
+  "개구리 황제"
+ ],
+ "w0_05": [
+  "river otter with sleek water-stream fur and a fish-like tail fin",
+  "majestic tidal otter spirit with a flowing water mane and seashell armor riding a swirling wave",
+  "물결 수달",
+  "전설의 해일 수달"
+ ],
+ "w0_06": [
+  "bigger golden dragon with gem-studded wings",
+  "colossal treasure dragon with giant jeweled wings and a crown of gems, sitting on a mountain of gold",
+  "황금 드래곤",
+  "보물산 대드래곤"
+ ],
+ "w10_01": [
+  "snail with a glowing portal shell floating slightly above its back and small crystal horns",
+  "majestic dimension snail titan carrying a giant swirling galaxy portal shell with orbiting crystal shards",
+  "포털 달팽이",
+  "무한 차원 달팽이"
+ ],
+ "w10_02": [
+  "chrysalis made of golden clock gears hanging from a thread, glowing pink from inside",
+  "magnificent time butterfly queen with huge stained-glass clock wings in pink and gold and glowing clock hands",
+  "시계태엽 고치",
+  "영원의 나비 여왕"
+ ],
+ "w10_03": [
+  "dodo bird running with a big pocket watch shield and gear-shaped feathers",
+  "majestic chrono dodo with wings of floating golden clock hands and a glowing hourglass crest",
+  "태엽 도도",
+  "크로노 도도"
+ ],
+ "w10_04": [
+  "purple kraken with tentacles reaching out of two small portals and glowing eyes",
+  "colossal multidimensional kraken emerging from a ring of portals with starry tentacles and a crown of crystals",
+  "균열 크라켄",
+  "다차원 크라켄"
+ ],
+ "w10_05": [
+  "young chrono t-rex with gear spikes on its back and a glowing hourglass on its chest",
+  "mighty time tyrant rex in golden clockwork armor with floating gears and a glowing time rift behind it",
+  "크로노 티라노",
+  "영겁의 티라노"
+ ],
+ "w10_06": [
+  "three-eyed void dragon with a crystal crown and four cosmic wings",
+  "supreme dimension god dragon with six cosmic wings, a halo of crystal portals and three glowing eyes",
+  "균열의 지배자",
+  "무한의 지배자"
+ ]
+}

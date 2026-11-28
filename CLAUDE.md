@@ -1,0 +1,152 @@
+# 에그 마스터 — Claude Code 작업 지침
+
+## 이 프로젝트
+- 초등학교 학급(20~30명)이 한 학기 동안 하는 **퀴즈 + 방치형 펫 수집 게임**. 교사(사용자)가 학생 크롬북에 배포한다.
+- 원본 명세: `docs/spec.md`(본편), `docs/spec-relics.md`(고대 유물 추가 명세).
+- 현재 상태: **Phase 1 완료**(코어 엔진·로컬 저장) + 고대 유물 시스템. 화면은 밝은 파스텔 **도트 UI**로 바뀌었고, 그림이 없는 자리는 이모지로 임시 표시된다.
+- **지금 할 일: PixelLab으로 도트 그림 146장(필수 144 + 선택 2)을 만들어 `assets/`에 넣기.** 목록은 `ASSETS.md`(사람용)와 `assets/manifest.json`(작업용).
+- `assets/`에는 이미 **코드로 만든 임시 도트 144장**이 들어 있다(이모지를 도트로 변환 + 알·코인·배경 직접 그림, `tools/make_code_art.py`).
+  목록은 `assets/_code_generated.json`. PixelLab 그림을 **같은 파일명으로 덮어쓰면** 교체되고, `make_manifest.py`가 ✅로 표시한다.
+  `make_code_art.py`는 PixelLab 그림을 덮어쓰지 않는다(`--force` 제외).
+
+## 사용자와 일하는 방식 (꼭 지키기)
+- 진행 설명·질문·요약까지 **모두 한국어**로 말한다. 영어가 섞이면 불편해한다.
+- 게임 화면 글자는 전부 한글. 크롬북(1366×768)에서 UI가 깨지지 않는 것이 가장 중요하다.
+- 사용자는 개발자가 아니라 초등 교사다. 명령어는 복사해 붙일 수 있게, 설명은 짧게.
+- PixelLab은 크레딧이 든다. 많이 뽑기 전에 확인을 받는다.
+
+## 폴더
+```
+src/            게임 코드 (config.js 설정·데이터 / questions.js 문제 / engine.js 로직 / ui.js 화면 / style.css)
+assets/         도트 그림 PNG (pets/ eggs/ relics/ bg/ icons/ tabs/ traits/ upgrades/ ui/ fonts/)
+assets/_style/  스타일 기준 그림 등 작업용 (빌드에 안 들어감, 밑줄로 시작하는 폴더는 제외)
+tools/          make_manifest.py(목록 갱신) · check_assets.py(그림 검사·반전·크기 맞춤)
+test/           engine.test.js(로직 테스트) · sim.js(밸런스 시뮬) · shots.py / quickshot.py(브라우저 캡처)
+dist/           빌드 결과 egg-master.html (이 파일 하나만 배포하면 됨)
+docs/           명세서
+```
+
+## 빌드·확인
+```bash
+python3 build.py                 # assets/ 의 PNG를 묶어 dist/egg-master.html 생성
+node test/engine.test.js         # 로직 테스트 (14개 통과해야 함)
+python3 tools/check_assets.py    # 그림 크기·투명 배경 검사
+python3 tools/make_manifest.py   # ASSETS.md 표시 갱신 (✅ PixelLab · 🟨 임시 도트 · ⬜ 없음)
+python3 tools/make_code_art.py   # 임시 도트 다시 만들기 (배경 원본은 tools/render_bg.py)
+python3 test/quickshot.py 이름   # 화면 캡처 → shots/ (playwright 필요: pip install playwright && playwright install chromium)
+```
+브라우저로 `dist/egg-master.html`을 직접 열어 봐도 된다.
+
+## PixelLab 연결 (사용자가 한 번 설정)
+추천: 그림을 파일로 바로 저장하고 스타일 맞추기(bitforge)가 되는 npm 버전.
+```bash
+npm install -g pixellab-mcp
+claude mcp add pixellab -- npx pixellab-mcp --secret=여기에_PixelLab_토큰
+```
+대안(호스팅 버전, 캐릭터 위주 도구):
+```bash
+claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "Authorization: Bearer 여기에_PixelLab_토큰"
+```
+연결 확인은 Claude Code 안에서 `/mcp`. 도구 이름·인자는 실제 연결된 서버의 목록을 먼저 확인하고 그에 맞춘다
+(npm 버전 기준: `generate_image_pixflux`, `generate_image_bitforge`, `rotate`, `inpaint`, `get_balance` …, `save_to_file`로 저장).
+
+## 그림 작업 순서
+0. `get_balance`로 크레딧 확인 → 남은 양과 146장 계획을 사용자에게 알린다.
+1. **기준 펫 3장**(`manifest.anchors`: 풀잎토끼·단풍여우·불꽃티라노)을 `generate_image_pixflux`로 각 2~3개 후보씩 뽑아
+   `show_image`로 보여 주고 사용자가 고르게 한다. 고른 것을 `assets/pets/<id>.png`에 저장하고,
+   대표 1장을 `assets/_style/pet_anchor.png`로 복사한다. **여기서 사용자 확인 전에는 다음 단계로 가지 않는다.**
+2. 나머지 펫 63장: `generate_image_bitforge`(style_image_path=`assets/_style/pet_anchor.png`, style_strength 40~60)
+   + manifest의 prompt, `no_background: true`, 64×64 → `assets/pets/<id>.png`.
+   **월드 단위(6장)** 로 뽑고, 매번 `check_assets.py` → `build.py` → 화면 캡처 → 사용자에게 보여 준다.
+3. 알 11장 → 유물 15장 → 배경 10장(320×240, 배경 있음) → 아이콘·탭·특성·업그레이드 41장(32×32) → `ui/urn`.
+   묶음마다 첫 장을 기준으로 bitforge 스타일을 맞춘다.
+4. 선택: `ui/panel`, `ui/modal`(9조각 테두리, slice 16). CSS 도트 테두리보다 예쁠 때만 넣는다.
+5. 글꼴(선택): 한글 도트 글꼴 **갈무리(Galmuri, OFL)** `Galmuri11.woff2`를 `assets/fonts/`에 넣으면 자동 적용된다
+   (npm `galmuri` 패키지의 `dist/` 등에서 구함). 없으면 Jua 글꼴로 보인다.
+
+## 현재 그림 방식 (2026-11, v2 — 어두운 게임풍 + 2.5D)
+- **UI**: PixelLab UI Creator로 뽑은 키트 2장(`assets/_pixellab/v2/eggmaster_ui_dark_a.png`, `_b.png`) →
+  `python3 tools/make_ui_skin.py` → `assets/ui/*.png` + `assets/ui/skin.json`. `build.py`의 `SKIN` 표가
+  선택자별로 CSS `border-image`(배율 1·2배, 최근접)를 입힌다. 색 변형(버튼 색·등급 카드)은 make_ui_skin.py의 recolor.
+  스타일 기준: 사용자가 보여 준 몬스터 수집 RPG 편성 화면 — 어두운 남색 금속 틀 패널, 나무판+초록 리본 제목,
+  등급색 두꺼운 카드 틀(위 Lv 띠·아래 이름 띠), 나무 바 하단 메뉴, 초록·주황 버튼.
+- **배경**: 2.5D 위에서 비스듬히 본 지도(256×256), 가운데 넓은 빈 바닥. `assets/bg/w1~w10.png`.
+- **펫**: PixelLab Characters(Custom · Pro · 4방향 · 64px · Low Top-Down) + Walking 애니(PixMiniMax, 방향마다 따로 생성).
+  캐릭터 페이지에서 Export → ZIP(all frames) → `python3 tools/import_chars.py *.zip`
+  → `assets/walk/<id>.png`(3줄 S·E·N × [정지 + 걷기 8칸]), `assets/walk/rows.json`(걷기가 있는 방향), `assets/pets/<id>.png`(정면, 카드용).
+  서쪽(W)은 게임에서 옆모습을 뒤집는다. 설명문 ↔ 펫ID 표: `tools/pet_prompts.json`.
+- PixelLab Tier 1은 **동시 작업 3개**까지(캐릭터·애니 합산). 브라우저에서 자동 큐를 돌릴 때 숨은 탭은 타이머가 느려지니 Worker 타이머를 쓴다.
+- 예전 파스텔 UI·옆모습 배경은 `assets/_pixellab/ui_pastel_old`, `bg_side_old`에 보관(빌드 제외).
+
+## 로그인 · 화면 모양 (2026-11-28)
+- `src/auth.js`: 학급 코드 + 번호 + 비밀번호 4자리. 계정은 localStorage `eggMaster_accounts_v1`, 기록은 `eggMaster_save_{학급}_{번호}`.
+  `CONFIG.FIREBASE`(또는 교사 도구에서 붙여넣은 설정)가 있으면 Firestore `classes/{학급}/students/{번호}`에 1분마다 저장.
+  자세한 안내: `로그인·온라인저장.md`. 검사: `python3 test/login_flow.py`, `python3 test/teacher_flow.py`.
+- 선생님 계정: localStorage `eggMaster_teachers_v1`(학급별), 온라인 `classes/{학급}`.teacher. 교사 화면(#teacherRoot): 학생 현황·일괄 등록·퀴즈 문제(학급 공유)·학급 설정.
+  선생님 테스트 계정은 번호 0(학생 목록·온라인 저장 제외). TEACHER_PIN 은 관리자 비밀번호(잊었을 때 복구용).
+- ui.js 시작 흐름: init()(이벤트만 연결) → 로그인 화면 → startGame(). S가 null인 동안 HUD·무대 루프는 멈춘다.
+- 화면 모양: 폰 세로(≤600px) 한 줄 HUD·낮은 무대, 낮은 가로(높이 ≤620px) 왼쪽 세로 메뉴, 태블릿 세로는 위 무대·아래 패널.
+  작은 화면에서는 build.py COMPACT 규칙이 두꺼운 틀을 1배로 줄인다. 검사: `python3 test/sizes.py 접두어`.
+- 입체감: make_ui_skin.py의 bevel()(윗줄 빛·아랫줄 그림자), 돌벽 배경 `ui/bgtile`, 큰 틀 그림자·안쪽 오목함, 카드 등급 빛·전설/신화 반짝임, 놀이터 가장자리 어둡게.
+
+## 그림 기준 (초등학생용)
+- 펫: 귀엽고 무섭지 않게, 한눈에 무슨 동물인지. 64px 캔버스, 진한 외곽선, 밝은 색.
+- 황금·무지개·코스믹 진화는 **CSS 효과**로 입히므로 펫당 1벌만 만든다.
+- 그림은 절대 흐리게 늘리지 않는다(최근접만). 게임은 `image-rendering: pixelated`로 확대한다.
+
+## 코드에서 그림이 쓰이는 곳 (키 = assets/ 아래 경로에서 .png 뺀 것)
+- `renderPetVisual(pet, {walker})` (src/ui.js): 놀이터에서는 `walk/<petId>` 시트(SPRITE_COLS·SPRITE_ROWS), 그 밖은 `pets/<petId>`.
+  무대 루프(stageFrame)가 이동 방향으로 줄(정면·옆·뒷면)을 고르고 105ms마다 걷기 칸을 넘긴다. 위쪽일수록 살짝 작게(원근).
+- `eggHTML(w)`: `eggs/w1`~`w10`, `eggs/mystery` / `sceneSVG(w)`: `bg/w1`~`w10`
+- `ico(key, 대체이모지, 크기)`: `icons/*`, `tabs/*`, `traits/*`, `upgrades/*`, `ui/urn`
+- 특성 리롤은 **코인 전용**(일반 = 알값×3, 고급 = 알값×15, 고급은 희귀 이상만). 보석은 알·미스터리·행운·유물에 쓴다.
+
+## 그 다음 (명세 로드맵)
+- Phase 2: 1:1 자동 배틀(거대화·치명타 연출), 로컬 월드 보스 레이드 — 이때 배틀 이펙트 도트 그림 추가.
+- Phase 3: Firebase 실시간 연동(랭킹 4종·전광판·보스 5초 배치 전송·교사 관리자 패널).
+- Phase 4: 효과음(Web Audio), 파티클·화면 흔들림.
+- 밸런스 숫자는 전부 `src/config.js`의 CONFIG에 있다. 바꾸면 `node test/sim.js`로 월드 도달 시간을 다시 확인한다
+  (현재: 시간당 정답 16개 기준 W2 1h · W4 5.2h · W6 14.5h · W9 37.8h — 명세 목표와 거의 같음).
+
+## 3단 진화 · 문제 은행 · 분수 (2026-11-28)
+- **진화**: 예전 황금·무지개·코스믹 합성은 없어지고, 펫마다 1→2→3단계 진화(포켓몬처럼 이름·모습이 바뀜). 코인으로 진화.
+  - config.js: `TIERS`(e1·e2·e3, 수익 ×1·×4·×15), `EVO_NAMES`(66종 × 2·3단계 이름), `EVO_COST`·`EVO_GRADE_MULT`(비용 = 알값 × 단계 × 등급), `evoName(펫ID, 단계)`.
+  - engine.js: `evolveCost`, `evolveTargets`, `evolve`. 예전 저장은 normalize에서 golden→e2, rainbow·cosmic→e3로 이어받음(TIER_MIGRATE).
+  - 그림: `assets/evo/<펫ID>_e2.png`·`_e3.png`(정면, 카드용), 걷기 시트는 `assets/walk/<펫ID>_e2.png`(+ SPRITE_COLS 키 `<펫ID>_e2`).
+    **진화 그림이 없으면** 1단계 그림에 임시 장식(색 바꿈·빛·날개 `fx/wing2`·`fx/wing3`, 왕관 `fx/crown3`)을 씌워 보여 줌.
+  - PixelLab 설명문: `tools/evo_prompts.json`(132개). 컴퓨터가 연결되면 이걸로 진화 그림을 뽑아 위 경로에 넣으면 자동 교체.
+- **문제 은행**: `tools/qbank_*.py`(영어·수학·사회·과학, 3~5학년) → `python3 tools/make_questions.py` → `src/questions.js`(812문제).
+  수학 계산 문제는 생성기가 정답을 직접 계산하므로 틀릴 일이 없다. 문제마다 `g`(학년).
+- **학급 퀴즈 설정**: 교사 화면 [퀴즈 문제]에서 학년·과목 칩을 고르면 바로 저장(`Auth.saveClassQcfg`, localStorage `eggMaster_qcfg_{학급}`, 온라인 `classes/{학급}.qcfg`).
+  직접 넣은 문제는 '섞어서' 또는 '이 문제만'. 학생은 로그인할 때 `Auth.loadClassQcfg`로 받아 `buildBank()`.
+- **분수 표시**: ui.js `mtext()` — `3/4`는 위아래 분수, `2 1/3`은 대분수. 문제·보기·해설·교사 미리 보기에 적용.
+- 검사: `node test/engine.test.js`(15개) · `python3 test/teacher_flow.py` · `python3 test/evo_shot.py`(진화 화면) · `python3 test/frac_shot.py`(분수) · `python3 test/teacher_shots.py`(교사 화면 4탭) · `python3 test/audit.py 접두어`.
+
+### 진화 그림 만드는 법 (PixelLab, 2026-11-28)
+- PixelLab 웹 Creator → Create image(Pro), 참고 그림 2장(펫A·펫B 1단계 정면 = 캐릭터 south 회전 그림), 스타일 그림 128×128(A,A,B,B 2x2),
+  배경 제거, 설명은 "2x2 sprite sheet … Top-left: 펫A 2단계 … Bottom-right: 펫B 3단계". 결과 256×256(칸마다 128) → 1번에 10회 사용, 4장.
+- 펫 ↔ PixelLab 캐릭터 ID: `tools/char_ids.json`, 짝 순서: `tools/evo_pairs.json`, 설명문: `tools/evo_prompts.json`.
+- 가져오기: `python3 tools/import_evo_atlas.py 모음.png all`(8열 모음) 또는 `python3 tools/import_evo.py 그림.png 펫A 펫B`.
+  128칸 그림은 도트 규칙(외곽선 우선)으로 절반으로 줄여 1단계(64px)와 도트 크기를 맞춘다.
+
+## 진짜 진화 그림 v2 (2026-11-28)
+- 1~9월드 + 스페셜(w0) 60종의 2·3단계를 "몸 모양부터 다른 생물"로 다시 그림. 설명·이름은 tools/evo_v2.json ([2단계 설명, 3단계 설명, 2단계 이름, 3단계 이름]), 순서는 tools/evo_v2_pairs.json.
+- PixelLab 방법: Creator Pro, 출력 128x128(2x2 = 256 그림), 배경 제거 켬, **스타일 그림 없음**(스타일 그림에 1단계를 넣으면 모양이 따라가서 장식만 붙음), 참고 그림 2장 = 두 펫의 1단계 south 그림. 설명문은 "completely new body shape … keeping only the color palette" + 2단계는 "cool and confident teen form", 3단계는 "gorgeous, majestic and powerful".
+- 들여오기: `python3 tools/import_evo_v2.py <아틀라스.png> all` (256 칸을 가로 8개씩).
+- 10월드(w10_01~06)도 v2로 교체 완료 — 66종 전부 진짜 진화(아틀라스 2048×1280, 칸 30~32).
+
+## 움직임 띠 · 알 깨기 프레임 · 진화 컷신 (11/28)
+- **2·3단계 움직임**: 픽셀랩 Animate with text(V3, 8프레임 → 시트 3×3, 첫 칸 = 원본)로 132종. `python3 tools/import_anim.py <시트.png> <펫_단계> ...`
+  → `assets/anim/<키>.png`(가로 띠, 무손실 팔레트 PNG) + `assets/anim/meta.json {키: [프레임 수, 칸/정지그림 비율]}`. build.py가 `ANIM_META`로 넣음.
+  - 무대: 날기·헤엄·둥둥·해파리는 늘 움직이고, 걷는 종류는 걸을 때만 프레임 재생(`ALWAYS_ANIM`). 펫 상세·진화 카드는 CSS로 자동 재생(`opt.anim`).
+  - 프롬프트: MOVE 종류별 동작 + evo_v2.json 설명 + "Special parts keep animating"(블랙홀 회전·파도·불꽃).
+- **알 깨기**: 픽셀랩 16프레임 시트 → `python3 tools/import_egg_fx.py <시트> <월드>` → `assets/eggfx/w{n}.png`(금 가기 직전~끝). pixelEgg가 '펑' 때 이 프레임을 12fps로 재생.
+- **진화 컷신**: `evoCutscene()` — 캔버스 124px 높이, 데이터 빛줄기·고리 → 하얀 실루엣이 빙글빙글(옛↔새) → 섬광 → 새 모습+이름. 터치로 넘김.
+- **등급 배율**: 기본 수익 = 월드 최저 × 0.45 × (1·3·9·27·81) × (1~1.1). 예전 펫은 normalize에서 statVer 2로 다시 계산.
+- **연차**: 코인 알 1·10·100연차 기본 제공(동시 부화 업그레이드 삭제, 산 토큰 환불). 100연차는 bulkReveal.
+- 픽셀랩 주의: "Smoothed pixel art detected" 창이 뜨면 'Use anyway'를 눌러야 생성됨. 계정 동시 3개, 나머지는 줄 서서 자동 처리.
+- **메인화면 알 터짐**: 배경 그림의 알 자리를 원본 도트 크기로 잘라(세로 208, 가로 136 정사각) 픽셀랩으로 13프레임 → `assets/title/eggfx_{port,land}.png`. `TITLE_FX`에 자르기 위치. 맨 밑에 마지막(빈 받침대) 프레임, 위에 지금 프레임을 타원 가림(도트 가장자리)으로 겹치고 칸 단위로 흔듦.
+- **부화 때 펫 등장**: eggfx 터진 뒤 프레임에서 가운데 큰 빛 덩어리(노른자처럼 보이던 것)는 지움. 펑 순간부터 가장 좋은 펫 그림이 하얀 실루엣 → 색으로 튀어나옴(`pixelEgg opt.pet`).
+- **왕관(우주 최강)**: 이모지 대신 15×10 도트 왕관(`ui/crown_px`). build.py가 그림마다 머리 꼭대기 위치를 `HEAD`로 넣고 그 자리에 펫과 같은 점 크기로 얹음.
+- **알 카드**: 1개·10개·100개 버튼이 카드마다 바로 있음.
+- **배경음악**: 잔잔한 곡(A장조, 약 86BPM, 오르골·마림바). 크롬 자동재생 막힘 → 터치·클릭·키 입력 때마다 재생될 때까지 다시 시도. 스피커 버튼으로 끄면 기억.

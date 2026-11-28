@@ -1,0 +1,376 @@
+/* =========================================================
+   에그 마스터 — 로그인 · 계정별 저장 (auth.js)
+   - 학급 코드 + 번호 + 비밀번호 4자리
+   - 기본: 이 기기(localStorage)에 계정·기록 저장 → 한 크롬북을 여러 학생이 같이 써도 됨
+   - 온라인(선택): CONFIG.FIREBASE 또는 교사 도구에 Firebase 설정을 넣으면
+     Firestore classes/{학급}/students/{번호} 에 계정과 기록을 함께 저장 → 다른 기기에서도 이어 하기
+   ========================================================= */
+const Auth = (() => {
+  const ACC_KEY = 'eggMaster_accounts_v1';
+  const TEACH_KEY = 'eggMaster_teachers_v1';      // { 학급: { name, pw, created } }
+  const QKEY = cls => 'eggMaster_q_' + cls;       // 학급별 퀴즈 문제(온라인에서 받아 둔 것)
+  const LAST_KEY = 'eggMaster_last_v1';
+  const FB_KEY = 'eggMaster_firebase_v1';
+  const OLD_SAVE_KEY = CONFIG.SAVE_KEY;           // 로그인 이전 버전의 단일 저장
+  const FB_VER = '10.12.2';
+  const CLOUD_EVERY = 60 * 1000;                  // 온라인 저장 간격(쓰기 횟수 아끼기)
+
+  let user = null;                                // { cls, no, name, cloud, teacherPlay }
+  let teacher = null;                             // { cls, name, master }
+  let cloud = null;                               // { db, fs } 또는 null
+  let cloudState = 'off';                         // off | connecting | on | error
+  let cloudErr = '';
+  let pending = null, lastCloud = 0, flushing = false;
+
+  /* ---------- 작은 도구 ---------- */
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    raw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    setRaw(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
+  };
+  const cleanCls = c => String(c || '').trim().replace(/[\/.#$\[\]\s]+/g, '').slice(0, 20);
+  const cleanNo = n => { const v = parseInt(String(n || '').replace(/\D/g, ''), 10); return v >= 1 && v <= 99 ? v : 0; };
+  const TEST_NO = 0;                              // 선생님 게임 테스트용 번호
+  const keyOf = (cls, no) => cls + '|' + no;
+  const saveKey = (cls, no) => `eggMaster_save_${cls}_${no}`;
+
+  async function hashPin(cls, no, pin) {
+    const text = `egg:${cls}:${no}:${pin}`;
+    try {
+      if (crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) { /* 아래 대체 */ }
+    let h = 2166136261;                            // 보안 컨텍스트가 아닐 때의 대체(FNV-1a)
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return 'f' + (h >>> 0).toString(16);
+  }
+
+  /* ---------- 이 기기 계정 ---------- */
+  const accounts = () => ls.get(ACC_KEY, {});
+  function putAccount(a) { const all = accounts(); all[keyOf(a.cls, a.no)] = a; ls.set(ACC_KEY, all); }
+  function localList(cls) {
+    return Object.values(accounts()).filter(a => !a.test && (!cls || a.cls === cls)).sort((a, b) => (a.cls > b.cls ? 1 : a.cls < b.cls ? -1 : a.no - b.no));
+  }
+  const lastLogin = () => ls.get(LAST_KEY, null);
+  const hasOldSave = () => !!ls.raw(OLD_SAVE_KEY);
+
+  /* ---------- 온라인(Firebase) ---------- */
+  function fbConfig() {
+    if (CONFIG.FIREBASE && CONFIG.FIREBASE.projectId) return CONFIG.FIREBASE;
+    const c = ls.get(FB_KEY, null);
+    return c && c.projectId ? c : null;
+  }
+  function setFbConfig(text) {
+    if (!text || !String(text).trim()) { ls.del(FB_KEY); cloud = null; cloudState = 'off'; return { ok: true, off: true }; }
+    let s = String(text).trim();
+    const m = s.match(/\{[\s\S]*\}/);              // firebaseConfig = {...}; 를 통째로 붙여넣어도 됨
+    if (m) s = m[0];
+    let cfg;
+    try { cfg = JSON.parse(s); } catch (e) {
+      try { cfg = JSON.parse(s.replace(/([{,]\s*)([A-Za-z_][\w]*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}')); } catch (e2) { return { ok: false, reason: 'parse' }; }
+    }
+    if (!cfg.projectId || !cfg.apiKey) return { ok: false, reason: 'fields' };
+    ls.set(FB_KEY, cfg); cloud = null; cloudState = 'off';
+    return { ok: true };
+  }
+  async function connect() {
+    if (cloud) return cloud;
+    const cfg = fbConfig();
+    if (!cfg) { cloudState = 'off'; return null; }
+    cloudState = 'connecting';
+    try {
+      const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+      const [appM, fsM] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js')]);
+      const app = appM.getApps().length ? appM.getApp() : appM.initializeApp(cfg);
+      try {                                        // 익명 로그인(콘솔에서 켜 두면 보안 규칙에 request.auth 를 쓸 수 있음)
+        const auM = await import(base + 'firebase-auth.js');
+        await auM.signInAnonymously(auM.getAuth(app));
+      } catch (e) { /* 익명 로그인이 꺼져 있어도 진행 */ }
+      cloud = { db: fsM.getFirestore(app), fs: fsM };
+      cloudState = 'on'; cloudErr = '';
+      return cloud;
+    } catch (e) {
+      cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120);
+      return null;
+    }
+  }
+  function docRef(c, cls, no) { return c.fs.doc(c.db, 'classes', cls, 'students', String(no)); }
+  async function cloudGet(cls, no) {
+    const c = await connect(); if (!c) return { off: true };
+    try { const snap = await c.fs.getDoc(docRef(c, cls, no)); return { data: snap.exists() ? snap.data() : null }; }
+    catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return { err: true }; }
+  }
+  async function cloudSet(cls, no, data) {
+    const c = await connect(); if (!c) return false;
+    try { await c.fs.setDoc(docRef(c, cls, no), data, { merge: true }); cloudState = 'on'; return true; }
+    catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return false; }
+  }
+  function classRef(c, cls) { return c.fs.doc(c.db, 'classes', cls); }
+  async function cloudClassGet(cls) {
+    const c = await connect(); if (!c) return { off: true };
+    try { const snap = await c.fs.getDoc(classRef(c, cls)); return { data: snap.exists() ? snap.data() : null }; }
+    catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return { err: true }; }
+  }
+  async function cloudClassSet(cls, data) {
+    const c = await connect(); if (!c) return false;
+    try { await c.fs.setDoc(classRef(c, cls), data, { merge: true }); return true; }
+    catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return false; }
+  }
+  async function cloudList(cls) {
+    const c = await connect(); if (!c) return null;
+    try {
+      const snap = await c.fs.getDocs(c.fs.collection(c.db, 'classes', cls, 'students'));
+      const out = []; snap.forEach(d => { const v = d.data(); out.push({ cls, no: +d.id, name: v.name, last: v.savedAt || 0, summary: v.summary || null }); });
+      return out.sort((a, b) => a.no - b.no);
+    } catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return null; }
+  }
+
+  /* ---------- 가입 · 로그인 · 로그아웃 ---------- */
+  async function signup({ cls, no, name, pin, useOld }) {
+    cls = cleanCls(cls); no = cleanNo(no); name = String(name || '').trim().slice(0, 12); pin = String(pin || '');
+    if (!cls) return { ok: false, reason: 'cls' };
+    if (!no) return { ok: false, reason: 'no' };
+    if (!name) return { ok: false, reason: 'name' };
+    if (!/^\d{4}$/.test(pin)) return { ok: false, reason: 'pin' };
+    if (accounts()[keyOf(cls, no)]) return { ok: false, reason: 'exists' };
+    const h = await hashPin(cls, no, pin);
+    let online = false;
+    if (fbConfig()) {
+      const r = await cloudGet(cls, no);
+      if (r.data) return { ok: false, reason: 'exists' };
+      if (!r.off && !r.err) online = await cloudSet(cls, no, { name, pin: h, createdAt: Date.now() });
+    }
+    const a = { cls, no, name, pin: h, created: Date.now(), last: Date.now() };
+    putAccount(a);
+    if (useOld && hasOldSave()) { ls.setRaw(saveKey(cls, no), ls.raw(OLD_SAVE_KEY)); ls.del(OLD_SAVE_KEY); }
+    user = { cls, no, name, cloud: online };
+    ls.set(LAST_KEY, { cls, no, name });
+    return { ok: true, user, fresh: !(useOld) };
+  }
+
+  async function login({ cls, no, pin }) {
+    cls = cleanCls(cls); no = cleanNo(no); pin = String(pin || '');
+    if (!cls) return { ok: false, reason: 'cls' };
+    if (!no) return { ok: false, reason: 'no' };
+    if (!/^\d{4}$/.test(pin)) return { ok: false, reason: 'pin' };
+    const h = await hashPin(cls, no, pin);
+    let acc = accounts()[keyOf(cls, no)];
+    let remote = null;
+    if (fbConfig()) {
+      const r = await cloudGet(cls, no);
+      if (r.data) remote = r.data;
+    }
+    if (remote) {                                   // 온라인 계정이 있으면 그 비밀번호가 기준
+      if (remote.pin !== h) return { ok: false, reason: 'wrong' };
+      acc = { cls, no, name: remote.name || (acc && acc.name) || `${no}번`, pin: h, created: remote.createdAt || Date.now(), last: Date.now() };
+      putAccount(acc);
+      // 온라인 기록이 이 기기 것보다 새로우면 가져오기
+      const localRaw = ls.raw(saveKey(cls, no));
+      let localAt = 0;
+      try { localAt = localRaw ? (JSON.parse(localRaw).lastActiveAt || 0) : 0; } catch (e) { localAt = 0; }
+      if (remote.save && (remote.savedAt || 0) > localAt) ls.setRaw(saveKey(cls, no), remote.save);
+    } else {
+      if (!acc) return { ok: false, reason: 'none' };
+      if (acc.pin !== h) return { ok: false, reason: 'wrong' };
+      acc.last = Date.now(); putAccount(acc);
+    }
+    user = { cls, no, name: acc.name, cloud: !!remote };
+    ls.set(LAST_KEY, { cls, no, name: acc.name });
+    return { ok: true, user };
+  }
+
+  async function logout() { await flush(); user = null; pending = null; }
+
+  /* ---------- 기록 저장 ---------- */
+  function loadRaw() { return user ? ls.raw(saveKey(user.cls, user.no)) : null; }
+  function saveRaw(str, summary) {
+    if (!user) return false;
+    const ok = ls.setRaw(saveKey(user.cls, user.no), str);
+    if (fbConfig() && !user.teacherPlay) {
+      pending = { save: str, savedAt: Date.now(), name: user.name, summary: summary || null };
+      if (Date.now() - lastCloud > CLOUD_EVERY) flush();
+    }
+    return ok;
+  }
+  async function flush() {
+    if (!user || !pending || flushing) return;
+    flushing = true;
+    const data = pending; pending = null;
+    const ok = await cloudSet(user.cls, user.no, data);
+    if (ok) { lastCloud = Date.now(); user.cloud = true; } else if (!pending) pending = data;
+    flushing = false;
+  }
+  function rename(name) {
+    if (!user) return;
+    name = String(name || '').trim().slice(0, 12); if (!name) return;
+    user.name = name;
+    const a = accounts()[keyOf(user.cls, user.no)]; if (a) { a.name = name; putAccount(a); }
+    ls.set(LAST_KEY, { cls: user.cls, no: user.no, name });
+    if (fbConfig()) cloudSet(user.cls, user.no, { name });
+  }
+
+  /* ---------- 선생님 계정 ---------- */
+  const teachers = () => ls.get(TEACH_KEY, {});
+  const hashPw = (cls, pw) => hashPin(cls, 'teacher', pw);
+  const hasTeacher = cls => !!teachers()[cleanCls(cls)];
+  async function teacherSignup({ cls, name, pw, pw2 }) {
+    cls = cleanCls(cls); name = String(name || '').trim().slice(0, 12); pw = String(pw || '');
+    if (!cls) return { ok: false, reason: 'cls' };
+    if (!name) return { ok: false, reason: 'tname' };
+    if (pw.length < 4) return { ok: false, reason: 'pwshort' };
+    if (pw !== String(pw2 || '')) return { ok: false, reason: 'pwdiff' };
+    if (teachers()[cls]) return { ok: false, reason: 'texists' };
+    const h = await hashPw(cls, pw);
+    if (fbConfig()) {
+      const r = await cloudClassGet(cls);
+      if (r.data && r.data.teacher) return { ok: false, reason: 'texists' };
+      if (!r.off && !r.err) await cloudClassSet(cls, { teacher: { name, pw: h }, createdAt: Date.now() });
+    }
+    const all = teachers(); all[cls] = { name, pw: h, created: Date.now() }; ls.set(TEACH_KEY, all);
+    teacher = { cls, name };
+    ls.set(LAST_KEY, Object.assign({}, lastLogin() || {}, { tcls: cls }));
+    return { ok: true, teacher };
+  }
+  async function teacherLogin({ cls, pw }) {
+    cls = cleanCls(cls); pw = String(pw || '');
+    if (!cls) return { ok: false, reason: 'cls' };
+    if (!pw) return { ok: false, reason: 'pwshort' };
+    let t = teachers()[cls];
+    if (fbConfig()) {
+      const r = await cloudClassGet(cls);
+      if (r.data && r.data.teacher) { t = { name: r.data.teacher.name, pw: r.data.teacher.pw, created: r.data.createdAt || Date.now() }; const all = teachers(); all[cls] = t; ls.set(TEACH_KEY, all); }
+    }
+    const master = !!CONFIG.TEACHER_PIN && pw === CONFIG.TEACHER_PIN;   // 관리자 비밀번호(비밀번호를 잊었을 때)
+    if (!t && !master) return { ok: false, reason: 'tnone' };
+    if (!master && t.pw !== await hashPw(cls, pw)) return { ok: false, reason: 'twrong' };
+    teacher = { cls, name: t ? t.name : '선생님', master };
+    ls.set(LAST_KEY, Object.assign({}, lastLogin() || {}, { tcls: cls }));
+    return { ok: true, teacher };
+  }
+  async function teacherChangePw(oldPw, pw, pw2) {
+    if (!teacher) return { ok: false, reason: 'tnone' };
+    const t = teachers()[teacher.cls];
+    if (t && !teacher.master && t.pw !== await hashPw(teacher.cls, String(oldPw || ''))) return { ok: false, reason: 'twrong' };
+    pw = String(pw || '');
+    if (pw.length < 4) return { ok: false, reason: 'pwshort' };
+    if (pw !== String(pw2 || '')) return { ok: false, reason: 'pwdiff' };
+    const h = await hashPw(teacher.cls, pw);
+    const all = teachers(); all[teacher.cls] = Object.assign({ name: teacher.name, created: Date.now() }, all[teacher.cls] || {}, { pw: h }); ls.set(TEACH_KEY, all);
+    if (fbConfig()) await cloudClassSet(teacher.cls, { teacher: { name: all[teacher.cls].name, pw: h } });
+    teacher.master = false;
+    return { ok: true };
+  }
+  function teacherLogout() { teacher = null; }
+
+  /* 학생 여러 명 한꺼번에 만들기: [{ no, name }] → 시작 비밀번호 */
+  async function bulkCreate(cls, rows, pin) {
+    cls = cleanCls(cls); pin = /^\d{4}$/.test(String(pin || '')) ? String(pin) : '0000';
+    const out = [];
+    let remote = null;
+    if (fbConfig()) { const l = await cloudList(cls); remote = new Set((l || []).map(a => a.no)); }
+    for (const r of rows) {
+      const no = cleanNo(r.no); const name = String(r.name || '').trim().slice(0, 12);
+      if (!no || !name) { out.push({ no: r.no, name, res: 'bad' }); continue; }
+      if (accounts()[keyOf(cls, no)] || (remote && remote.has(no))) { out.push({ no, name, res: 'exists' }); continue; }
+      const h = await hashPin(cls, no, pin);
+      putAccount({ cls, no, name, pin: h, created: Date.now(), last: 0 });
+      if (fbConfig()) await cloudSet(cls, no, { name, pin: h, createdAt: Date.now() });
+      out.push({ no, name, res: 'ok' });
+    }
+    return { ok: true, out, pin };
+  }
+  /* 학생이 자기 비밀번호 바꾸기 */
+  async function changePin(oldPin, newPin) {
+    if (!user || user.teacherPlay) return { ok: false, reason: 'none' };
+    if (!/^\d{4}$/.test(String(newPin || ''))) return { ok: false, reason: 'pin' };
+    const a = accounts()[keyOf(user.cls, user.no)];
+    if (!a || a.pin !== await hashPin(user.cls, user.no, String(oldPin || ''))) return { ok: false, reason: 'wrong' };
+    const h = await hashPin(user.cls, user.no, String(newPin));
+    a.pin = h; putAccount(a);
+    if (fbConfig()) await cloudSet(user.cls, user.no, { pin: h });
+    return { ok: true };
+  }
+  /* 이 기기에 있는 학생 기록 요약 */
+  function localSummary(cls, no) {
+    const raw = ls.raw(saveKey(cls, no)); if (!raw) return null;
+    try { const s = JSON.parse(raw); return { coins: s.coins || 0, dex: Object.keys(s.dex || {}).length, solved: s.totalSolved || 0, world: s.unlockedWorld || 1, last: s.lastActiveAt || 0 }; }
+    catch (e) { return null; }
+  }
+  /* 선생님이 게임을 직접 해 보는 테스트 계정(번호 0) */
+  function teacherPlay() {
+    if (!teacher) return null;
+    const cls = teacher.cls;
+    if (!accounts()[keyOf(cls, TEST_NO)]) putAccount({ cls, no: TEST_NO, name: teacher.name, pin: '-', created: Date.now(), last: Date.now(), test: true });
+    user = { cls, no: TEST_NO, name: teacher.name, cloud: false, teacherPlay: true };
+    return user;
+  }
+  /* 학급 퀴즈 문제: 선생님이 저장하면 온라인으로 학급 전체에 나눔 */
+  async function saveClassQuestions(cls, arr) {
+    cls = cleanCls(cls);
+    ls.set(QKEY(cls), arr);
+    if (fbConfig()) return cloudClassSet(cls, { questions: JSON.stringify(arr), questionsAt: Date.now() });
+    return true;
+  }
+  async function loadClassQuestions(cls) {
+    cls = cleanCls(cls);
+    if (fbConfig()) {
+      const r = await cloudClassGet(cls);
+      if (r.data && r.data.questions) { try { const arr = JSON.parse(r.data.questions); ls.set(QKEY(cls), arr); return arr; } catch (e) { /* 무시 */ } }
+    }
+    return ls.get(QKEY(cls), null);
+  }
+  function clearClassQuestions(cls) {
+    cls = cleanCls(cls); ls.del(QKEY(cls));
+    if (fbConfig()) cloudClassSet(cls, { questions: '', questionsAt: Date.now() });
+  }
+
+  /* 학급 퀴즈 설정: { grades:[3,4,5], subjects:[...], custom:[문제], mode:'mix'|'only' } */
+  const QCKEY = cls => 'eggMaster_qcfg_' + cls;
+  async function saveClassQcfg(cls, cfg) {
+    cls = cleanCls(cls);
+    ls.set(QCKEY(cls), cfg);
+    if (fbConfig()) return cloudClassSet(cls, { qcfg: JSON.stringify(cfg), qcfgAt: Date.now() });
+    return true;
+  }
+  async function loadClassQcfg(cls) {
+    cls = cleanCls(cls);
+    if (fbConfig()) {
+      const r = await cloudClassGet(cls);
+      if (r.data && r.data.qcfg) { try { const c = JSON.parse(r.data.qcfg); ls.set(QCKEY(cls), c); return c; } catch (e) { /* 무시 */ } }
+    }
+    const c = ls.get(QCKEY(cls), null);
+    if (c) return c;
+    const old = await loadClassQuestions(cls);          // 예전 방식(문제만 저장)과 이어지게
+    return Array.isArray(old) && old.length >= 4 ? { custom: old, mode: 'only' } : null;
+  }
+
+  /* ---------- 교사 도구 ---------- */
+  async function resetPin(cls, no, pin = '0000') {
+    const h = await hashPin(cls, no, pin);
+    const a = accounts()[keyOf(cls, no)]; if (a) { a.pin = h; putAccount(a); }
+    if (fbConfig()) await cloudSet(cls, no, { pin: h });
+    return true;
+  }
+  function removeLocal(cls, no) {
+    const all = accounts(); delete all[keyOf(cls, no)]; ls.set(ACC_KEY, all);
+    ls.del(saveKey(cls, no));
+  }
+
+  return {
+    get user() { return user; },
+    get teacher() { return teacher; },
+    teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
+    bulkCreate, changePin, localSummary, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
+    get cloudState() { return fbConfig() ? cloudState : 'off'; },
+    get cloudErr() { return cloudErr; },
+    hasCloud: () => !!fbConfig(),
+    fbConfig, setFbConfig, connect,
+    signup, login, logout, loadRaw, saveRaw, flush, rename,
+    lastLogin, hasOldSave, localList, cloudList, resetPin, removeLocal,
+    cleanCls, cleanNo,
+  };
+})();
