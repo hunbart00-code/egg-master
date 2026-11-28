@@ -927,12 +927,15 @@ function renderPetVisual(pet, opt = {}) {
     return `<div class="card auto-clean"><h3>${ico('icons/broom', '🧹', 20)} 자동 정리</h3><div class="filters">${AUTO_G.map(g => `<button class="fchip g g-${g} ${a[g] ? 'on' : ''}" data-act="autoClean" data-g="${g}">${GRADE_BY[g].name}</button>`).join('')}</div></div>`;
   }
   function openBagFull(retry) {
-    const uids = EM.bulkSellTargets(S, ['common', 'rare']);
-    const total = uids.reduce((a, u) => a + EM.sellValue(EM.getPet(S, u)), 0);
+    const uids = EM.bulkSellTargets(S, ['common', 'rare']), uidsE = EM.bulkSellTargets(S, ['common', 'rare', 'epic']);
+    const sum = l => l.reduce((a, u) => a + EM.sellValue(EM.getPet(S, u)), 0);
+    const nE = uidsE.length - uids.length;
     UI.bagRetry = retry || null;
-    openModal(`<h2>🎒 가방이 꽉 찼어요</h2><p style="font-size:18px;text-align:center;margin:10px 0">일반·희귀 ${uids.length}마리 → ${COIN} ${fmt(total)}</p>
-      <div class="modal-acts col"><button class="btn btn-orange" data-act="bagClean" data-auto="1" ${uids.length ? '' : 'disabled'}>정리하고 앞으로 자동 정리</button>
-      <button class="btn btn-blue" data-act="bagClean" ${uids.length ? '' : 'disabled'}>이번만 정리</button><button class="btn btn-gray" data-act="close">닫기</button></div>`, { name: 'bagfull' });
+    openModal(`<h2>🎒 가방이 꽉 찼어요</h2>${uids.length ? `<p style="font-size:18px;text-align:center;margin:10px 0">일반·희귀 ${uids.length}마리 → ${COIN} ${fmt(sum(uids))}</p>
+      <div class="modal-acts col"><button class="btn btn-orange" data-act="bagClean" data-auto="1">정리하고 앞으로 자동 정리</button>
+      <button class="btn btn-blue" data-act="bagClean">이번만 정리</button></div>` : ''}${nE ? `<p style="font-size:18px;text-align:center;margin:14px 0 10px">영웅 ${nE}마리도 정리하시겠습니까?<br><small>${uids.length ? '일반·희귀 포함 ' + uidsE.length + '마리 → ' : ''}${COIN} ${fmt(sum(uidsE))}</small></p>
+      <div class="modal-acts col"><button class="btn btn-purple" data-act="bagClean" data-auto="1" data-epic="1">동의 (영웅도 자동 정리)</button></div>` : ''}${!uids.length && !nE ? '<p style="text-align:center;margin:10px 0">정리할 펫이 없어요</p>' : ''}
+      <div class="modal-acts col"><button class="btn btn-gray" data-act="close">닫기</button></div>`, { name: 'bagfull' });
   }
   function doHatch(w, count) {
     const r = EM.hatch(S, w, count);
@@ -943,7 +946,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   function doMystery() {
     const r = EM.hatchMystery(S);
-    if (!r.ok) return fail(r);
+    if (!r.ok) return r.reason === 'bag' ? openBagFull({ mystery: true }) : fail(r);
     commit();
     showHatch(r, { kind: 'mystery' });
   }
@@ -1624,13 +1627,13 @@ function renderPetVisual(pet, opt = {}) {
     hatch: el => doHatch(+el.dataset.w, +el.dataset.n || S.settings.hatchCount),
     autoClean: el => { const a = S.settings.autoSell || (S.settings.autoSell = {}); a[el.dataset.g] = !a[el.dataset.g]; save(); renderPanel(); },
     bagClean: el => {
-      const uids = EM.bulkSellTargets(S, ['common', 'rare']);
-      const r = EM.sellPets(S, uids);
-      if (el.dataset.auto) { S.settings.autoSell.common = true; S.settings.autoSell.rare = true; }
+      const gs = el.dataset.epic ? ['common', 'rare', 'epic'] : ['common', 'rare'];
+      const r = EM.sellPets(S, EM.bulkSellTargets(S, gs));
+      if (el.dataset.auto) { const a = S.settings.autoSell || (S.settings.autoSell = {}); gs.forEach(g => { a[g] = true; }); }
       closeModal(); commit();
       toast(`🧹 ${r.count}마리 정리 +${fmt(r.total)} 코인${el.dataset.auto ? ' · 자동 정리 켜짐' : ''}`, 'good', 2600);
       const rt = UI.bagRetry; UI.bagRetry = null;
-      if (rt && r.count) doHatch(rt.w, rt.count);
+      if (rt && r.count) { if (rt.mystery) doMystery(); else doHatch(rt.w, rt.count); }
     },
     mystery: () => doMystery(),
     hatchSkip: () => { if (UI.hatch && UI.hatch.reveal) UI.hatch.reveal(); else revealHatch(); },

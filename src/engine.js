@@ -376,7 +376,7 @@ const EM = (() => {
     const pool = PETS_BY_WORLD[poolWorld].filter(p => p.grade === grade);
     const def = pool[Math.floor(rng() * pool.length)];
     const statWorld = kind === 'mystery' ? s.unlockedWorld : worldId;
-    const pet = makePet(s, def, statWorld, kind === 'mystery' ? CONFIG.MYSTERY_MULT : 1, 'e1', rollTrait())   // 알에서 나오면 모두 유아기;
+    const pet = makePet(s, def, statWorld, kind === 'mystery' ? CONFIG.MYSTERY_MULT : 1, 'e1', rollTrait());   // 알에서 나오면 모두 유아기
     const isNew = registerDex(s, pet);
     let autoSold = 0;
     if (!isNew && shouldAutoSell(s, pet)) {
