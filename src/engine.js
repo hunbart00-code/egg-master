@@ -123,6 +123,7 @@ const EM = (() => {
     // 동시 부화가 기본 기능(1·10·100)이 되면서 예전에 산 '동시 부화' 업그레이드는 환생 토큰으로 돌려줌
     if (!(raw && raw.statVer >= 3)) s.inventory.forEach(p => { if (p.tier !== 'e1') catchUp(s, p); });
     s.statVer = 3;
+    liftMythics(s);
     // 자동 정리가 기본 기능이 되면서 예전에 산 '자동 방출 필터'는 환생 토큰으로 돌려줌
     if (s.upgrades.autoSell > 0) { s.rebirthTokens += 5; s.upgrades.autoSell = 0; }
     if (!s.settings.autoSell) s.settings.autoSell = { common: false, rare: false, epic: false };
@@ -283,6 +284,7 @@ const EM = (() => {
     s.unlockedWorld = w;
     s.stats.maxWorld = Math.max(s.stats.maxWorld, w);
     s.settings.viewWorld = w;
+    liftMythics(s);
     pushFeed(s, `🗺️ ${who(s)} [${WORLDS[w - 1].name}] 월드를 열었습니다!`, 'world');
     return { ok: true };
   }
@@ -377,6 +379,7 @@ const EM = (() => {
     const def = pool[Math.floor(rng() * pool.length)];
     const statWorld = kind === 'mystery' ? s.unlockedWorld : worldId;
     const pet = makePet(s, def, statWorld, kind === 'mystery' ? CONFIG.MYSTERY_MULT : 1, 'e1', rollTrait());   // 알에서 나오면 모두 유아기
+    if (pet.grade === 'mythic') catchUp(s, pet);
     const isNew = registerDex(s, pet);
     let autoSold = 0;
     if (!isNew && shouldAutoSell(s, pet)) {
@@ -483,6 +486,8 @@ const EM = (() => {
     p.baseAtk = roundSig(gradeBase(WORLDS[to - 1], G, 0) * ra);
     p.w = to;
   }
+  // 신화는 언제나 지금 열린 최고 월드 수준(같은 단계면 어떤 전설보다 셈)
+  function liftMythics(s) { s.inventory.forEach(p => { if (p.grade === 'mythic') catchUp(s, p); }); }
   /** 합성할 수 있는 묶음: 같은 펫·같은 단계(★★★·궁극)가 3마리 이상 */
   function fuseTargets(s) {
     const by = new Map();
@@ -505,7 +510,7 @@ const EM = (() => {
     catchUp(s, keep);
     const isNew = registerDex(s, keep);
     s.stats.fused = (s.stats.fused || 0) + 1;
-    pushFeed(s, `💠 ${who(s)} ${evoName(keep.petId, nt)}(${TIER_BY[nt].name}) 합성 성공!`, 'evolve');
+    pushFeed(s, `🌟 ${who(s)} ${evoName(keep.petId, nt)}(${TIER_BY[nt].name}) 합성 성공!`, 'evolve');
     emit('evolve', { uid: keep.uid, from, to: nt });
     return { ok: true, success: true, fused: true, pet: keep, from, to: nt, isNew };
   }
@@ -820,6 +825,17 @@ const EM = (() => {
       case 'tokens': s.rebirthTokens += 20; break;
       case 'keys': s.artifactKeys += 10; break;
       case 'worlds': s.totalSolved = Math.max(s.totalSolved, WORLDS[WORLDS.length - 1].req); s.unlockedWorld = WORLDS.length; s.stats.maxWorld = WORLDS.length; break;
+      case 'fuse3': case 'fuse4': {   // 합성 시험: 가장 센 펫과 같은 펫 3마리(★★★ 또는 궁극)
+        if (!s.inventory.length) return { ok: false, reason: 'none' };
+        if (s.inventory.length + 3 > CONFIG.INVENTORY_MAX) return { ok: false, reason: 'bag' };
+        const best = [...s.inventory].sort((a, b) => GRADE_BY[b.grade].rank - GRADE_BY[a.grade].rank || petCps(b) - petCps(a))[0];
+        const tier = kind === 'fuse3' ? 'e3' : 'e4';
+        for (let i = 0; i < 3; i++) {
+          const p = Object.assign({}, best, { uid: newUid(s), tier, locked: false, at: Date.now() });
+          catchUp(s, p); s.inventory.push(p); registerDex(s, p);
+        }
+        return { ok: true, pet: best };
+      }
       default: return { ok: false };
     }
     return { ok: true };

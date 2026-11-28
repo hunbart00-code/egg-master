@@ -2920,6 +2920,7 @@ const EM = (() => {
     // 동시 부화가 기본 기능(1·10·100)이 되면서 예전에 산 '동시 부화' 업그레이드는 환생 토큰으로 돌려줌
     if (!(raw && raw.statVer >= 3)) s.inventory.forEach(p => { if (p.tier !== 'e1') catchUp(s, p); });
     s.statVer = 3;
+    liftMythics(s);
     // 자동 정리가 기본 기능이 되면서 예전에 산 '자동 방출 필터'는 환생 토큰으로 돌려줌
     if (s.upgrades.autoSell > 0) { s.rebirthTokens += 5; s.upgrades.autoSell = 0; }
     if (!s.settings.autoSell) s.settings.autoSell = { common: false, rare: false, epic: false };
@@ -3080,6 +3081,7 @@ const EM = (() => {
     s.unlockedWorld = w;
     s.stats.maxWorld = Math.max(s.stats.maxWorld, w);
     s.settings.viewWorld = w;
+    liftMythics(s);
     pushFeed(s, `🗺️ ${who(s)} [${WORLDS[w - 1].name}] 월드를 열었습니다!`, 'world');
     return { ok: true };
   }
@@ -3174,6 +3176,7 @@ const EM = (() => {
     const def = pool[Math.floor(rng() * pool.length)];
     const statWorld = kind === 'mystery' ? s.unlockedWorld : worldId;
     const pet = makePet(s, def, statWorld, kind === 'mystery' ? CONFIG.MYSTERY_MULT : 1, 'e1', rollTrait());   // 알에서 나오면 모두 유아기
+    if (pet.grade === 'mythic') catchUp(s, pet);
     const isNew = registerDex(s, pet);
     let autoSold = 0;
     if (!isNew && shouldAutoSell(s, pet)) {
@@ -3280,6 +3283,8 @@ const EM = (() => {
     p.baseAtk = roundSig(gradeBase(WORLDS[to - 1], G, 0) * ra);
     p.w = to;
   }
+  // 신화는 언제나 지금 열린 최고 월드 수준(같은 단계면 어떤 전설보다 셈)
+  function liftMythics(s) { s.inventory.forEach(p => { if (p.grade === 'mythic') catchUp(s, p); }); }
   /** 합성할 수 있는 묶음: 같은 펫·같은 단계(★★★·궁극)가 3마리 이상 */
   function fuseTargets(s) {
     const by = new Map();
@@ -3302,7 +3307,7 @@ const EM = (() => {
     catchUp(s, keep);
     const isNew = registerDex(s, keep);
     s.stats.fused = (s.stats.fused || 0) + 1;
-    pushFeed(s, `💠 ${who(s)} ${evoName(keep.petId, nt)}(${TIER_BY[nt].name}) 합성 성공!`, 'evolve');
+    pushFeed(s, `🌟 ${who(s)} ${evoName(keep.petId, nt)}(${TIER_BY[nt].name}) 합성 성공!`, 'evolve');
     emit('evolve', { uid: keep.uid, from, to: nt });
     return { ok: true, success: true, fused: true, pet: keep, from, to: nt, isNew };
   }
@@ -3617,6 +3622,17 @@ const EM = (() => {
       case 'tokens': s.rebirthTokens += 20; break;
       case 'keys': s.artifactKeys += 10; break;
       case 'worlds': s.totalSolved = Math.max(s.totalSolved, WORLDS[WORLDS.length - 1].req); s.unlockedWorld = WORLDS.length; s.stats.maxWorld = WORLDS.length; break;
+      case 'fuse3': case 'fuse4': {   // 합성 시험: 가장 센 펫과 같은 펫 3마리(★★★ 또는 궁극)
+        if (!s.inventory.length) return { ok: false, reason: 'none' };
+        if (s.inventory.length + 3 > CONFIG.INVENTORY_MAX) return { ok: false, reason: 'bag' };
+        const best = [...s.inventory].sort((a, b) => GRADE_BY[b.grade].rank - GRADE_BY[a.grade].rank || petCps(b) - petCps(a))[0];
+        const tier = kind === 'fuse3' ? 'e3' : 'e4';
+        for (let i = 0; i < 3; i++) {
+          const p = Object.assign({}, best, { uid: newUid(s), tier, locked: false, at: Date.now() });
+          catchUp(s, p); s.inventory.push(p); registerDex(s, p);
+        }
+        return { ok: true, pet: best };
+      }
       default: return { ok: false };
     }
     return { ok: true };
@@ -5116,7 +5132,7 @@ function renderPetVisual(pet, opt = {}) {
       <button class="dust-tg ${UI.useDust ? 'on' : ''}" data-act="useDust"><i class="i-dust"></i> 가루 ${fmt(S.dust || 0)} · ${UI.useDust ? '확률 올리기 켬' : '확률 올리기 끔'}</button></div>`;
     // 합성: 같은 펫 ★★★·궁극 3마리
     if (fz.length) {
-      h += `<div class="card evo-list fuse-box"><div class="fuse-head">💠 합성 <small>같은 펫 ${CONFIG.FUSE_NEED}마리 → 한 단계 위</small></div>`;
+      h += `<div class="card evo-list fuse-box"><div class="fuse-head">합성 <small>★★★ ${CONFIG.FUSE_NEED}마리 → 궁극 · 궁극 ${CONFIG.FUSE_NEED}마리 → 초월</small></div>`;
       for (const f of fz.slice(0, 12)) {
         const p = f.pets[0];
         h += `<div class="evo-item ready g-${p.grade}"><div class="evo-pair">${f.pets.slice(0, 3).map(q => renderPetVisual(q, { size: 26, max: 1, noScale: true })).join('')}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: f.next, trait: p.trait }, { size: 40, max: 1, noScale: true })}</div>
@@ -5248,7 +5264,7 @@ function renderPetVisual(pet, opt = {}) {
       <div class="pd-stats"><div>코인 수익<b>${fmt(EM.petCps(p) * b.coinMult)}/초</b></div><div>전투력<b>${fmt(EM.petAtk(p) * b.atkMult)}</b></div></div>
       ${evoChain(p, 34)}
       ${nt ? `<button class="btn btn-orange evo-btn" data-act="evolve" data-uid="${uid}" data-cost="${ec}" ${S.coins >= ec ? '' : 'disabled'}>✨ ${TIER_BY[nt].name}로 진화 ${COIN} ${fmt(ec)} · ${Math.round(EM.evoChance(S, p, UI.useDust).rate * 100)}%</button>`
-        : EM.fuseNext(p.tier) ? (() => { const n = S.inventory.filter(q => q.petId === p.petId && q.tier === p.tier).length; return `<button class="btn btn-purple evo-btn" data-act="fuse" data-pid="${p.petId}" data-tier="${p.tier}" ${n >= CONFIG.FUSE_NEED ? '' : 'disabled'}>💠 ${TIER_BY[EM.fuseNext(p.tier)].name} 합성 (${n}/${CONFIG.FUSE_NEED})</button>`; })()
+        : EM.fuseNext(p.tier) ? (() => { const n = S.inventory.filter(q => q.petId === p.petId && q.tier === p.tier).length; return `<button class="btn btn-purple evo-btn" data-act="fuse" data-pid="${p.petId}" data-tier="${p.tier}" ${n >= CONFIG.FUSE_NEED ? '' : 'disabled'}>${TIER_BY[EM.fuseNext(p.tier)].name} 합성 (${n}/${CONFIG.FUSE_NEED})</button>`; })()
         : '<p class="note keep evo-max">최종 단계</p>'}
       <div class="pd-acts">
         <button class="btn ${eq ? 'btn-gray' : ''}" data-act="${eq ? 'unequip' : 'equip'}" data-uid="${uid}">${eq ? '장착 해제' : '장착하기'}</button>
@@ -5476,7 +5492,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   function teacherTools() {
     return `<p class="note">게임을 직접 해 보며 확인하는 선생님 전용 계정이에요. 학생 목록·온라인 저장에는 들어가지 않아요.</p>
-      <h3 style="margin-top:12px">🧪 시험용 재화</h3><div class="row" style="margin-top:6px">${[['coins', '코인 듬뿍'], ['gems', '보석 +500'], ['solved', '정답 +50'], ['tokens', '토큰 +20'], ['keys', '열쇠 +10'], ['worlds', '월드 모두 열기']].map(([k, l]) => `<button class="btn btn-purple sm" data-act="cheat" data-k="${k}">${l}</button>`).join('')}</div>
+      <h3 style="margin-top:12px">🧪 시험용 재화</h3><div class="row" style="margin-top:6px">${[['coins', '코인 듬뿍'], ['gems', '보석 +500'], ['solved', '정답 +50'], ['tokens', '토큰 +20'], ['keys', '열쇠 +10'], ['worlds', '월드 모두 열기'], ['fuse3', '★★★ 3마리'], ['fuse4', '궁극 3마리']].map(([k, l]) => `<button class="btn btn-purple sm" data-act="cheat" data-k="${k}">${l}</button>`).join('')}</div>
       <p class="note">※ 시험용 재화는 선생님 테스트 계정에서만 보여요.</p>`;
   }
   function openNameModal(first) {
@@ -5677,7 +5693,7 @@ function renderPetVisual(pet, opt = {}) {
     const p = r.pet, b = EM.getBonuses(S);
     const old = { petId: p.petId, tier: r.from, trait: p.trait };
     const before = EM.petCps(old.tier ? Object.assign({}, p, { tier: r.from }) : p) * b.coinMult, after = EM.petCps(p) * b.coinMult;
-    openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">${r.fused ? '💠 합성!' : '✨ 진화!'}</div>
+    openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">${r.fused ? '🌟 합성!' : '✨ 진화!'}</div>
       <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 92, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
       <div class="evo-names"><span>${esc(evoName(p.petId, r.from))}</span><b>▶</b><span class="nw">${esc(petName(p))}</span></div>
       <div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${r.isNew ? '<span class="chip new">도감 NEW!</span>' : ''}</div>
@@ -5936,7 +5952,11 @@ function renderPetVisual(pet, opt = {}) {
     qcClear: () => { UI.qc.custom = []; UI.qc.mode = 'mix'; qcPersist(); toast('직접 넣은 문제를 지웠어요'); },
     applyQuestions: () => ACT.qcCustom(),
     resetQuestions: () => ACT.qcClear(),
-    cheat: el => { EM.cheat(S, el.dataset.k); toast('🧪 ' + el.textContent); commit(); },
+    cheat: el => {
+      const r = EM.cheat(S, el.dataset.k);
+      if (!r.ok) return toast(r.reason === 'bag' ? '가방이 꽉 찼어요' : '펫이 없어요', 'bad');
+      toast('🧪 ' + el.textContent + (r.pet ? ` · ${petName(r.pet)} → 진화 탭에서 합성` : '')); commit();
+    },
     resetAll: () => {
       if (!UI.resetArm) { UI.resetArm = true; openSettings(); UI.resetArm = true; return; }
       UI.resetArm = false;

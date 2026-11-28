@@ -1048,7 +1048,7 @@ function renderPetVisual(pet, opt = {}) {
       <button class="dust-tg ${UI.useDust ? 'on' : ''}" data-act="useDust"><i class="i-dust"></i> 가루 ${fmt(S.dust || 0)} · ${UI.useDust ? '확률 올리기 켬' : '확률 올리기 끔'}</button></div>`;
     // 합성: 같은 펫 ★★★·궁극 3마리
     if (fz.length) {
-      h += `<div class="card evo-list fuse-box"><div class="fuse-head">💠 합성 <small>같은 펫 ${CONFIG.FUSE_NEED}마리 → 한 단계 위</small></div>`;
+      h += `<div class="card evo-list fuse-box"><div class="fuse-head">합성 <small>★★★ ${CONFIG.FUSE_NEED}마리 → 궁극 · 궁극 ${CONFIG.FUSE_NEED}마리 → 초월</small></div>`;
       for (const f of fz.slice(0, 12)) {
         const p = f.pets[0];
         h += `<div class="evo-item ready g-${p.grade}"><div class="evo-pair">${f.pets.slice(0, 3).map(q => renderPetVisual(q, { size: 26, max: 1, noScale: true })).join('')}<i class="evo-arr">▶</i>${renderPetVisual({ petId: p.petId, tier: f.next, trait: p.trait }, { size: 40, max: 1, noScale: true })}</div>
@@ -1180,7 +1180,7 @@ function renderPetVisual(pet, opt = {}) {
       <div class="pd-stats"><div>코인 수익<b>${fmt(EM.petCps(p) * b.coinMult)}/초</b></div><div>전투력<b>${fmt(EM.petAtk(p) * b.atkMult)}</b></div></div>
       ${evoChain(p, 34)}
       ${nt ? `<button class="btn btn-orange evo-btn" data-act="evolve" data-uid="${uid}" data-cost="${ec}" ${S.coins >= ec ? '' : 'disabled'}>✨ ${TIER_BY[nt].name}로 진화 ${COIN} ${fmt(ec)} · ${Math.round(EM.evoChance(S, p, UI.useDust).rate * 100)}%</button>`
-        : EM.fuseNext(p.tier) ? (() => { const n = S.inventory.filter(q => q.petId === p.petId && q.tier === p.tier).length; return `<button class="btn btn-purple evo-btn" data-act="fuse" data-pid="${p.petId}" data-tier="${p.tier}" ${n >= CONFIG.FUSE_NEED ? '' : 'disabled'}>💠 ${TIER_BY[EM.fuseNext(p.tier)].name} 합성 (${n}/${CONFIG.FUSE_NEED})</button>`; })()
+        : EM.fuseNext(p.tier) ? (() => { const n = S.inventory.filter(q => q.petId === p.petId && q.tier === p.tier).length; return `<button class="btn btn-purple evo-btn" data-act="fuse" data-pid="${p.petId}" data-tier="${p.tier}" ${n >= CONFIG.FUSE_NEED ? '' : 'disabled'}>${TIER_BY[EM.fuseNext(p.tier)].name} 합성 (${n}/${CONFIG.FUSE_NEED})</button>`; })()
         : '<p class="note keep evo-max">최종 단계</p>'}
       <div class="pd-acts">
         <button class="btn ${eq ? 'btn-gray' : ''}" data-act="${eq ? 'unequip' : 'equip'}" data-uid="${uid}">${eq ? '장착 해제' : '장착하기'}</button>
@@ -1408,7 +1408,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   function teacherTools() {
     return `<p class="note">게임을 직접 해 보며 확인하는 선생님 전용 계정이에요. 학생 목록·온라인 저장에는 들어가지 않아요.</p>
-      <h3 style="margin-top:12px">🧪 시험용 재화</h3><div class="row" style="margin-top:6px">${[['coins', '코인 듬뿍'], ['gems', '보석 +500'], ['solved', '정답 +50'], ['tokens', '토큰 +20'], ['keys', '열쇠 +10'], ['worlds', '월드 모두 열기']].map(([k, l]) => `<button class="btn btn-purple sm" data-act="cheat" data-k="${k}">${l}</button>`).join('')}</div>
+      <h3 style="margin-top:12px">🧪 시험용 재화</h3><div class="row" style="margin-top:6px">${[['coins', '코인 듬뿍'], ['gems', '보석 +500'], ['solved', '정답 +50'], ['tokens', '토큰 +20'], ['keys', '열쇠 +10'], ['worlds', '월드 모두 열기'], ['fuse3', '★★★ 3마리'], ['fuse4', '궁극 3마리']].map(([k, l]) => `<button class="btn btn-purple sm" data-act="cheat" data-k="${k}">${l}</button>`).join('')}</div>
       <p class="note">※ 시험용 재화는 선생님 테스트 계정에서만 보여요.</p>`;
   }
   function openNameModal(first) {
@@ -1609,7 +1609,7 @@ function renderPetVisual(pet, opt = {}) {
     const p = r.pet, b = EM.getBonuses(S);
     const old = { petId: p.petId, tier: r.from, trait: p.trait };
     const before = EM.petCps(old.tier ? Object.assign({}, p, { tier: r.from }) : p) * b.coinMult, after = EM.petCps(p) * b.coinMult;
-    openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">${r.fused ? '💠 합성!' : '✨ 진화!'}</div>
+    openModal(`<div class="evo-show cut-done g-${p.grade}"><div class="hatch-title">${r.fused ? '🌟 합성!' : '✨ 진화!'}</div>
       <div class="evo-stage"><div class="evo-old">${renderPetVisual(old, { size: 92, max: 1.3 })}</div><div class="evo-flash"></div><div class="evo-new">${renderPetVisual(p, { size: 92, max: 1.3, anim: true })}</div></div>
       <div class="evo-names"><span>${esc(evoName(p.petId, r.from))}</span><b>▶</b><span class="nw">${esc(petName(p))}</span></div>
       <div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${r.isNew ? '<span class="chip new">도감 NEW!</span>' : ''}</div>
@@ -1868,7 +1868,11 @@ function renderPetVisual(pet, opt = {}) {
     qcClear: () => { UI.qc.custom = []; UI.qc.mode = 'mix'; qcPersist(); toast('직접 넣은 문제를 지웠어요'); },
     applyQuestions: () => ACT.qcCustom(),
     resetQuestions: () => ACT.qcClear(),
-    cheat: el => { EM.cheat(S, el.dataset.k); toast('🧪 ' + el.textContent); commit(); },
+    cheat: el => {
+      const r = EM.cheat(S, el.dataset.k);
+      if (!r.ok) return toast(r.reason === 'bag' ? '가방이 꽉 찼어요' : '펫이 없어요', 'bad');
+      toast('🧪 ' + el.textContent + (r.pet ? ` · ${petName(r.pet)} → 진화 탭에서 합성` : '')); commit();
+    },
     resetAll: () => {
       if (!UI.resetArm) { UI.resetArm = true; openSettings(); UI.resetArm = true; return; }
       UI.resetArm = false;
