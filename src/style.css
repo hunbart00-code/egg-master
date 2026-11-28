@@ -1335,7 +1335,7 @@ body { background: #0b0d16 !important; }
 
 /* ---------- 진화 컷신 ---------- */
 .evo-cut { position: fixed; inset: 0; z-index: 9000; background: #0a0820; cursor: pointer; transition: opacity .2s; }
-.evo-cut canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.evo-cut canvas { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
 .evo-cut.out { opacity: 0; }
 .evo-skip { position: absolute; right: 12px; bottom: 10px; color: rgba(255,255,255,.55); font-size: 12px; pointer-events: none; }
 .evo-show.cut-done .evo-old, .evo-show.cut-done .evo-flash { display: none; }
