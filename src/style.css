@@ -1507,3 +1507,12 @@ body { background: #0b0d16 !important; }
 .tb-l { width: 52px; color: var(--muted); font-size: 13px; }
 .boss-hp.t { margin-top: 8px; }
 .boss-rank.t { margin-top: 10px; }
+/* ---------- 옆으로 걷기(2·3단계) ---------- */
+.pv-side { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fs) * 1.25); pointer-events: none; }
+.pv-side-in { position: absolute; left: 50%; bottom: 0; width: calc(var(--fs) * 1.25 * var(--r)); height: calc(var(--fs) * 1.25 * var(--r)); transform: translateX(-50%);
+  background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%; background-position: 0 0; image-rendering: pixelated; }
+.pv-side-in.fw { transform: translateX(-50%) scaleX(-1); }
+.ent.siding .pv-side { display: block; }
+.ent.siding:not(.idling) .pv-main { visibility: hidden; }
+.ent.siding .ent-body { animation: none !important; }
+.ent.siding.flip .ent-body > .pv { transform: none; }

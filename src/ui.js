@@ -49,6 +49,9 @@ function renderPetVisual(pet, opt = {}) {
   // 대기 모션(풀 뜯기·깃털 다듬기 등): 무대에서 가끔 한 번씩 — 평소엔 숨김
   const ik = pet.petId + '_' + atier;
   const im = opt.walker && typeof IDLE_META !== 'undefined' && IDLE_META[ik] && asset('idle/' + ik) ? IDLE_META[ik] : null;
+  // 옆으로 걷기(2·3단계): 걸을 때만 보임, 오른쪽을 보는 그림 → 왼쪽으로 갈 때 뒤집기
+  const sm = opt.walker && typeof SIDE_META !== 'undefined' && SIDE_META[ik] && asset('side/' + ik) ? SIDE_META[ik] : null;
+  const sideHTML = sm ? `<span class="pv-side"><span class="pv-side-in" style="background-image:url(${asset('side/' + ik)});--n:${sm[0]};--r:${sm[1]}"></span></span>` : '';
   const idleHTML = im ? `<span class="pv-idle"><span class="pv-idle-in" style="background-image:url(${asset('idle/' + ik)});--n:${im[0]};--r:${im[1]}">${crownAt('idle/' + ik)}</span></span>` : '';
   const hue = def.hue ? `filter:hue-rotate(${def.hue}deg)` : '';
   const vars = `--fs:${size}px;--ps:${scale}` + (opt.max ? `;--pmax:${opt.max}` : '');
@@ -56,7 +59,7 @@ function renderPetVisual(pet, opt = {}) {
     (tr.id === 'cosmos' && !opt.shadow ? '<span class="pv-cosmos"></span>' : '') +
     `<span class="pv-aura"></span>` +
     (deco && !opt.shadow ? `<span class="pv-wing w${pet.tier.slice(1)} l"></span><span class="pv-wing w${pet.tier.slice(1)} r"></span>` : '') +
-    `<span class="pv-body"><span class="pv-main">${animHTML ? animHTML : sheet ? `<span class="pv-sheet" style="background-image:url(${sheet});background-size:${SPRITE_COLS[sk] * 100}% 300%"></span>${crownAt('walk/' + sk)}` : sprite ? `<img class="pv-img" src="${sprite}" alt="" draggable="false">${crownAt(evoImg ? 'evo/' + evo : 'pets/' + pet.petId)}` : `<span class="pv-emo" style="${hue}">${def.emoji}</span>`}</span>${idleHTML}</span>` +
+    `<span class="pv-body"><span class="pv-main">${animHTML ? animHTML : sheet ? `<span class="pv-sheet" style="background-image:url(${sheet});background-size:${SPRITE_COLS[sk] * 100}% 300%"></span>${crownAt('walk/' + sk)}` : sprite ? `<img class="pv-img" src="${sprite}" alt="" draggable="false">${crownAt(evoImg ? 'evo/' + evo : 'pets/' + pet.petId)}` : `<span class="pv-emo" style="${hue}">${def.emoji}</span>`}</span>${idleHTML}${sideHTML}</span>` +
     (deco && pet.tier === 'e3' && !opt.shadow && !tr.crown ? '<span class="pv-crown3"></span>' : '') +
     '' +
     `</span></span>`;
@@ -399,6 +402,7 @@ function renderPetVisual(pet, opt = {}) {
         e.sheet = e.el.querySelector('.pv-sheet');
         e.anim = e.el.querySelector('.pv-anim-in'); e.an = e.anim ? +getComputedStyle(e.anim).getPropertyValue('--n') || 1 : 0; e.acol = -1;
         e.idle = e.el.querySelector('.pv-idle-in'); e.idn = e.idle ? +e.idle.style.getPropertyValue('--n') || 0 : 0; e.idleT = -1; e.el.classList.remove('idling');
+        e.side = e.el.querySelector('.pv-side-in'); e.sn = e.side ? +e.side.style.getPropertyValue('--n') || 0 : 0; e.scol = -1; e.el.classList.remove('siding');
         const sk = asset('evo/' + p.petId + '_' + p.tier) && SPRITE_COLS[p.petId + '_' + p.tier] ? p.petId + '_' + p.tier : p.petId;
         e.cols = e.sheet ? SPRITE_COLS[sk] || 1 : 1;
         e.rows = (typeof SPRITE_ROWS !== 'undefined' && SPRITE_ROWS[sk]) || '';
@@ -469,6 +473,16 @@ function renderPetVisual(pet, opt = {}) {
         const col = Math.floor(e.idleT / 110);
         if (col >= e.idn) { e.idleT = -1; e.el.classList.remove('idling'); }
         else if (col !== e.icol) { e.icol = col; e.idle.style.backgroundPosition = `${(col / (e.idn - 1) * 100).toFixed(3)}% 0`; }
+      }
+      if (e.side && e.sn > 1) {
+        // 걷는 중이면 옆모습 걷기(첫 칸은 서 있는 그림이라 1칸부터)
+        const on = e.walking;
+        if (on !== e.son) { e.son = on; e.el.classList.toggle('siding', on); }
+        if (on) {
+          const col = 1 + (tick + e.phase) % (e.sn - 1);
+          if (col !== e.scol) { e.scol = col; e.side.style.backgroundPosition = `${(col / (e.sn - 1) * 100).toFixed(3)}% 0`; }
+          const west = e.tx < e.x; if (west !== e.sw) { e.sw = west; e.side.classList.toggle('fw', west); }
+        }
       }
       if (e.anim && e.an > 1) {
         // 날개·지느러미·떠다니는 애들은 서 있어도 계속 움직이고, 걷는 애들은 걸을 때만 다리를 움직임

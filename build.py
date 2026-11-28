@@ -211,6 +211,9 @@ if (walk_dir / 'rows.json').exists():
 anim_meta = {}
 if (asset_dir / 'anim' / 'meta.json').exists():
     anim_meta = {k: v for k, v in json.loads((asset_dir / 'anim' / 'meta.json').read_text()).items() if f'anim/{k}' in assets}
+side_meta = {}
+if (asset_dir / 'side' / 'meta.json').exists():
+    side_meta = {k: v for k, v in json.loads((asset_dir / 'side' / 'meta.json').read_text()).items() if f'side/{k}' in assets}
 idle_meta = {}
 if (asset_dir / 'idle' / 'meta.json').exists():
     idle_meta = {k: v for k, v in json.loads((asset_dir / 'idle' / 'meta.json').read_text()).items() if f'idle/{k}' in assets}
@@ -233,12 +236,12 @@ for f in sorted((asset_dir / 'walk').glob('*.png')):
     im = _I.open(f); c = im.height // 3
     h = _head(im.crop((0, 0, c, c)))
     if h: head[f'walk/{f.stem}'] = h
-for sub in ['anim', 'idle']:
+for sub in ['anim', 'idle', 'side']:
     for f in sorted((asset_dir / sub).glob('*.png')):
         im = _I.open(f); c = im.height
         h = _head(im.crop((0, 0, c, c)))
         if h: head[f'{sub}/{f.stem}'] = h
-scripts = [f'/* ===== assets ({len(assets)}) ===== */\nconst ASSETS = {json.dumps(assets)};\nconst SPRITE_COLS = {json.dumps(sprite_cols)};\nconst SPRITE_ROWS = {json.dumps(sprite_rows)};\nconst ANIM_META = {json.dumps(anim_meta)};\nconst IDLE_META = {json.dumps(idle_meta)};\nconst HEAD = {json.dumps(head)};']
+scripts = [f'/* ===== assets ({len(assets)}) ===== */\nconst ASSETS = {json.dumps(assets)};\nconst SPRITE_COLS = {json.dumps(sprite_cols)};\nconst SPRITE_ROWS = {json.dumps(sprite_rows)};\nconst ANIM_META = {json.dumps(anim_meta)};\nconst IDLE_META = {json.dumps(idle_meta)};\nconst SIDE_META = {json.dumps(side_meta)};\nconst HEAD = {json.dumps(head)};']
 for name in ['config.js', 'questions.js', 'engine.js', 'auth.js', 'ui.js']:
     code = (src / name).read_text(encoding='utf-8')
     scripts.append(f'/* ===== {name} ===== */\n{code}')
