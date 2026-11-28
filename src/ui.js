@@ -305,7 +305,7 @@ function renderPetVisual(pet, opt = {}) {
     $('#wNext').disabled = w >= S.unlockedWorld;
   }
   // 2.5D 지도: 가운데 넓은 바닥 전체를 걸어 다님
-  function yRange() { return [Stage.h * 0.3, Stage.h * 0.9]; }
+  function yRange() { return [Math.min(Stage.h * 0.55, Math.max(Stage.h * 0.3, (Stage.base || 60) * 1.75)), Stage.h * 0.93]; }
   function xRange() { return [Stage.w * 0.12, Stage.w * 0.88]; }
   // 월드 배경(256×256)마다 나무·연못·놀이기구를 피한 '걸을 수 있는 바닥'(볼록 다각형, 그림 좌표)
   const WALK_AREA = {
@@ -376,7 +376,7 @@ function renderPetVisual(pet, opt = {}) {
     const eq = EM.equippedPets(S);
     const ids = new Set(eq.map(p => p.uid));
     for (const [uid, e] of Stage.ents) if (!ids.has(uid)) { e.el.remove(); Stage.ents.delete(uid); }
-    const base = Math.round(Math.max(48, Math.min(128, Stage.h / 4.2)) / (eq.length > 8 ? 1.12 : 1));
+    const base = Math.round(Math.max(48, Math.min(112, Stage.h / 4.6)) / (eq.length > 8 ? 1.12 : 1));
     Stage.base = base;
     const [y0, y1] = yRange();
     const [x0, x1] = xRange();
