@@ -348,14 +348,23 @@ function renderPetVisual(pet, opt = {}) {
     if (!$('#scene .scene-img')) return true;
     const poly = areaPoly();
     if (!inPoly(poly, x, y)) return false;
-    const m = Stage.base * (AIR.has(mv) ? 0.35 : 0.55);
+    const m = Stage.base * (AIR.has(mv) ? 0.3 : 0.42);
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if (segDist(x, y, poly[j][0], poly[j][1], poly[i][0], poly[i][1]) < m) return false;
     return true;
   }
   // 걸어갈 곳 고르기: 바닥 안에서만(볼록 다각형이라 두 점 사이 직선도 바닥 안) — 나는 펫은 화면 안 어디든
-  function pickPoint(mv) {
+  // 걸어갈 곳 고르기: 바닥 안에서만 — 너무 가까운 곳 말고 멀리 걸어가게(후보 여러 개 중 먼 곳)
+  function pickPoint(mv, fx, fy) {
     const [x0, x1] = xRange(), [y0, y1] = yRange();
-    for (let k = 0; k < 40; k++) { const x = rand(x0, x1), y = rand(y0, y1); if (canStand(mv, x, y)) return [x, y]; }
+    let best = null, bd = -1;
+    for (let k = 0, ok = 0; k < 60 && ok < 6; k++) {
+      const x = rand(x0, x1), y = rand(y0, y1);
+      if (!canStand(mv, x, y)) continue;
+      ok++;
+      const d = fx == null ? 0 : Math.hypot(x - fx, (y - fy) * 1.4) + rand(0, 40);
+      if (d > bd) { bd = d; best = [x, y]; }
+    }
+    if (best) return best;
     const poly = areaPoly(); let cx = 0, cy = 0; poly.forEach(([x, y]) => { cx += x / poly.length; cy += y / poly.length; });
     return [Math.min(x1, Math.max(x0, cx)), Math.min(y1, Math.max(y0, cy))];
   }
@@ -424,17 +433,17 @@ function renderPetVisual(pet, opt = {}) {
     const now = Date.now();
     const [y0, y1] = yRange();
     const [x0, x1] = xRange();
-    const sp = (0.03 + Stage.h / 11000) * dt;
+    const sp = (0.04 + Stage.h / 8000) * dt;
     const tick = Math.floor(t / 105);
     const coinMult = EM.getBonuses(S, now);
     for (const e of Stage.ents.values()) {
       if (e.wait > 0) {
         e.wait -= dt;
         if (e.walking) { e.walking = false; e.el.classList.remove('walk'); }
-        if (e.wait <= 0) { const q = pickPoint(e.mv); e.tx = q[0]; e.ty = q[1]; }
+        if (e.wait <= 0) { const q = pickPoint(e.mv, e.x, e.y); e.tx = q[0]; e.ty = q[1]; }
       } else {
         const dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy);
-        if (d <= sp) { e.x = e.tx; e.y = e.ty; e.wait = rand(900, 4200); if (e.idn > 1 && Math.random() < 0.3) startIdle(e); }
+        if (d <= sp) { e.x = e.tx; e.y = e.ty; e.wait = rand(500, 1800); if (e.idn > 1 && Math.random() < 0.25) startIdle(e); }
         else {
           e.x += dx / d * sp; e.y += dy / d * sp;
           if (!e.walking) { e.walking = true; e.el.classList.add('walk'); }
