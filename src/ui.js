@@ -679,9 +679,7 @@ function renderPetVisual(pet, opt = {}) {
   function probTable() {
     const t = EM.gradeTable(S, Date.now());
     const b = EM.getBonuses(S);
-    return `<table class="prob-table"><tr><th>등급</th><th>확률</th></tr>${GRADES.map(g => `<tr><td>${gradeBadge(g.id)}</td><td>${EM.fmtPct(t[g.id] / 100)}</td></tr>`).join('')}
-      <tr><td>${tierBadge('e2')}로 바로 태어남</td><td>${EM.fmtPct(CONFIG.EVO2_HATCH_CHANCE * b.shiny)}</td></tr>
-      <tr><td>${tierBadge('e3')}로 바로 태어남</td><td>${EM.fmtPct(CONFIG.EVO3_HATCH_CHANCE * b.shiny)}</td></tr></table>
+    return `<table class="prob-table"><tr><th>등급</th><th>확률</th></tr>${GRADES.map(g => `<tr><td>${gradeBadge(g.id)}</td><td>${EM.fmtPct(t[g.id] / 100)}</td></tr>`).join('')}</table>
       <p class="note">특성은 따로 뽑아요: 일반 60% · 희귀 25% · 영웅 10% · 전설 4.5% · 신화 0.5%</p>`;
   }
   function viewEggs() {
@@ -1193,9 +1191,9 @@ function renderPetVisual(pet, opt = {}) {
     const grades = GRADES.map(g => g.id).filter(k => sel[k]);
     const uids = EM.bulkSellTargets(S, grades, sel.e2 ? ['e1', 'e2'] : ['e1']);
     const total = uids.reduce((a, u) => a + EM.sellValue(EM.getPet(S, u)), 0);
-    openModal(`<h2>🧹 일괄 방출</h2><p class="note">장착 중인 펫과 ⭐최애 펫은 빠져요. 3단계 펫은 방출하지 않아요.</p>
+    openModal(`<h2>🧹 일괄 방출</h2><p class="note">장착 중인 펫과 ⭐최애 펫은 빠져요. 완전체는 방출하지 않아요.</p>
       <div class="filters">${GRADES.map(g => `<button class="fchip g g-${g.id} ${sel[g.id] ? 'on' : ''}" data-act="bulkToggle" data-k="${g.id}">${g.name}</button>`).join('')}
-      <button class="fchip ${sel.e2 ? 'on' : ''}" data-act="bulkToggle" data-k="e2">2단계도 포함</button></div>
+      <button class="fchip ${sel.e2 ? 'on' : ''}" data-act="bulkToggle" data-k="e2">성장기도 포함</button></div>
       <p style="font-size:20px;text-align:center">${uids.length}마리 → ${COIN} ${fmt(total)}</p>
       <div class="modal-acts"><button class="btn btn-red" data-act="bulkSell" ${uids.length ? '' : 'disabled'}>방출하기</button><button class="btn btn-gray" data-act="close">취소</button></div>`, { name: 'bulk' });
   }
@@ -1301,7 +1299,7 @@ function renderPetVisual(pet, opt = {}) {
       <div class="seg">${seg('dexSub', 'pets', ico('icons/paw', '🐾', 18) + ' 펫 도감')}${seg('dexSub', 'relics', ico('ui/urn', '🏺', 18) + ' 유물 도감')}${seg('dexSub', 'record', ico('icons/trophy', '🏆', 18) + ' 기록')}${seg('dexSub', 'rebirth', `${ico('icons/rebirth', '🔥', 18)} 환생${can ? '<span class="cnt">!</span>' : ''}`)}</div>` + sub();
   }
   function viewPetDex() {
-    let h = `<div class="card"><div class="row-between"><h3>펫 도감 ${S.unlockedDex.length}/${DEX_TOTAL}</h3><span class="note">월드 세트 완성 보상: 1단계 ${GEM_S}${CONFIG.DEX_SET_REWARD.e1} · 2단계 ${CONFIG.DEX_SET_REWARD.e2} · 3단계 ${CONFIG.DEX_SET_REWARD.e3}</span></div>
+    let h = `<div class="card"><div class="row-between"><h3>펫 도감 ${S.unlockedDex.length}/${DEX_TOTAL}</h3><span class="note">월드 세트 완성 보상: 유아기 ${GEM_S}${CONFIG.DEX_SET_REWARD.e1} · 성장기 ${CONFIG.DEX_SET_REWARD.e2} · 완전체 ${CONFIG.DEX_SET_REWARD.e3}</span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${S.unlockedDex.length / DEX_TOTAL * 100}%"></i></div><p class="note" style="margin-bottom:0">한 월드의 펫 6종을 같은 단계로 모두 모으면 보석을 받아요. 칸을 누르면 이름이 보여요.</p></div>`;
     for (const w of [...WORLDS.map(W => W.id), 0]) {
       const pets = PETS_BY_WORLD[w];
@@ -1342,7 +1340,7 @@ function renderPetVisual(pet, opt = {}) {
         <div>환생<b>${S.rebirthCount}번</b></div><div>지금까지 번 코인<b>${fmt(S.stats.lifetimeEarned)}</b></div><div>배틀 트로피<b>${S.trophies}</b></div></div></div>
       <div class="card"><h3>📈 내 능력치 (모든 버프 합산)</h3><div class="kv" style="margin-top:10px">
         <div>코인 수익 배율<b>×${fmtMult(b.coinMult)}</b></div><div>전투력 배율<b>×${fmtMult(b.atkMult)}</b></div>
-        <div>전설·신화 확률<b>×${fmtMult(b.luckBase)}</b></div><div>진화한 채 태어날 확률<b>×${fmtMult(b.shiny)}</b></div>
+        <div>전설·신화 확률<b>×${fmtMult(b.luckBase)}</b></div><div>진화 성공 확률<b>+${Math.round(b.evoUp * 100)}%p</b></div>
         <div>피버 시간<b>${b.feverSec}초</b></div><div>정답 보석 +1 확률<b>${EM.fmtPct(b.gemChance)}</b></div>
         <div>방치 수익 한도<b>${EM.fmtTime(b.offlineSec)}</b></div><div>환생 토큰 배율<b>×${fmtMult(b.tokenMult)}</b></div>
         <div>쓰다듬기 코인<b>×${fmtMult(b.tapMult)}</b></div><div>재화 획득<b>×${fmtMult(b.currency)}</b></div>

@@ -37,8 +37,6 @@ const CONFIG = {
   // 부화 확률 & 천장
   PITY_EPIC: 20,                // 20회째 영웅 이상 확정
   PITY_LEGEND: 100,             // 100회째 전설 이상 확정
-  EVO2_HATCH_CHANCE: 0.03,      // 부화할 때 2단계로 바로 태어날 확률
-  EVO3_HATCH_CHANCE: 0.004,     // 부화할 때 3단계로 바로 태어날 확률
   MULTI_HATCH: [1, 10, 100],   // 코인 알 한 번에 까기: 1개 · 10연차 · 100연차 (처음부터 열림)
 
   // 월드 해금 비용 = 그 월드 알 가격 × 이 값
@@ -120,9 +118,9 @@ const GRADES = [
 
 /* ---------- 진화 단계 (포켓몬처럼 단계마다 다른 모습·이름) ---------- */
 const TIERS = [
-  { id: 'e1', name: '1단계', mult: 1,  dex: '',    star: 1 },
-  { id: 'e2', name: '2단계', mult: 4,  dex: '_e2', star: 2 },
-  { id: 'e3', name: '3단계', mult: 15, dex: '_e3', star: 3 },
+  { id: 'e1', name: '유아기', mult: 1,  dex: '',    star: 1 },
+  { id: 'e2', name: '성장기', mult: 4,  dex: '_e2', star: 2 },
+  { id: 'e3', name: '완전체', mult: 15, dex: '_e3', star: 3 },
   { id: 'e4', name: '궁극',  mult: 60,  dex: '_e4', star: 4 },   // 같은 펫 ★★★ 3마리 합성
   { id: 'e5', name: '초월',  mult: 250, dex: '_e5', star: 5 },   // 같은 펫 궁극 3마리 합성
 ];
@@ -235,7 +233,7 @@ const RELICS = [
   { id: 'art_feather',      name: '환생의 깃털',      grade: 'epic',      icon: '🪶', stat: 'token',    base: 0.20, per: 0.15, unit: '%',  desc: '환생 토큰 획득량' },
   { id: 'art_golden_crown', name: '황금 왕관',        grade: 'legendary', icon: '👑', stat: 'cps',      base: 1.00, per: 0.80, unit: '%',  desc: '초당 코인 수익' },
   { id: 'art_dragon_heart', name: '용의 심장',        grade: 'legendary', icon: '❤️‍🔥', stat: 'crit',   base: 0.05, per: 0.03, unit: '%p', desc: '배틀·보스 치명타 확률' },
-  { id: 'art_golden_nest',  name: '황금 알 둥지',     grade: 'legendary', icon: '🥚', stat: 'shiny',    base: 0.20, per: 0.10, unit: '%',  desc: '진화한 펫(2·3단계) 바로 등장 확률' },
+  { id: 'art_golden_nest',  name: '황금 알 둥지',     grade: 'legendary', icon: '🥚', stat: 'evoUp',    base: 0.03, per: 0.015, unit: '%p', desc: '진화 성공 확률' },
   { id: 'art_compass',      name: '우주의 나침반',    grade: 'mythic',    icon: '🧭', stat: 'currency', base: 0.50, per: 0.30, unit: '%',  desc: '모든 재화(코인·보석·토큰) 획득' },
   { id: 'art_time_clock',   name: '시간의 시계',      grade: 'mythic',    icon: '🕰️', stat: 'offline',  base: 3600, per: 1800, unit: '시간', desc: '오프라인 방치 최대 누적 시간' },
 ];

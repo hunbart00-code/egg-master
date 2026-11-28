@@ -180,7 +180,7 @@ const EM = (() => {
       tapMult: 1 + g('tap'),
       luckBase,
       luck: luckBase * (luckBuff ? CONFIG.LUCK_BUFF_MULT : 1) * (fever ? CONFIG.FEVER_LUCK_MULT : 1),
-      shiny: 1 + g('shiny'),
+      evoUp: g('evoUp'),
       feverSec: CONFIG.FEVER_SEC + g('feverSec'),
       gemChance: Math.min(1, g('gemChance')),
       gemMult: currency,
@@ -312,13 +312,6 @@ const EM = (() => {
     if (s.pity.epic >= CONFIG.PITY_EPIC - 1) return 2;
     return 0;
   }
-  function rollTier(b) {
-    const r = rng();
-    const e3 = CONFIG.EVO3_HATCH_CHANCE * b.shiny, e2 = CONFIG.EVO2_HATCH_CHANCE * b.shiny;
-    if (r < e3) return 'e3';
-    if (r < e3 + e2) return 'e2';
-    return 'e1';
-  }
   const TRAIT_TABLE = Object.fromEntries(GRADES.map(g => [g.id, g.prob]));
   function rollTrait(table = TRAIT_TABLE, exclude = null) {
     for (let i = 0; i < 20; i++) {
@@ -383,7 +376,7 @@ const EM = (() => {
     const pool = PETS_BY_WORLD[poolWorld].filter(p => p.grade === grade);
     const def = pool[Math.floor(rng() * pool.length)];
     const statWorld = kind === 'mystery' ? s.unlockedWorld : worldId;
-    const pet = makePet(s, def, statWorld, kind === 'mystery' ? CONFIG.MYSTERY_MULT : 1, rollTier(b), rollTrait());
+    const pet = makePet(s, def, statWorld, kind === 'mystery' ? CONFIG.MYSTERY_MULT : 1, 'e1', rollTrait())   // 알에서 나오면 모두 유아기;
     const isNew = registerDex(s, pet);
     let autoSold = 0;
     if (!isNew && shouldAutoSell(s, pet)) {
@@ -397,9 +390,7 @@ const EM = (() => {
     if (rank >= 3) {
       const G = GRADE_BY[grade];
       const pct = fmtPct(table[grade] / 100);
-      pushFeed(s, `🎉 ${who(s)} ${pct} 확률로 [${G.name}] ${evoName(def.id, pet.tier)}${pet.tier !== 'e1' ? '(' + TIER_BY[pet.tier].name + ')' : ''}을(를) 부화시켰습니다!`, 'hatch');
-    } else if (pet.tier === 'e3') {
-      pushFeed(s, `🌟 ${who(s)} 0.4% 확률로 3단계 ${evoName(def.id, 'e3')}을(를) 부화시켰습니다!`, 'hatch');
+      pushFeed(s, `🎉 ${who(s)} ${pct} 확률로 [${G.name}] ${PET_BY[def.id].name}을(를) 부화시켰습니다!`, 'hatch');
     }
     return { pet, isNew, autoSold, pityHit };
   }
@@ -534,7 +525,7 @@ const EM = (() => {
   function evoChance(s, p, useDust = false) {
     const nt = nextTier(p.tier);
     if (!nt) return null;
-    const base = Math.min(1, (CONFIG.EVO_RATE[nt] || 1) + (p.evoFail || 0) * CONFIG.EVO_FAIL_BONUS);
+    const base = Math.min(1, (CONFIG.EVO_RATE[nt] || 1) + (p.evoFail || 0) * CONFIG.EVO_FAIL_BONUS + getBonuses(s).evoUp);
     const per10 = (CONFIG.DUST_PER_10[p.grade] || 2) * (nt === 'e3' ? 3 : 1);
     const steps = Math.ceil(Math.max(0, 1 - base) * 10 - 1e-9);           // 100%까지 몇 칸
     const use = useDust ? Math.min(steps, Math.floor((s.dust || 0) / per10)) : 0;
