@@ -241,7 +241,7 @@ if sk_meta_p.exists():
     skin5.append('@media (max-width: 700px), (orientation: landscape) and (max-height: 620px) {' + ''.join(small) + '}')
 
 # 꾸밈 조각(픽셀랩 키트 → tools/slice_decor.py): CSS 변수 --u2-<이름> 으로 (skin.css가 border-image/배경으로 씀)
-u2 = [f"--u2-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ui2/')] + [f"--o-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('obj/')] + [f"--m-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('mode/')]
+u2 = [f"--u2-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ui2/')] + [f"--o-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('obj/')] + [f"--m-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('mode/')] + [f"--e-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('elbg/')]
 if u2: skin5.append(':root{' + ';'.join(u2) + '}')
 # 메뉴 화면 배경 그림: assets/scene/<화면>.png (tools/pixelize.py 로 제미나이 그림을 도트로)
 for f in sorted((asset_dir / 'scene').glob('*.png')) if (asset_dir / 'scene').exists() else []:

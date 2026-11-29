@@ -171,6 +171,11 @@ function renderPetVisual(pet, opt = {}) {
     return `<span class="egg ${cls}" style="--e1:${W.egg[0]};--e2:${W.egg[1]};${style}"></span>`;
   }
   const tIco = (t, size = 18) => ico('traits/' + t.id, t.icon, size);
+  // 속성: 펫 사진 칸 바탕(el-<속성> → CSS --elbg)과 구석 아이콘
+  const elOf = id => (typeof CT !== 'undefined' && CT.elOf ? CT.elOf(id) : 'none');
+  const elc = id => 'el-' + elOf(id);
+  const elChip = id => { const e = elOf(id), E = (typeof CT !== 'undefined' && CT.ELEMENTS && CT.ELEMENTS[e]) || { icon: '⭐', name: '무' }; return `<span class="chip el-chip ${elc(id)}">${ico('icons/el_' + e, E.icon, 16)} ${E.name} 속성</span>`; };
+  const elBadge = (id, size = 16) => { const e = elOf(id), E = (typeof CT !== 'undefined' && CT.ELEMENTS && CT.ELEMENTS[e]) || { icon: '⭐', name: '' }; return `<i class="el-bd" title="${E.name}">${ico('icons/el_' + e, E.icon, size)}</i>`; };
   const rIco = (R, size = 22) => ico('relics/' + R.id, R.icon, size);
   const fmtMult = x => (x >= 1000 ? fmt(x) : (Math.round(x * 100) / 100).toString());
   function fmtRelic(R, lv) {
@@ -785,7 +790,7 @@ function renderPetVisual(pet, opt = {}) {
     const tr = TRAIT_BY[p.trait];
     return `<div class="reveal g-${p.grade} ${single ? 'single' : ''} ${r.autoSold ? 'sold' : ''}" style="--dl:${i * 70}ms"><div class="rays"></div>
       ${r.isNew ? '<span class="new-badge">NEW!</span>' : ''}${r.pityHit ? '<span class="pity-badge">천장!</span>' : ''}
-      ${renderPetVisual(p, { size: single ? 84 : 40 })}
+      <span class="rv-art ${elc(p.petId)}">${renderPetVisual(p, { size: single ? 84 : 40 })}${elBadge(p.petId, single ? 20 : 12)}</span>
       <div class="rv-name">${esc(petName(p))}</div><div class="rv-badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}</div>
       <div class="rv-trait">${tIco(tr, single ? 20 : 14)} ${tr.name}</div>${r.autoSold ? `<div class="rv-sold">자동 정리 +${fmt(r.autoSold)}</div>` : ''}</div>`;
   }
@@ -797,7 +802,7 @@ function renderPetVisual(pet, opt = {}) {
     const sold = rs.reduce((a, r) => a + (r.autoSold || 0), 0);
     const chips = [...GRADES].reverse().filter(g => cnt[g.id]).map(g => `<span class="bulk-chip g-${g.id}">${gradeBadge(g.id)} ${cnt[g.id]}</span>`).join('');
     const top = order.slice(0, 5).map(([r], i) => revealCard(r, i, false)).join('');
-    const mini = order.map(([r]) => `<div class="bulk-cell g-${r.pet.grade} ${r.autoSold ? 'sold' : ''}" title="${esc(petName(r.pet))}">${r.isNew ? '<i class="bulk-new"></i>' : ''}${renderPetVisual(r.pet, { size: 26, noScale: true })}</div>`).join('');
+    const mini = order.map(([r]) => `<div class="bulk-cell g-${r.pet.grade} ${elc(r.pet.petId)} ${r.autoSold ? 'sold' : ''}" title="${esc(petName(r.pet))}">${r.isNew ? '<i class="bulk-new"></i>' : ''}${renderPetVisual(r.pet, { size: 26, noScale: true })}</div>`).join('');
     return `<div class="bulk-sum">${chips}${sold ? `<span class="bulk-chip">자동 정리 ${COIN_S} +${fmt(sold)}</span>` : ''}</div>
       <div class="reveals multi bulk-top">${top}</div>
       <div class="bulk-grid">${mini}</div>`;
@@ -1036,7 +1041,7 @@ function renderPetVisual(pet, opt = {}) {
     h += '<div class="pt-team"><div class="pt-row">';
     for (let i = 0; i < slots; i++) {
       const p = eq[i];
-      h += p ? `<button class="pt-slot g-${p.grade}" data-act="pet" data-uid="${p.uid}"><span class="pt-pv">${renderPetVisual(p, { size: 56, max: 1.3, anim: true, hat: S.deco && S.deco.hat[p.uid] })}</span><span class="pt-plate">${esc(petName(p))}</span></button>`
+      h += p ? `<button class="pt-slot g-${p.grade} ${elc(p.petId)}" data-act="pet" data-uid="${p.uid}"><span class="pt-pv">${renderPetVisual(p, { size: 56, max: 1.3, anim: true, hat: S.deco && S.deco.hat[p.uid] })}</span><span class="pt-plate">${elBadge(p.petId, 14)}${esc(petName(p))}</span></button>`
         : '<div class="pt-slot empty"><span class="pt-pv"></span><span class="pt-plate">빈 자리</span></div>';
     }
     if (S.upgrades.coinSlots < CONFIG.COIN_SLOT_COSTS.length && slots < CONFIG.MAX_SLOTS) {
@@ -1061,7 +1066,7 @@ function renderPetVisual(pet, opt = {}) {
   function petCard(p, cm, eqSet) {
     const tr = TRAIT_BY[p.trait];
     return `<button class="pcard g-${p.grade}" data-act="pet" data-uid="${p.uid}">${eqSet.has(p.uid) ? '<span class="tag eq">장착</span>' : ''}${p.locked ? `<span class="tag fav">${ico('icons/star', '⭐', 14)}</span>` : ''}
-      ${renderPetVisual(p, { size: 36 })}<span class="pc-name">${esc(petName(p))}</span>
+      <span class="pc-art ${elc(p.petId)}">${renderPetVisual(p, { size: 36 })}${elBadge(p.petId, 14)}</span><span class="pc-name">${esc(petName(p))}</span>
       <span class="pc-sub">${gradeBadge(p.grade)}${tierBadge(p.tier)}</span>
       <span class="pc-cps">${COIN_S} ${fmt(EM.petCps(p) * cm)}/초 <span title="${tr.name}">${tIco(tr, 14)}</span></span></button>`;
   }
@@ -1081,7 +1086,7 @@ function renderPetVisual(pet, opt = {}) {
   function evoChain(p, size = 30) {
     return `<div class="evo-chain">${TIERS.map((t, i) => {
       const cur = t.id === p.tier, past = TIERS.findIndex(x => x.id === p.tier) >= i;
-      return `${i ? '<span class="evo-arr">▶</span>' : ''}<div class="evo-st ${cur ? 'cur' : ''} ${past ? 'got' : ''}">${renderPetVisual({ petId: p.petId, tier: t.id, trait: 'swift' }, { size, max: 1.1, shadow: !past && !EM.hasDex(S, p.petId, t.id) })}<small>${'★'.repeat(t.star)}</small><span>${past || EM.hasDex(S, p.petId, t.id) ? esc(evoName(p.petId, t.id)) : '???'}</span></div>`;
+      return `${i ? '<span class="evo-arr">▶</span>' : ''}<div class="evo-st ${cur ? 'cur' : ''} ${past ? 'got' : ''} ${past ? elc(p.petId) : ''}">${renderPetVisual({ petId: p.petId, tier: t.id, trait: 'swift' }, { size, max: 1.1, shadow: !past && !EM.hasDex(S, p.petId, t.id) })}<small>${'★'.repeat(t.star)}</small><span>${past || EM.hasDex(S, p.petId, t.id) ? esc(evoName(p.petId, t.id)) : '???'}</span></div>`;
     }).join('')}</div>`;
   }
   function viewEvolve() {
@@ -1203,7 +1208,7 @@ function renderPetVisual(pet, opt = {}) {
       ${TRAITS.map(t => `<tr><td style="white-space:nowrap">${tIco(t, 18)} ${t.name}<br>${gradeBadge(t.grade)}</td><td class="note keep">${t.desc}</td><td class="n">${per(EM.TRAIT_TABLE, t)}</td><td class="n">${per(CONFIG.PREMIUM_TRAIT_TABLE, t)}</td></tr>`).join('')}</table></div>`;
     const eqSet = new Set(S.equippedPetIds);
     const list = [...S.inventory].sort((a, b) => (eqSet.has(b.uid) - eqSet.has(a.uid)) || EM.petCps(b) - EM.petCps(a)).slice(0, 60);
-    h += `<div class="card"><h3>펫 고르기</h3><p class="note">장착 중인 펫이 먼저 보여요</p><div class="mini-grid">${list.map(x => `<button class="mini g-${x.grade} ${x.uid === p.uid ? 'on' : ''}" data-act="pickEnchant" data-uid="${x.uid}" title="${esc(petName(x))}">${renderPetVisual(x, { size: 26 })}</button>`).join('')}</div></div>`;
+    h += `<div class="card"><h3>펫 고르기</h3><p class="note">장착 중인 펫이 먼저 보여요</p><div class="mini-grid">${list.map(x => `<button class="mini g-${x.grade} ${elc(x.petId)} ${x.uid === p.uid ? 'on' : ''}" data-act="pickEnchant" data-uid="${x.uid}" title="${esc(petName(x))}">${renderPetVisual(x, { size: 26 })}</button>`).join('')}</div></div>`;
     return h;
   }
   function openPet(uid) {
@@ -1214,8 +1219,8 @@ function renderPetVisual(pet, opt = {}) {
     const origin = def.world === 0 ? `스페셜 (${WORLDS[p.w - 1].name} ×${CONFIG.MYSTERY_MULT})` : `${WORLDS[def.world - 1].name} 월드`;
     const nt = EM.nextTier(p.tier), ec = EM.evolveCostNow(S, p);
     const armed = UI.sellArm === uid;
-    openModal(`<div class="pd g-${p.grade}"><div class="pd-vis">${renderPetVisual(p, { size: 62, anim: true })}</div>
-      <h2>${esc(petName(p))}</h2><div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}<span class="chip">${origin}</span>${p.locked ? '<span class="chip">⭐ 최애</span>' : ''}</div>
+    openModal(`<div class="pd g-${p.grade}"><div class="pd-vis ${elc(p.petId)}">${renderPetVisual(p, { size: 62, anim: true })}${elBadge(p.petId, 22)}</div>
+      <h2>${esc(petName(p))}</h2><div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${elChip(p.petId)}<span class="chip">${origin}</span>${p.locked ? '<span class="chip">⭐ 최애</span>' : ''}</div>
       <div class="pd-trait"><span style="font-size:26px">${tIco(tr, 32)}</span><b style="font-weight:400;font-size:18px">${tr.name}</b><span class="note keep">${tr.desc}</span></div>
       <div class="pd-stats"><div>코인 수익<b>${fmt(EM.petCps(p) * b.coinMult)}/초</b></div><div>전투력<b>${fmt(EM.petAtk(p) * b.atkMult)}</b></div></div>
       ${evoChain(p, 34)}
@@ -1359,7 +1364,7 @@ function renderPetVisual(pet, opt = {}) {
       const done = S.dexRewards.includes(`w${w}_${t.id}`);
       h += `<div class="dex-rl ${done ? 'done' : ''}">${t.name}${done ? ' ✓' : ''}</div>`;
       for (const p of pets) {
-        if (EM.hasDex(S, p.id, t.id)) h += `<button class="dex-cell got g-${p.grade}" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}">${renderPetVisual({ petId: p.id, tier: t.id, trait: 'swift' }, { size: 40, max: 1.1 })}</button>`;
+        if (EM.hasDex(S, p.id, t.id)) h += `<button class="dex-cell got g-${p.grade} ${elc(p.id)}" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}">${renderPetVisual({ petId: p.id, tier: t.id, trait: 'swift' }, { size: 40, max: 1.1 })}</button>`;
         else if (seen && t.id === 'e1') h += `<button class="dex-cell" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}" data-hide="1">${renderPetVisual({ petId: p.id, tier: 'e1', trait: 'swift' }, { size: 40, max: 1.1, shadow: true })}</button>`;
         else h += '<div class="dex-cell q">?</div>';
       }

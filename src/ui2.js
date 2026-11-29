@@ -360,7 +360,7 @@
       <div class="xd-ds">${CT.EXP.durs.map(([m, l]) => `<button class="fchip ${d.min === m ? 'on' : ''}" data-act="xdD" data-v="${m}">⏳ ${l}</button>`).join('')}</div>
       <div class="xd-team">${[0, 1, 2].map(i => { const p = pets[i]; return p ? `<button class="xd-slot on" data-act="xdPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 46, max: 1.2, noScale: true })}${CT.elOf(p.petId) === el ? '<i class="xd-bonus">+15%</i>' : ''}</button>` : '<span class="xd-slot"></span>'; }).join('')}
         <div class="xd-pow"><span>⚔️ ${fmt(pow)} / ${fmt(need)}</span><div class="bar ${ratio >= 1 ? 'gold' : ''}"><i style="width:${Math.min(100, ratio * 100)}%"></i></div>${rewHTML(base)}</div></div>
-      <div class="xd-list">${cands.length ? cands.map(p => `<button class="xd-c g-${p.grade} ${d.uids.includes(p.uid) ? 'on' : ''}" data-act="xdPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 40, max: 1.2, noScale: true })}<span>${elIco(CT.elOf(p.petId), 14)}${fmt(EM.petAtk(p))}</span></button>`).join('') : '<p class="note keep">장착하지 않은 펫이 없어요</p>'}</div>
+      <div class="xd-list">${cands.length ? cands.map(p => `<button class="xd-c g-${p.grade} el-${CT.elOf(p.petId)} ${d.uids.includes(p.uid) ? 'on' : ''}" data-act="xdPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 40, max: 1.2, noScale: true })}<span>${elIco(CT.elOf(p.petId), 14)}${fmt(EM.petAtk(p))}</span></button>`).join('') : '<p class="note keep">장착하지 않은 펫이 없어요</p>'}</div>
       <div class="modal-acts"><button class="btn btn-blue" data-act="xdAuto">${ico('icons/auto', '⚡', 18)} 추천</button><button class="btn btn-gold" data-act="xdGo" ${pets.length ? '' : 'disabled'}>출발!</button></div></div>`;
   }
   const xdOpen = () => reopen(xdHTML(), { cls: 'xd-modal', name: 'expSend' });
@@ -447,7 +447,7 @@
     const pets = teamPets(s), b = EM.getBonuses(s);
     return `<div class="card bt-team"><div class="bt-team-h"><b>${ico('icons/swords', '⚔️', 22)} 내 팀</b><span class="chip">⚔️ ${fmt(teamPow(s))}</span><button class="btn btn-blue sm" data-act="teamEdit" data-el="${forEl || ''}">편성</button></div>
       <div class="bt-slots">${[0, 1, 2].map(i => { const p = pets[i]; if (!p) return '<span class="bt-slot empty"></span>'; const u = CT.unitOfPet(s, p, b); const m = forEl ? CT.elMult(u.el, forEl) : 1;
-        return `<span class="bt-slot g-${p.grade}">${renderPetVisual(p, { size: 44, max: 1.2, noScale: true, hat: s.deco.hat[p.uid] })}<span class="bt-sl">${elIco(u.el, 14)}${fmt(u.atk)}${m > 1.01 ? '<i class="up">▲</i>' : m < 0.99 ? '<i class="dn">▼</i>' : ''}</span></span>`; }).join('')}</div></div>`;
+        return `<span class="bt-slot g-${p.grade} el-${CT.elOf(p.petId)}">${renderPetVisual(p, { size: 44, max: 1.2, noScale: true, hat: s.deco.hat[p.uid] })}<span class="bt-sl">${elIco(u.el, 14)}${fmt(u.atk)}${m > 1.01 ? '<i class="up">▲</i>' : m < 0.99 ? '<i class="dn">▼</i>' : ''}</span></span>`; }).join('')}</div></div>`;
   }
   function weakTo(el) { return Object.keys(CT.ELEMENTS).filter(a => a !== 'time' && CT.elMult(a, el) > 1.01); }
   // 배틀 = 모드 고르기(그림 카드 4장) → 모드 화면(◀로 돌아옴)
@@ -560,8 +560,8 @@
     const s = S(), el = UI.teamEl || '', sel = s.bt.team.length ? s.bt.team.slice() : CT.battleTeam(s).map(p => p.uid), busy = CT.expBusy(s);
     const list = s.inventory.filter(p => !busy.has(p.uid)).sort((a, b) => EM.petAtk(b) * (el ? CT.elMult(CT.elOf(b.petId), el) : 1) - EM.petAtk(a) * (el ? CT.elMult(CT.elOf(a.petId), el) : 1)).slice(0, 80);
     return `<div class="tm"><h2>${ico('icons/swords', '⚔️', 28)} 팀 편성</h2>
-      <div class="tm-sel">${[0, 1, 2].map(i => { const p = EM.getPet(s, sel[i]); return p ? `<button class="bt-slot g-${p.grade}" data-act="tmPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 48, max: 1.2, noScale: true, hat: s.deco.hat[p.uid] })}<i class="tm-no">${i + 1}</i></button>` : '<span class="bt-slot empty"></span>'; }).join('')}</div>
-      <div class="xd-list">${list.map(p => { const m = el ? CT.elMult(CT.elOf(p.petId), el) : 1; return `<button class="xd-c g-${p.grade} ${sel.includes(p.uid) ? 'on' : ''}" data-act="tmPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 40, max: 1.2, noScale: true })}<span>${elIco(CT.elOf(p.petId), 14)}${fmt(EM.petAtk(p))}${m > 1.01 ? '<i class="up">▲</i>' : m < 0.99 ? '<i class="dn">▼</i>' : ''}</span></button>`; }).join('')}</div>
+      <div class="tm-sel">${[0, 1, 2].map(i => { const p = EM.getPet(s, sel[i]); return p ? `<button class="bt-slot g-${p.grade} el-${CT.elOf(p.petId)}" data-act="tmPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 48, max: 1.2, noScale: true, hat: s.deco.hat[p.uid] })}<i class="tm-no">${i + 1}</i></button>` : '<span class="bt-slot empty"></span>'; }).join('')}</div>
+      <div class="xd-list">${list.map(p => { const m = el ? CT.elMult(CT.elOf(p.petId), el) : 1; return `<button class="xd-c g-${p.grade} el-${CT.elOf(p.petId)} ${sel.includes(p.uid) ? 'on' : ''}" data-act="tmPick" data-uid="${p.uid}">${renderPetVisual(p, { size: 40, max: 1.2, noScale: true })}<span>${elIco(CT.elOf(p.petId), 14)}${fmt(EM.petAtk(p))}${m > 1.01 ? '<i class="up">▲</i>' : m < 0.99 ? '<i class="dn">▼</i>' : ''}</span></button>`; }).join('')}</div>
       <div class="modal-acts"><button class="btn btn-blue" data-act="tmAuto">${ico('icons/auto', '⚡', 18)} 자동</button><button class="btn btn-gold" data-act="close">완료</button></div></div>`;
   }
   ACT.teamEdit = el => { UI.teamEl = (el && el.dataset.el) || ''; reopen(teamHTML(), { cls: 'xd-modal', name: 'team' }); };

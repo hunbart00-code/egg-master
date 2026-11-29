@@ -211,3 +211,6 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 모든 화면 검사: `python3 test/ui5_audit.py 1366 657`(0건) · `ALL=1 python3 test/ui5_shot.py 접두어 1366 657 1,2,3,4`.
 - **융합(예전 '갈갈이')**: 펫 탭 하위 탭 이름은 '융합', 재화 이름은 '별가루'(아이콘 = 반짝 별). 연출은 맷돌 대신 마법진 + 빛기둥(`drawMill`/`grindFx`, 코드 키는 그대로 grind·dust).
   초등학생용이라 '갈다·가루' 같은 말은 화면에 쓰지 않는다.
+- **속성이 보이는 펫 사진 칸**: 제미나이 한 장(5×2칸) → `assets/elbg/{fire,water,grass,earth,ice,electric,light,dark,time,none}.png`(CSS `--e-*`).
+  ui.js `elc(펫ID)` = `el-<속성>` 클래스, `elBadge(펫ID)` = 구석 속성 아이콘, `elChip` = 펫 상세의 '○ 속성' 칩.
+  바탕이 들어가는 곳: 가방 카드(`.pc-art`)·펫 상세(`.pd-vis`)·도감 칸·부화 결과(`.rv-art`)·100연차 칸·마법 부여소 고르기·진화 단계 줄·배틀 팀 칸·팀 편성/탐험 고르기. 등급은 테두리 색 그대로.
