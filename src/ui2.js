@@ -1284,7 +1284,9 @@
       <div class="card"><h3>🎯 반 목표 (이번 주 정답)</h3><div class="bar gold" style="margin:8px 0"><i style="width:${Math.min(100, cg / goal * 100)}%"></i></div><p><b>${fmt(cg)}</b> / ${fmt(goal)}</p>
         <div class="row">${[0, 3000, 5000, 8000, 12000].map(v => `<button class="fchip ${(o.cgGoal || 0) === v ? 'on' : ''}" data-act="tpGoal" data-v="${v}">${v ? fmt(v) : '자동'}</button>`).join('')}</div></div>
       <div class="card"><h3>🏅 아레나 (친구 팀과 자동 대결)</h3><div class="row"><button class="fchip ${o.arena !== false ? 'on' : ''}" data-act="tpArena" data-v="1">켜기</button><button class="fchip ${o.arena === false ? 'on' : ''}" data-act="tpArena" data-v="0">끄기</button></div>
-        <p class="note">져도 잃는 것 없음 · 순위표 없음 · 하루 승리 보상 ${CT.ARENA.perDay}번</p></div></div>
+        <p class="note">져도 잃는 것 없음 · 순위표 없음 · 하루 승리 보상 ${CT.ARENA.perDay}번</p></div>
+      <div class="card"><h3>💬 경기장 채팅</h3><div class="row"><button class="fchip ${o.chat !== false ? 'on' : ''}" data-act="tpChat" data-v="1">켜기</button><button class="fchip ${o.chat === false ? 'on' : ''}" data-act="tpChat" data-v="0">끄기</button></div>
+        <p class="note">한 번에 40자 · 나쁜 말과 전화번호·주소는 ♡로 가려짐</p></div></div>
       <div class="card"><h3>⏰ 보스 정기 출현</h3>
         <div class="row"><button class="fchip ${plan.on ? 'on' : ''}" data-act="tpPlan" data-k="on" data-v="1">켜기</button><button class="fchip ${!plan.on ? 'on' : ''}" data-act="tpPlan" data-k="on" data-v="0">끄기</button></div>
         <div class="row"><span class="tb-l">요일</span>${[1, 2, 3, 4, 5, 6, 0].map(k => `<button class="fchip ${plan.days.includes(k) ? 'on' : ''}" data-act="tpPlan" data-k="day" data-v="${k}">${DN[k]}</button>`).join('')}</div>
@@ -1308,6 +1310,7 @@
   const tpSave = async (set, msg) => { const ok = await Auth.classPatch(tcls(), set); toast(ok ? msg || '저장했어요' : '저장 실패(온라인 연결 확인)', ok ? 'good' : 'bad'); UI.tpD = await Auth.classData(tcls()); X.renderTeacher(); };
   ACT.tpGoal = el => tpSave({ 'opts.cgGoal': +el.dataset.v });
   ACT.tpArena = el => tpSave({ 'opts.arena': el.dataset.v === '1' }, el.dataset.v === '1' ? '아레나 켬' : '아레나 끔');
+  ACT.tpChat = el => tpSave({ 'opts.chat': el.dataset.v === '1' }, el.dataset.v === '1' ? '채팅 켬' : '채팅 끔');
   ACT.tpPlan = el => {
     const d = UI.tpD = UI.tpD || {};
     const p = d.bossPlan = Object.assign({ on: false, days: [1, 2, 3, 4, 5], at: '12:10', min: 10, lv: 'mid' }, d.bossPlan || {});

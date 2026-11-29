@@ -18,7 +18,19 @@
   const dirOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2));
   const STEP = 190;                                           // 한 칸 걷는 시간(ms)
   const EMO = ['👋', '😄', '😮', '👍', '❤️', '🔥'];
-  const DUEL = { ms: 150000, qn: 40, lockMs: 1500, perDay: 10 }, PARTY_MAX = 3;
+  /* ---------- 채팅(초등학생용: 40자, 나쁜 말 가림, 번호·주소 가림, 선생님이 끌 수 있음) ---------- */
+  const CHAT_MAX = 40, CHAT_GAP = 1500, CHAT_SHOW = 6000;
+  const BAD = ['시발', '씨발', '씨빨', '시바', '씨바', '쓰발', 'ㅅㅂ', 'ㅆㅂ', 'ㅅ발', '병신', '븅신', 'ㅂㅅ', '개새', '새끼', 'ㅅㄲ', '존나', '졸라', 'ㅈㄴ', '좆', 'ㅈ같',
+    '지랄', 'ㅈㄹ', '미친', 'ㅁㅊ', '닥쳐', '꺼져', '염병', '엠창', '느금', '니애미', '애미', '애비', '패드립', '등신', '찐따', '호구', '꼴통', '죽어', '뒤져', '디져', '죽을래', '凸', 'fuck', 'shit', 'bitch'];
+  const BAD_RE = BAD.map(w => new RegExp([...w].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\d._\\-~!@#$%^&*()+=]*'), 'gi'));
+  function cleanChat(t) {
+    let s = String(t || '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202f]/g, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+    for (const re of BAD_RE) s = s.replace(re, m => '♡'.repeat(Math.min(3, m.length)));
+    s = s.replace(/(https?:\/\/|www\.)\S+|\S+\.(com|net|kr|io|me|gg|ly)\b\S*/gi, '♡♡♡').replace(/\d[\d\s-]{6,}\d/g, '♡♡♡');
+    return s;
+  }
+  const chatOn = () => { const c = Auth.classCache, o = c && c.d && c.d.opts; return !(o && o.chat === false); };
+  const DUEL = { ms: 150000, qn: 40, lockMs: 1500, perDay: 10, swCd: 10000, gemPer: 1 }, PARTY_MAX = 3;   // swCd: 교체 뒤 다시 바꿀 수 있을 때까지
   const ck = c => String(c || 'class').replace(/[.#$[\]/]/g, '_').slice(0, 40);
   const myNo = () => String(Auth.user ? Auth.user.no : 'x');
   const myName = () => (Auth.user && Auth.user.no === 0 ? '선생님' : (S() && S().name) || (Auth.user && Auth.user.name) || '나').slice(0, 12);
@@ -246,8 +258,9 @@
       const nm = (e.bot ? '🤖 ' : '') + e.name + (e.duel ? ' ⚔' : '');
       const b = el.querySelector('b'); if (b.textContent !== nm) b.textContent = nm;
       el.classList.toggle('me', e === P.me); el.classList.toggle('duel', !!e.duel); el.classList.toggle('bot', e.bot);
-      const bub = el.querySelector('.pz-bub'), em = e.emo && now < e.emo.until ? EMO[e.emo.k] || '' : '';
-      if (bub.textContent !== em) { bub.textContent = em; bub.classList.toggle('on', !!em); }
+      const say = e.say && now < e.say.until ? e.say.t : '', em = say || (e.emo && now < e.emo.until ? EMO[e.emo.k] || '' : '');
+      const bub = el.querySelector('.pz-bub');
+      if (bub.textContent !== em) { bub.textContent = em; bub.classList.toggle('on', !!em); bub.classList.toggle('txt', !!say); }
       // 이름표: 트레이너 머리 위(뒤에 선 펫과 겹치면 펫 위로)
       let top = e.py + 13 - e.hh;
       if (e.fTop != null && e.fol && Math.abs(e.fol.px - e.px) < 26 && e.fol.py < e.py) top = Math.min(top, e.fTop);
@@ -260,7 +273,9 @@
     const vs = $('#pzVs');
     if (vs) {
       if (near_ && !D && !P.inv) {
-        const x = (near_.px - P.cam[0]) * P.sc, y = ((near_.top != null ? near_.top : near_.py + 13 - near_.hh) - P.cam[1] - 2) * P.sc;   // 친구 이름표 바로 위
+        let y = ((near_.top != null ? near_.top : near_.py + 13 - near_.hh) - P.cam[1] - 2) * P.sc;   // 친구 이름표 바로 위(말풍선이 있으면 그 위)
+        const x = (near_.px - P.cam[0]) * P.sc, nb = box.querySelector(`[data-k="${CSS.escape(near_.key)}"] .pz-bub.on`);
+        if (nb) y -= nb.offsetHeight + 8;
         vs.dataset.k = near_.key; vs.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`; vs.classList.add('on');
       } else vs.classList.remove('on');
     }
@@ -291,6 +306,7 @@
     if ($('#pzParty.on')) { if (ev.code === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ACT.pzPartyX(); } return; }
     const d = KEY[ev.code];
     if (d != null) { ev.preventDefault(); ev.stopPropagation(); if (!P.held.includes(d)) P.held.push(d); P.me.path = []; P.want = null; return; }
+    if (ev.code === 'Enter' && $('#pzIn')) { ev.preventDefault(); ev.stopPropagation(); P.held = []; ACT.pzChat(); return; }
     if (ev.code === 'Space' || ev.code === 'Enter') { ev.preventDefault(); ev.stopPropagation(); const n = nearest(); if (n) ask(n); }
   }
   function onKeyUp(ev) { const d = KEY[ev.code]; if (d != null) P.held = P.held.filter(x => x !== d); }
@@ -428,6 +444,10 @@
     if (v.k != null && (v.k | 0) !== e.lk) setLook(e, v.k);
     e.duel = v.s ? 1 : 0;
     if (v.e) { const [k, stamp] = String(v.e).split('.'); if (stamp !== e.emoStamp) { e.emoStamp = stamp; e.emo = { k: +k, until: performance.now() + 2600 }; } }
+    if (v.c && chatOn()) {
+      const c = String(v.c), i = c.lastIndexOf('|'), txt = cleanChat(c.slice(0, i)), st = c.slice(i + 1), at = parseInt(st, 36) || 0;
+      if (st !== e.cStamp) { e.cStamp = st; if (txt && Math.abs(Date.now() - at) < 20000) { e.say = { t: txt, until: performance.now() + CHAT_SHOW }; chatLog(e.name, txt, false); } }
+    }
   }
   function onlineChip() {
     const c = $('#pzOn'); if (!c) return;
@@ -506,7 +526,7 @@
   const powOf = p => ST(p.petId, p.tier, p.trait).sum;
   // 데리고 다니는 펫(최대 3마리, 첫째가 따라다님)
   function myParty() {
-    const s = S(), inv = s.inventory || [];
+    const s = S(), busy = CT.expBusy ? CT.expBusy(s) : new Set(), inv = (s.inventory || []).filter(p => !busy.has(p.uid));   // 탐험 나간 펫은 빠짐
     let ids = Array.isArray(s.bt.plazaParty) ? s.bt.plazaParty.slice() : [];
     if (!ids.length && s.bt.plazaPet) ids = [s.bt.plazaPet];
     let pets = ids.map(u => inv.find(p => p.uid === u)).filter(Boolean);
@@ -567,9 +587,11 @@
       const m = D.T[side][i], hp = st[side].hp[i], pct = Math.max(0, hp / m.st.hp * 100), cur = st[side].cur === i;
       const cls = `dz-pm ${cur ? 'cur' : ''} ${hp <= 0 ? 'down' : ''} el-${m.st.el}`;
       const inner = `<span class="dz-pm-art">${renderPetVisual({ petId: m.p, tier: m.t, trait: m.r || 'swift' }, { size: me ? 30 : 22, max: 1.15, noScale: true })}</span><span class="dz-pm-hp"><i style="width:${pct.toFixed(0)}%"></i></span>${me ? `<span class="dz-pm-n">${Math.max(0, Math.round(hp))}</span>` : ''}`;
-      return me ? `<button class="${cls}" data-act="dzSw" data-i="${i}" ${cur || hp <= 0 ? 'disabled' : ''}>${inner}</button>` : `<span class="${cls}">${inner}</span>`;
+      return me ? `<button class="${cls}" data-act="dzSw" data-i="${i}" ${cur || hp <= 0 || cd ? 'disabled' : ''}>${inner}</button>` : `<span class="${cls}">${inner}</span>`;
     };
+    const cd = Date.now() < (D.swUntil || 0);
     const a = $('#dzPtMe'), b = $('#dzPtOp');
+    if (a) { a.classList.toggle('cd', cd); D.cdShown = cd; }
     if (a) a.innerHTML = D.T[D.side].map((_, i) => one(D.side, i, true)).join('');
     if (b) b.innerHTML = D.T[D.opp].map((_, i) => one(D.opp, i, false)).join('');
   }
@@ -578,6 +600,9 @@
     const left = Math.max(0, DUEL.ms - (Date.now() - D.t0)), sec = $('#dzSec'), bar = $('#dzBar');
     if (sec) sec.textContent = Math.ceil(left / 1000);
     if (bar) bar.style.width = (left / DUEL.ms * 100).toFixed(1) + '%';
+    const cdl = Math.max(0, (D.swUntil || 0) - Date.now()), pt = $('#dzPtMe');
+    if (pt) pt.style.setProperty('--cd', (cdl / DUEL.swCd * 100).toFixed(1) + '%');
+    if (!!cdl !== !!D.cdShown) partyPaint(replay());
     if (left <= 0) duelEnd('time');
   }
   function qPaint(fb) {
@@ -603,6 +628,8 @@
     const qs = D.data.q, q = qs[D.qi % qs.length], i = +el.dataset.i, ok = i === q.a;
     D.busy = true;
     $$('#dzQuiz button').forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+    // 대결에서 푼 문제도 정답 수(월드 관문·미션·업적)에 들어가고, 맞히면 보석 1개(퀴즈 탭보다 적게)
+    const sv = S(); if (sv) { sv.totalAnswered += 1; if (ok) { sv.totalSolved += 1; sv.gems += DUEL.gemPer; D.gemGot = (D.gemGot || 0) + DUEL.gemPer; } }
     if (ok) {
       const st = replay(), cur = D.T[D.side][st[D.side].cur].st;
       const h = { s: D.side, q: D.qi, f: Date.now() - D.shown < CT.duelFastMs(cur) ? 1 : 0, c: R() < cur.crit ? 1 : 0 };
@@ -612,10 +639,10 @@
   };
   // 교체: 이번 문제(한 턴)를 쓰고 바꿈
   ACT.dzSw = el => {
-    if (!D || D.over || D.busy || Date.now() < D.lock) return;
+    if (!D || D.over || D.busy || Date.now() < D.lock || Date.now() < (D.swUntil || 0)) return;
     const w = +el.dataset.i, st = replay();
     if (w === st[D.side].cur || !(st[D.side].hp[w] > 0)) return;
-    D.busy = true;
+    D.busy = true; D.swUntil = Date.now() + DUEL.swCd;
     $$('#dzQuiz button').forEach(b => { b.disabled = true; });
     send({ s: D.side, q: D.qi, w });
     sfx('click');
@@ -690,7 +717,7 @@
       // 상성이 나쁘면 가끔 교체
       const bad = CT.elMult(his.el, D.T[D.opp][me.cur].st.el) > 1.01;
       const alt = D.T[D.opp].findIndex((m, i) => i !== me.cur && me.hp[i] > 0 && CT.elMult(his.el, m.st.el) <= 1);
-      if (bad && alt >= 0 && R() < 0.5) gotHit(lkey(), { s: D.opp, w: alt });
+      if (bad && alt >= 0 && R() < 0.5 && Date.now() > (D.botSw || 0)) { D.botSw = Date.now() + DUEL.swCd; gotHit(lkey(), { s: D.opp, w: alt }); }
       else if (R() < 0.62) gotHit(lkey(), { s: D.opp, f: R() < 0.25 ? 1 : 0, c: R() < 0.05 ? 1 : 0 });
       botLoop();
     }, rint(2600, 6000));
@@ -721,7 +748,8 @@
       fld.append(end);
     }
     const q = $('#dzQuiz');
-    if (q) q.innerHTML = `<div class="bt-res"><div class="btr-got">${got ? `<i class="i-gem sm"></i>+${got.gems}${got.trophy ? ` ${ico('icons/trophy', '🏆', 18)}+${got.trophy}` : ''}` : '<span class="note keep">오늘 보상은 끝!</span>'}</div>
+    const gAll = (got ? got.gems : 0) + (D.gemGot || 0);
+    if (q) q.innerHTML = `<div class="bt-res"><div class="btr-got">${gAll ? `<i class="i-gem sm"></i>+${gAll}` : ''}${got && got.trophy ? ` ${ico('icons/trophy', '🏆', 18)}+${got.trophy}` : ''}${got ? '' : '<span class="note keep">오늘 승패 보상은 끝!</span>'}</div>
       <div class="modal-acts"><button class="btn btn-blue" data-act="dzClose">경기장으로</button></div></div>`;
     P.me.duel = 0; if (P.net) P.net.set({ s: 0 });
     if (!D.bot && D.side === 'b' && P.net) { const id = D.id, n = P.net; setTimeout(() => n.dDone(id), 30000); }
@@ -760,12 +788,20 @@
       <button class="pz-vs" id="pzVs" data-act="pzAsk">⚔ 대결</button>
       <div class="pz-top"><button class="pz-btn" data-act="pzExit" aria-label="나가기">◀</button><b class="pz-title">${ico('icons/swords', '⚔️', 22)} 경기장</b><span class="pz-chip" id="pzOn"><i class="pz-dot off"></i> …</span>
         <button class="pz-btn pz-pet" data-act="pzPet" aria-label="데리고 갈 펫" id="pzPetBtn">${renderPetVisual({ petId: pet.petId, tier: pet.tier, trait: 'swift' }, { size: 30, max: 1.1 })}</button></div>
-      <div class="pz-emo">${EMO.map((e, i) => `<button data-act="pzEmo" data-k="${i}">${e}</button>`).join('')}</div>
+      <div class="pz-emo">${EMO.map((e, i) => `<button data-act="pzEmo" data-k="${i}">${e}</button>`).join('')}${chatOn() ? '<button class="pz-cbtn" data-act="pzChat" aria-label="채팅">💬</button>' : ''}</div>
+      ${chatOn() ? `<div class="pz-log" id="pzLog"></div><form class="pz-say" id="pzSay" autocomplete="off"><input id="pzIn" maxlength="${CHAT_MAX}" enterkeyhint="send" aria-label="채팅"><button type="submit">보내기</button></form>` : ''}
       <div class="pz-pad"><button data-d="2" aria-label="위">▲</button><button data-d="3" aria-label="왼쪽">◀</button><button class="mid" data-act="pzAsk" aria-label="대결">⚔</button><button data-d="1" aria-label="오른쪽">▶</button><button data-d="0" aria-label="아래">▼</button></div>
       <div class="pz-pop" id="pzPop"></div><div class="pz-party" id="pzParty"></div><div class="pz-duel" id="pzDuel"></div>`;
     document.body.append(el); document.body.classList.add('pz-open');
     resize();
     $('#pzCv').addEventListener('pointerdown', onPointer);
+    const say = $('#pzSay'), inp = $('#pzIn');
+    if (say) {
+      const hide = () => { say.classList.remove('on'); inp.blur(); };
+      say.addEventListener('submit', ev => { ev.preventDefault(); chatSend(); hide(); });
+      inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { inp.value = ''; hide(); } });
+      inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp && !inp.value) say.classList.remove('on'); }, 150));
+    }
     $$('.pz-pad [data-d]').forEach(b => {
       const d = +b.dataset.d;
       b.addEventListener('pointerdown', ev => { ev.preventDefault(); P.pad = d; P.me.path = []; P.want = null; });
@@ -798,6 +834,26 @@
   ACT.plazaOpen = () => open();
   ACT.pzExit = () => close();
   ACT.pzAsk = el => { const k = el && el.dataset.k; const e = (k && P.ents.get(k)) || nearest(); if (e) ask(e); };
+  function chatLog(name, txt, me) {
+    const box = $('#pzLog'); if (!box) return;
+    const d = document.createElement('div'); d.className = 'pz-line' + (me ? ' me' : '');
+    d.innerHTML = `<b>${esc(name)}</b> ${esc(txt)}`;
+    box.append(d); while (box.children.length > 6) box.firstChild.remove();
+    setTimeout(() => d.classList.add('old'), 20000);
+  }
+  function chatSend() {
+    const inp = $('#pzIn'); if (!inp || !chatOn()) return;
+    const now = Date.now();
+    if (now - (P.lastChat || 0) < CHAT_GAP) return;
+    const txt = cleanChat(inp.value); inp.value = '';
+    if (!txt) { inp.blur(); return; }
+    P.lastChat = now;
+    P.me.say = { t: txt, until: performance.now() + CHAT_SHOW };
+    chatLog(P.me.name, txt, true);
+    if (P.net) P.net.set({ c: `${txt}|${now.toString(36)}` });
+    sfx('click');
+  }
+  ACT.pzChat = () => { const inp = $('#pzIn'); if (!inp) return; $('#pzSay').classList.add('on'); inp.focus(); };
   ACT.pzEmo = el => {
     const k = +el.dataset.k; P.me.emo = { k, until: performance.now() + 2600 };
     if (P.net) P.net.set({ e: `${k}.${(Date.now() % 1e6).toString(36)}` });
@@ -805,8 +861,8 @@
   /* ---------- 데리고 갈 펫 3마리 · 트레이너 모습 ---------- */
   const statRow = st => `<span class="pzs">${CT.DS_KEYS.map(k => `<span class="pzs-${k}${st.hi === k ? ' hi' : ''}"><small>${CT.DS_NAME[k]}</small><b>${st[k]}</b></span>`).join('')}</span>`;
   function partyHTML() {
-    const s = S(), party = myParty(), sel = new Set(party.map(p => p.uid));
-    const inv = (s.inventory || []).slice().sort((a, b) => powOf(b) - powOf(a)).slice(0, 60);
+    const s = S(), party = myParty(), sel = new Set(party.map(p => p.uid)), busy = CT.expBusy ? CT.expBusy(s) : new Set();
+    const inv = (s.inventory || []).filter(p => !busy.has(p.uid)).sort((a, b) => powOf(b) - powOf(a)).slice(0, 60);
     const look = myLook();
     const card = p => { const st = ST(p.petId, p.tier, p.trait), i = party.findIndex(q => q.uid === p.uid);
       return `<button class="pzc g-${p.grade} el-${st.el} ${i >= 0 ? 'on' : ''}" data-act="pzPick" data-uid="${p.uid}">${i >= 0 ? `<i class="pzc-no">${i + 1}</i>` : ''}<span class="pzc-art">${renderPetVisual(p, { size: 40, max: 1.25, noScale: true })}</span><span class="pzc-n">${esc(evoName(p.petId, p.tier))}</span>${statRow(st)}</button>`; };

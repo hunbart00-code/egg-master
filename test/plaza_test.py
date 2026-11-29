@@ -1,4 +1,3 @@
-"""경기장 두 사람 시험(같은 브라우저 탭끼리 ?bc=1): 신청·수락·대결·결과 → /tmp/pz_*.png  사용: python3 test/plaza_test.py [가로 세로]"""
 import sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -15,7 +14,7 @@ with sync_playwright() as p:
         pg.goto(url); pg.wait_for_timeout(500); pg.evaluate('() => { CONFIG.FIREBASE = null; }')
         pg.evaluate(f'() => EggMaster.testLogin({no})'); pg.wait_for_timeout(500)
         while pg.query_selector('#modalBg'): pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
-        pg.evaluate(f"""() => {{ const s = EggMaster.state; s.name = '{'민준' if no == 1 else '서연'}'; s.coins = 1e9; s.gems = 100; s.totalSolved = 200; for (let w = 2; w <= 3; w++) EM.unlockWorld(s, w); EM.hatch(s, {no + 1}, 20); EM.autoEquip(s); UIX.commit(); }}""")
+        pg.evaluate(f"""() => {{ const s = EggMaster.state; s.name = '{'민준' if no == 1 else '서연'}'; s.coins = 1e9; s.gems = 1e5; s.totalSolved = 200; for (let w = 2; w <= 3; w++) EM.unlockWorld(s, w); EM.hatch(s, {no + 1}, 10); EM.hatch(s, {no + 1}, 10); EM.autoEquip(s); UIX.commit(); }}""")
         pg.wait_for_timeout(300)
         while pg.query_selector('#modalBg'): pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
         return pg
@@ -46,7 +45,7 @@ with sync_playwright() as p:
           const bs = [...document.querySelectorAll('#dzQuiz .btq-c button')]; if (!bs.length || bs[0].disabled) return 'wait';
           const b = bs.find(x => (+x.dataset.i === q.a) === {str(ok).lower()}); if (b) b.click(); return 'ok'; }}""")
     shots = 0
-    for i in range(14):
+    for i in range(45):
         ra = answer(A, True); A.wait_for_timeout(250)
         rb = answer(B, i % 3 == 0); B.wait_for_timeout(250)
         A.wait_for_timeout(500)
@@ -54,7 +53,8 @@ with sync_playwright() as p:
         if ra == 'over' and rb == 'over': break
     A.wait_for_timeout(1500)
     A.screenshot(path=O + 'a6_end.png'); B.screenshot(path=O + 'b6_end.png')
-    print('A end', A.evaluate("() => { const D = PLAZA._D(); return D && [D.over, D.hits.length]; }"), 'B end', B.evaluate("() => { const D = PLAZA._D(); return D && [D.over, D.hits.length]; }"))
+    js = "() => { const D = PLAZA._D(); if (!D) return null; const st = PLAZA._replay(); return [D.over, D.hits.length, st.a.hp, st.b.hp, document.querySelector('.bt-end-h span') && document.querySelector('.bt-end-h span').textContent]; }"
+    print('A end', A.evaluate(js)); print('B end', B.evaluate(js))
     A.click('[data-act=dzClose]'); A.wait_for_timeout(400); A.screenshot(path=O + 'a7_back.png')
     print(errs or '오류 없음')
     b.close()
