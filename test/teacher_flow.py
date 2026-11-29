@@ -72,6 +72,7 @@ with sync_playwright() as p:
     check(pg.evaluate('() => EggMaster.state && EggMaster.state.name') == '이지아', '등록된 학생 로그인')
     if pg.locator('#modalBg').count(): pg.click('#modalBg [data-act=close]')
     pg.wait_for_timeout(300)
+    pg.click('.tab[data-tab=quiz]'); pg.wait_for_timeout(300)
     check('+1은?' in pg.inner_text('#panel'), '선생님이 바꾼 문제가 나옴')
     pg.click('[data-act=settings]'); pg.wait_for_timeout(150)
     check(pg.locator('[data-act=cheat]').count() == 0, '학생은 시험용 재화 안 보임')

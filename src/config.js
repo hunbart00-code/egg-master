@@ -44,6 +44,15 @@ const CONFIG = {
 
   // 스페셜(미스터리) 알
   MYSTERY_EGG_GEMS: 50,
+  // 퀴즈로 버는 보석을 어디서든 같이 써야 함(코인만으로는 못 함)
+  GEM_COST: {
+    egg: { 1: 1, 10: 1, 100: 3 },                      // 알 한 번 깔 때(1개·10개·100개)
+    unlock: [0, 0, 10, 20, 30, 45, 60, 80, 100, 125, 150],       // 월드 처음 열 때만(환생 뒤 다시 열 때는 코인만)
+    evo: { e2: 1, e3: 2 },                             // 진화
+    fuse: { e4: 5, e5: 12 },                           // 합성(궁극·초월)
+    slot: [20, 40, 80],                                // 장착 칸 늘리기
+    reroll: { coin: 1, premium: 3 },                   // 특성 다시 뽑기
+  },
   MYSTERY_MULT: 3,              // 현재 최고 월드 수익 × 3
   MYSTERY_TABLE: { common: 0, rare: 55, epic: 30, legendary: 12, mythic: 3 },
 

@@ -5,6 +5,7 @@
 const G = require('../test/load')();
 const { EM, CT, CONFIG, WORLDS, UPGRADES, PETS } = G;
 const NOCONTENT = process.argv.includes('--base');
+if (process.env.GEM_COST) Object.assign(CONFIG.GEM_COST, JSON.parse(process.env.GEM_COST));   // 시험용: GEM_COST='{"egg":0.05}'
 
 const PROFILES = {
   slow:   { label: '천천히 푸는 학생', qph: 60,  sess: 40, gapH: 20, hours: 60 },
@@ -72,7 +73,8 @@ function run(P) {
         // 부화: 최고 월드 알을 살 수 있는 만큼
         const W = WORLDS[s.unlockedWorld - 1];
         for (let k = 0; k < 30; k++) {
-          const n = [100, 10, 1].find(m => W.price * m <= s.coins * 0.9);
+          const keep = nw <= 10 ? EM.unlockGems(s, nw) : 0;
+          const n = [100, 10, 1].find(m => W.price * m <= s.coins * 0.9 && EM.gemCost('egg', m) <= s.gems - keep);
           if (!n) break;
           if (s.inventory.length + n > CONFIG.INVENTORY_MAX - 5) EM.sellPets(s, EM.bulkSellTargets(s, ['common', 'rare', 'epic']));
           if (!EM.hatch(s, s.unlockedWorld, n, wall).ok) break;
@@ -82,8 +84,10 @@ function run(P) {
       const best = EM.equippedPets(s).sort((a, b) => EM.petCps(b) - EM.petCps(a))[0];
       if (best && s.favoriteUid !== best.uid) EM.toggleFavorite(s, best.uid);
       // 보석: 유물 10연차(유물 다 모으기 전) → 미스터리 알
-      if (EM.relicCount(s) < 15) { while (s.gems >= CONFIG.RELIC_PULL10_GEMS) if (!EM.relicPull(s, 'ten', wall).ok) break; }
-      else while (s.gems >= CONFIG.MYSTERY_EGG_GEMS && s.inventory.length < CONFIG.INVENTORY_MAX - 5) EM.hatchMystery(s, wall);
+      // 보석은 알·진화·월드 열기에 먼저 쓰고, 넉넉할 때만 유물·미스터리 알
+      const reserve = 400 + (nw <= 10 ? EM.unlockGems(s, nw) : 0);
+      if (EM.relicCount(s) < 15) { while (s.gems >= CONFIG.RELIC_PULL10_GEMS + reserve) if (!EM.relicPull(s, 'ten', wall).ok) break; }
+      else while (s.gems >= CONFIG.MYSTERY_EGG_GEMS + reserve * 2 && s.inventory.length < CONFIG.INVENTORY_MAX - 5) EM.hatchMystery(s, wall);
       // 환생: 퀴즈 때문에 막혔고 토큰이 쏠쏠할 때
       const info = EM.rebirthInfo(s, wall);
       const stuck = st === 'needQuiz' || st === 'done';
@@ -95,7 +99,7 @@ function run(P) {
         }
       }
     }
-    if (act % (5 * 3600e3) === 0 && act > 0) marks.push(`${H(act)}h 월드${s.unlockedWorld} 스테이지${JSON.stringify(s.bt.stage)} 정답${s.totalSolved} 초당${EM.fmt(EM.idleCps(s, wall))} 도감 ${dexOf('e1')}/${dexOf('e2')}/${dexOf('e3')}/${dexOf('e4')}/${dexOf('e5')} 환생${s.rebirthCount}`);
+    if (act % (5 * 3600e3) === 0 && act > 0) marks.push(`${H(act)}h 월드${s.unlockedWorld} 부화${s.stats.hatched} 진화${s.stats.evolved || 0} 보석${Math.round(s.gems)} 정답${s.totalSolved} 초당${EM.fmt(EM.idleCps(s, wall))} 도감 ${dexOf('e1')}/${dexOf('e2')}/${dexOf('e3')}/${dexOf('e4')}/${dexOf('e5')} 환생${s.rebirthCount}`);
     if (!NOCONTENT) {
       // 황금 펫: 접속 중 평균 6.5분마다
       if (act - goldAt >= 390e3) { goldAt = act; const g = CT.goldReward(s, rnd, wall); add.gems += g.gems || 0; add.keys += g.keys || 0; if (g.coins) add.coinsMin += 5; }
@@ -119,6 +123,7 @@ function run(P) {
   marks.forEach(m => console.log(' ', m));
   if (s._st) console.log('  다음 월드 열 때 그 월드 스테이지:', [...new Set(s._st)].slice(0, 14).join(' '));
   if (s._pw) Object.entries(s._pw).forEach(([w, t]) => console.log('  W' + w + ':' + t.split(' ').slice(0, 7).join(' ')));
+  console.log(`통계: 부화 ${s.stats.hatched} · 진화 ${s.stats.evolved || 0}(실패 ${s.stats.evoFailed || 0}) · 합성 ${s.stats.fused || 0} · 정답 ${s.totalSolved} · 유물 ${EM.relicCount(s)}종 · 남은 보석 ${Math.round(s.gems)} · 환생 ${s.rebirthCount}`);
   if (!NOCONTENT) console.log(`추가 보상: 보석 ${Math.round(add.gems)} · 코인 ${Math.round(add.coinsMin)}분치 · 열쇠 ${add.keys} · 스테이지 ${add.stage}칸 · 탑 최고 ${add.tower}층 · 스테이지 진행 ${JSON.stringify(s.bt.stage)}`);
   return { first, s };
 }

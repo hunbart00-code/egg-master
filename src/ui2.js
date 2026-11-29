@@ -19,6 +19,24 @@
   const myCls = () => (Auth.user && Auth.user.cls) || '';
   CT.online = Auth.hasCloud();
 
+  /* ---------- 스킨 4종(설정에서 고름, 기기에 기억 + 학생 기록에도) ---------- */
+  const SKINS = [[1, '하늘', '#cfe9ff', '#e09a12'], [2, '민트', '#d3f4e7', '#ff6b5c'], [3, '햇살', '#ffeccd', '#f07d1a'], [4, '라벤더', '#ece0ff', '#c98d1e']];
+  function applySkin(k) {
+    k = [1, 2, 3, 4].includes(+k) ? +k : 1;
+    const b = document.body; b.classList.remove('sk1', 'sk2', 'sk3', 'sk4'); b.classList.add('sk', 'sk' + k);
+    try { localStorage.setItem('eggMaster_skin', String(k)); } catch (e) { /* 저장 못 해도 괜찮음 */ }
+    return k;
+  }
+  let skin0 = 1; try { skin0 = +localStorage.getItem('eggMaster_skin') || 1; } catch (e) { skin0 = 1; }
+  applySkin(skin0);
+  const skinRow = () => `<div class="skin-row"><span class="skin-lbl">스킨</span>${SKINS.map(([k, n, c1, c2]) => `<button class="skin-btn ${document.body.classList.contains('sk' + k) ? 'on' : ''}" data-act="skin" data-v="${k}"><i style="background:linear-gradient(135deg, ${c1} 55%, ${c2} 55%)"></i>${n}</button>`).join('')}</div>`;
+  ACT.skin = el => {
+    const k = applySkin(el.dataset.v);
+    if (S()) { S().settings.skin = k; X.save(); }
+    const row = $('.skin-row'); if (row) row.outerHTML = skinRow();
+    SFX.play('coin');
+  };
+
   /* =========================================================
      효과음: 픽셀랩·힉스필드로 만든 3개(진화·희귀·승리) + 나머지는 WebAudio 칩튠
      ========================================================= */
@@ -129,6 +147,7 @@
       const row = document.createElement('div'); row.className = 'sfx-row';
       row.innerHTML = `<button class="btn ${SFX.on ? 'btn-blue' : 'btn-gray'} sm" data-act="sfx">${sfxLabel()}</button>${S() && S().title ? `<span class="chip">🏅 ${esc(CT.titleName(S().title))}</span>` : ''}`;
       const h = m.querySelector('h2, h3'); if (h) h.after(row); else m.prepend(row);
+      row.insertAdjacentHTML('afterend', skinRow());
     }
     return r;
   });
@@ -187,7 +206,7 @@
   }
   function misHTML() {
     const s = S(), v = CT.missionView(s), tab = UI.misTab || 'd';
-    let h = `<div class="mis"><h2>${ico('icons/mission', '📜', 30)} 미션</h2>
+    let h = `<div class="mis">
       <div class="seg">${[['d', '일일'], ['w', '주간'], ['a', '업적']].map(([k, l]) => { const n = misCount(k); return `<button class="${tab === k ? 'on' : ''}" data-act="misTab" data-v="${k}">${l}${n ? `<span class="cnt">${n}</span>` : ''}</button>`; }).join('')}</div>`;
     if (tab !== 'a') {
       const list = tab === 'd' ? v.daily : v.weekly, all = tab === 'd' ? CT.DAILY_ALL : CT.WEEKLY_ALL, got = tab === 'd' ? v.dAll : v.wAll;
@@ -206,7 +225,8 @@
     }
     return h + '</div>';
   }
-  const misOpen = () => reopen(misHTML(), { cls: 'mis-modal', name: 'missions' });
+  SUB.missions = () => misHTML();
+  const misOpen = () => { if (UI.tab === 'missions') X.renderPanel(); else X.setScreen('missions'); };
   ACT.misOpen = () => { UI.misTab = UI.misTab || (misCount('d') ? 'd' : misCount('w') ? 'w' : misCount('a') ? 'a' : 'd'); misOpen(); };
   ACT.misTab = el => { UI.misTab = el.dataset.v; misOpen(); };
   ACT.misClaim = el => {
@@ -247,7 +267,7 @@
   HOOK.frame.push(() => {
     const s = S(); if (!s) return;
     furnLayout();
-    if (!GP.el) { if (!GP.next) goldNext(); else if (Date.now() > GP.next && !document.hidden && Stage.w > 120) goldSpawn(); return; }
+    if (!GP.el) { if (!GP.next) goldNext(); else if (Date.now() > GP.next && !document.hidden && Stage.w > 120 && UI.tab === 'home') goldSpawn(); return; }
     const k = (performance.now() - GP.t0) / (CT.GOLD.runSec * 1000);
     if (k >= 1 || !GP.el.isConnected) { GP.el.remove(); GP.el = null; goldNext(); return; }
     const x = GP.x0 + (GP.x1 - GP.x0) * k, hop = Math.abs(Math.sin(k * Math.PI * 9)) * GP.size * 0.28;
@@ -354,7 +374,7 @@
     const d = UI.xd, r = CT.expSend(S(), d.w, d.min, d.uids);
     if (!r.ok) return X.fail(r);
     X.closeModal(); SFX.play('start'); toast(`🎒 ${esc(WORLDS[d.w - 1].name)}(으)로 출발!`, 'good');
-    UI.petSub = 'exp'; X.commit();
+    X.commit(); X.setScreen('exp');
   };
   ACT.expClaim = el => {
     const r = CT.expClaim(S(), el.dataset.id);
@@ -365,7 +385,7 @@
       <div class="modal-acts"><button class="btn btn-blue" data-act="close">좋아!</button></div></div>`, { cls: 'res-modal', name: 'expDone' });
   };
   ACT.expCancel = el => {
-    if (UI.expArm !== el.dataset.id) { UI.expArm = el.dataset.id; X.renderPanel(); setTimeout(() => { if (UI.expArm === el.dataset.id) { UI.expArm = null; if (UI.tab === 'pets' && UI.petSub === 'exp') X.renderPanel(); } }, 3000); return; }
+    if (UI.expArm !== el.dataset.id) { UI.expArm = el.dataset.id; X.renderPanel(); setTimeout(() => { if (UI.expArm === el.dataset.id) { UI.expArm = null; if (UI.tab === 'exp') X.renderPanel(); } }, 3000); return; }
     UI.expArm = null; CT.expCancel(S(), el.dataset.id); X.commit();
   };
 
@@ -1046,10 +1066,60 @@
   wrapAct('tTab', (o, el, ev) => { if (el.dataset.v !== 'play') { UI.tpLoaded = false; clearInterval(UI.tpIv); } return o(el, ev); });
 
   /* =========================================================
+     홈 양옆 버튼(놀이터 밖) · 위쪽 프로필
+     ========================================================= */
+  function sideBtn(tab, ic, emo, label, badge, sub) {
+    return `<button class="side-btn" data-act="tab" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ''}><span class="sb-ico">${ico(ic, emo, 34)}</span><span class="sb-lbl">${label}</span>${badge ? `<i class="sb-badge">${badge}</i>` : ''}</button>`;
+  }
+  function paintSides() {
+    const s = S(); if (!s) return;
+    const L = $('#sideL'), R = $('#sideR'); if (!L || !R) return;
+    const er = expReady(s), B = X.bossState(), G = gwState();
+    const relicKeys = s.artifactKeys > 0 ? s.artifactKeys : '';
+    const reb = EM.rebirthInfo(s).can ? '!' : '';
+    const l = sideBtn('exp', 'icons/backpack', '🎒', '탐험', er || '') + sideBtn('deco', 'icons/deco', '🎀', '꾸미기', '');
+    const r = sideBtn('relic', 'ui/urn', '🏺', '유물', relicKeys) + sideBtn('rebirth', 'icons/rebirth', '🔥', '환생', reb)
+      + sideBtn('battle', 'icons/swords', '⚔️', B.st === 'live' ? '반 보스!' : G && G.st === 'live' ? '모둠전!' : '반 보스', B.st === 'live' || (G && G.st === 'live') ? '!' : '', B.st === 'live' || !(G && G.st === 'live') ? 'boss' : 'group');
+    if (L.dataset.h !== l) { L.innerHTML = l; L.dataset.h = l; }
+    if (R.dataset.h !== r) { R.innerHTML = r; R.dataset.h = r; }
+  }
+  function paintProfile() {
+    const s = S(); if (!s) return;
+    const best = EM.equippedPets(s).slice().sort((a, b) => EM.petCps(b) - EM.petCps(a))[0];
+    const key = best ? best.petId + best.tier : '';
+    const av = $('#tbAva');
+    if (av && av.dataset.k !== key) { av.dataset.k = key; av.innerHTML = best ? renderPetVisual(best, { size: 30, max: 1.2, noScale: true }) : '🥚'; }
+    const nm = $('#tbName'); if (nm) nm.textContent = (Auth.user && Auth.user.no ? Auth.user.no + '번 ' : '') + (s.name || '');
+    const tt = $('#tbTitle'); if (tt) tt.textContent = s.title ? '🏅 ' + CT.titleName(s.title) : '';
+  }
+  HOOK.commit.push(() => { paintSides(); paintProfile(); });
+  HOOK.start.push(() => { paintSides(); paintProfile(); });
+  HOOK.screen.push(() => { paintSides(); });
+
+  /* =========================================================
      주기적으로: 배지·알림·학급 정보·응원·보스 문제 공격
      ========================================================= */
   HOOK.start.push(() => {
+    if (S() && S().settings.skin) applySkin(S().settings.skin); else if (S()) S().settings.skin = applySkin(skin0);
     CT.online = Auth.hasCloud();
+
+  /* ---------- 스킨 4종(설정에서 고름, 기기에 기억 + 학생 기록에도) ---------- */
+  const SKINS = [[1, '하늘', '#cfe9ff', '#e09a12'], [2, '민트', '#d3f4e7', '#ff6b5c'], [3, '햇살', '#ffeccd', '#f07d1a'], [4, '라벤더', '#ece0ff', '#c98d1e']];
+  function applySkin(k) {
+    k = [1, 2, 3, 4].includes(+k) ? +k : 1;
+    const b = document.body; b.classList.remove('sk1', 'sk2', 'sk3', 'sk4'); b.classList.add('sk', 'sk' + k);
+    try { localStorage.setItem('eggMaster_skin', String(k)); } catch (e) { /* 저장 못 해도 괜찮음 */ }
+    return k;
+  }
+  let skin0 = 1; try { skin0 = +localStorage.getItem('eggMaster_skin') || 1; } catch (e) { skin0 = 1; }
+  applySkin(skin0);
+  const skinRow = () => `<div class="skin-row"><span class="skin-lbl">스킨</span>${SKINS.map(([k, n, c1, c2]) => `<button class="skin-btn ${document.body.classList.contains('sk' + k) ? 'on' : ''}" data-act="skin" data-v="${k}"><i style="background:linear-gradient(135deg, ${c1} 55%, ${c2} 55%)"></i>${n}</button>`).join('')}</div>`;
+  ACT.skin = el => {
+    const k = applySkin(el.dataset.v);
+    if (S()) { S().settings.skin = k; X.save(); }
+    const row = $('.skin-row'); if (row) row.outerHTML = skinRow();
+    SFX.play('coin');
+  };
     CT.ensure(S());
     goldNext(); UI.furnSig = ''; UI.matesAt = 0; UI.mates = null;
     misBadge();
@@ -1067,7 +1137,8 @@
   HOOK.bossWin.push(() => { misBadge(); });
   HOOK.second.push(now => {
     const s = S(); if (!s) return;
-    if (UI.tab === 'pets' && UI.petSub === 'exp') {
+    paintSides();
+    if (UI.tab === 'exp') {
       let redo = false;
       $$('.exp-t').forEach(e => { const end = +e.dataset.e; if (now >= end) redo = true; else e.textContent = clock(end - now); });
       $$('.exp-bar').forEach(e => { const a = +e.dataset.s, b = +e.dataset.e; e.style.width = Math.min(100, (now - a) / (b - a) * 100) + '%'; });

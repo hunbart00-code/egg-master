@@ -175,7 +175,8 @@ PIXUI = {
 for g in ['common', 'rare', 'epic', 'legendary', 'mythic']:
     PIXUI['g_' + g] = [(f'.pcard.g-{g}', 2, True), (f'.reveal.g-{g}', 2, True), (f'.mini.g-{g}', 1, True), (f'.slot.g-{g}', 1, True), (f'.dex-cell.g-{g}', 1, True)]
 pix_meta = asset_dir / 'pixui' / 'pixui.json'
-if pix_meta.exists():
+PIXUI_ON = False   # v4 어두운 틀 — v5 밝은 스킨(아래)으로 바뀌어 끔
+if PIXUI_ON and pix_meta.exists():
     pm = json.loads(pix_meta.read_text(encoding='utf-8'))
     extra_css.append('/* 도트 UI 틀 */')
     small = []
@@ -194,8 +195,48 @@ if pix_meta.exists():
                 f"{'background:none!important;' if fl else ''}box-shadow:none!important;image-rendering:pixelated;}}")
     extra_css.append('@media (max-width: 820px), (orientation: landscape) and (max-height: 620px) {' + ''.join(small) + '}')
 
+# ---------- v5 밝은 스킨 4종(설정에서 고름): assets/skin/s1~s4 (tools/make_skins.py) ----------
+skin5 = []
+sk_meta_p = asset_dir / 'skin' / 'meta.json'
+if sk_meta_p.exists():
+    sm = json.loads(sk_meta_p.read_text(encoding='utf-8'))
+    SKIN5 = {   # 조각: [(선택자, 테두리 두께 px, 가운데 채움)]
+        'top': [('.topbar', 6, True)], 'dock': [('.dock', 8, True)],
+        'win': [('.panel', 14, True), ('.modal', 14, True), ('.login-box', 14, True), ('.tdash-box', 14, True), ('.stage', 12, False)],
+        'card': [('.q-text', 8, True)],
+        'ans1': [('.choice', 6, True)],
+        'btn': [('.world-chip', 4, True), ('.stage-cps', 4, True)],
+        'ib1': [('.icon-btn', 1, True), ('.side-btn .sb-ico', 1, True), ('.tb-ava', 1, True), ('.modal-x', 1, True), ('.back-btn', 1, True)],
+        'big': [('.tab.tab-big', 1, True)],
+    }
+    small = []
+    for k, m in sm.items():
+        sc = m['scale']
+        for piece, rows in SKIN5.items():
+            key = f'skin/s{k}/{piece}'
+            if key not in assets: continue
+            t, r, b_, l = m[piece]['slice']
+            for sel, bw, fl in rows:
+                iw = f'{round(t*sc)}px {round(r*sc)}px {round(b_*sc)}px {round(l*sc)}px'
+                skin5.append(f"body.sk{k} {sel}{{border-style:solid!important;border-color:transparent!important;border-width:{bw}px!important;"
+                             f"border-image:url({assets[key]}) {t} {r} {b_} {l}{' fill' if fl else ''} / {iw} stretch!important;"
+                             f"{'background:none!important;' if fl else ''}box-shadow:none!important;image-rendering:pixelated;}}")
+                if piece in ('win', 'top', 'dock', 'card', 'ans1') and sc > 1:
+                    s2 = max(1, sc / 2)
+                    small.append(f"body.sk{k} {sel}{{border-image-width:{round(t*s2)}px {round(r*s2)}px {round(b_*s2)}px {round(l*s2)}px!important;}}")
+        # 막대 양끝 장식 위에 글자·버튼이 올라가지 않게 안쪽 여백 = 끝 장식 너비
+        for piece, sel in (('top', '.topbar'), ('dock', '.dock')):
+            t, r, b_, l = m[piece]['slice']
+            pl, pr = max(14, round(l * sc) - 8), max(14, round(r * sc) - 8)
+            pv = max(4, round(t * sc * 0.55) - 8) if piece == 'dock' else 4
+            skin5.append(f"body.sk{k} {sel}{{padding-left:{pl}px!important;padding-right:{pr}px!important;padding-top:{pv}px!important;padding-bottom:{pv}px!important;}}")
+            s2 = max(1, sc / 2)
+            small.append(f"body.sk{k} {sel}{{padding-left:{max(8, round(l * s2) - 6)}px!important;padding-right:{max(8, round(r * s2) - 6)}px!important;padding-top:{max(2, round(t * s2 * 0.55) - 8) if piece == 'dock' else 2}px!important;padding-bottom:{max(2, round(t * s2 * 0.55) - 8) if piece == 'dock' else 2}px!important;}}")
+    skin5.append('@media (max-width: 700px), (orientation: landscape) and (max-height: 620px) {' + ''.join(small) + '}')
+
 html = (src / 'index.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8') + '\n/* ===== assets ===== */\n' + '\n'.join(extra_css)
+css += '\n/* ===== v5 스킨 ===== */\n' + (src / 'skin.css').read_text(encoding='utf-8') + '\n' + '\n'.join(skin5)
 # 걷기 시트: 3줄(S·E·N) × 칸 수
 sprite_cols = {}
 walk_dir = asset_dir / 'walk'

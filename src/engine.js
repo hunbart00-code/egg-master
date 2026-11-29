@@ -10,22 +10,23 @@ const EM = (() => {
   const emit = (type, data) => listeners.forEach(f => { try { f(type, data); } catch (e) { console.error(e); } });
 
   /* ---------------- 큰 수 포맷터 ---------------- */
-  const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  const UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극', '항하사', '아승기', '나유타', '불가사의', '무량대수'];
+  // 큰 수는 우리말 단위(만·억·조·경…)로: 1.23만, 45.6억, 789조
   function fmt(n) {
     if (n == null || Number.isNaN(n)) return '0';
     if (!Number.isFinite(n)) return '∞';
     const neg = n < 0;
     n = Math.abs(n);
     let out;
-    if (n < 1000) {
-      out = (n < 10 && n % 1 !== 0) ? String(Math.floor(n * 10) / 10) : String(Math.floor(n));
+    if (n < 10000) {
+      out = (n < 10 && n % 1 !== 0) ? String(Math.floor(n * 10) / 10) : Math.floor(n).toLocaleString('ko-KR');
     } else {
-      let i = Math.floor(Math.log10(n) / 3);
-      let v = n / Math.pow(10, i * 3);
-      if (v < 1) { i -= 1; v *= 1000; }            // 부동소수 오차 보정
+      let i = Math.floor(Math.log10(n) / 4);
+      let v = n / Math.pow(10, i * 4);
+      if (v < 1) { i -= 1; v *= 10000; }            // 부동소수 오차 보정
       let d = v >= 100 ? 0 : v >= 10 ? 1 : 2;
       let f = Math.floor(v * Math.pow(10, d) + 1e-9) / Math.pow(10, d);
-      if (f >= 1000) { i += 1; f /= 1000; d = 2; }
+      if (f >= 10000) { i += 1; f /= 10000; d = 2; }
       if (i >= UNITS.length) out = n.toExponential(2).replace('e+', 'e');
       else {
         let txt = f.toFixed(d);
@@ -275,12 +276,15 @@ const EM = (() => {
     if (s.totalSolved < WORLDS[w - 1].req) return 'needQuiz';
     return 'unlockable';
   }
+  // 보석은 처음 여는 월드에만(환생 뒤 다시 여는 월드는 코인만)
+  function unlockGems(s, w) { return w > ((s.stats && s.stats.maxWorld) || 1) ? gemCost('unlock', w) : 0; }
   function unlockWorld(s, w) {
     const st = worldStatus(s, w);
     if (st !== 'unlockable') return { ok: false, reason: st };
-    const fee = unlockFee(w);
+    const fee = unlockFee(w), gems = unlockGems(s, w);
     if (s.coins < fee) return { ok: false, reason: 'coins' };
-    s.coins -= fee;
+    if (s.gems < gems) return { ok: false, reason: 'gems' };
+    s.coins -= fee; s.gems -= gems;
     s.unlockedWorld = w;
     s.stats.maxWorld = Math.max(s.stats.maxWorld, w);
     s.settings.viewWorld = w;
@@ -398,18 +402,30 @@ const EM = (() => {
     return { pet, isNew, autoSold, pityHit };
   }
   function hatchOptions(s) { return CONFIG.MULTI_HATCH.slice(); }
+  // 보석 값: kind = egg(개수) / unlock(월드) / evo(e2·e3) / fuse(e4·e5) / slot(지금 산 칸 수) / reroll(coin·premium)
+  function gemCost(kind, x) {
+    const G = CONFIG.GEM_COST;
+    if (kind === 'egg') return typeof G.egg === 'object' ? (G.egg[x] != null ? G.egg[x] : Math.ceil(x * 0.03)) : Math.ceil(G.egg * x - 1e-9);
+    if (kind === 'unlock') return G.unlock[x] || 0;
+    if (kind === 'evo') return G.evo[x] || 0;
+    if (kind === 'fuse') return G.fuse[x] || 0;
+    if (kind === 'slot') return G.slot[x] || 0;
+    if (kind === 'reroll') return G.reroll[x] || 0;
+    return 0;
+  }
   function hatch(s, worldId, count = 1, now = Date.now()) {
     if (!(worldId >= 1 && worldId <= s.unlockedWorld)) return { ok: false, reason: 'locked' };
     if (!hatchOptions(s).includes(count)) return { ok: false, reason: 'count' };
-    const cost = WORLDS[worldId - 1].price * count;
+    const cost = WORLDS[worldId - 1].price * count, gems = gemCost('egg', count);
     if (s.coins < cost) return { ok: false, reason: 'coins' };
+    if (s.gems < gems) return { ok: false, reason: 'gems' };
     if (s.inventory.length >= CONFIG.INVENTORY_MAX) return { ok: false, reason: 'bag' };
-    s.coins -= cost;
+    s.coins -= cost; s.gems -= gems;
     const results = [];
     // 가방이 중간에 차면 거기서 멈추고 남은 알값은 돌려줌(자동 정리로 빠지는 펫은 자리를 안 차지함)
     for (let i = 0; i < count && s.inventory.length < CONFIG.INVENTORY_MAX; i++) results.push(hatchOne(s, 'normal', worldId, now));
     const refunded = count - results.length;
-    if (refunded) s.coins += WORLDS[worldId - 1].price * refunded;
+    if (refunded) { s.coins += WORLDS[worldId - 1].price * refunded; s.gems += gemCost('egg', refunded); }
     s.stats.hatched += results.length;
     return { ok: true, results, refunded };
   }
@@ -507,6 +523,8 @@ const EM = (() => {
     const aw = away(s);
     const list = s.inventory.filter(p => p.petId === petId && p.tier === tier && !aw.has(p.uid)).sort((x, y) => (y.locked - x.locked) || petCps(y) - petCps(x));
     if (list.length < CONFIG.FUSE_NEED) return { ok: false, reason: 'need' };
+    if (s.gems < gemCost('fuse', nt)) return { ok: false, reason: 'gems' };
+    s.gems -= gemCost('fuse', nt);
     const [keep, ...rest] = list.slice(0, CONFIG.FUSE_NEED);
     const gone = new Set(rest.map(p => p.uid));
     s.inventory = s.inventory.filter(p => !gone.has(p.uid));
@@ -558,7 +576,7 @@ const EM = (() => {
     const eq = new Set(s.equippedPetIds);
     return s.inventory.filter(p => nextTier(p.tier))
       .map(p => ({ pet: p, next: nextTier(p.tier), cost: evolveCostNow(s, p), equipped: eq.has(p.uid) }))
-      .map(x => Object.assign(x, { affordable: s.coins >= x.cost }))
+      .map(x => Object.assign(x, { gems: gemCost('evo', x.next), affordable: s.coins >= x.cost && s.gems >= gemCost('evo', x.next) }))
       .sort((a, b) => (b.equipped - a.equipped) || (petCps(b.pet) - petCps(a.pet)));
   }
   function evolve(s, uid, now = Date.now(), opt = {}) {
@@ -566,10 +584,11 @@ const EM = (() => {
     if (!p) return { ok: false, reason: 'none' };
     const nt = nextTier(p.tier);
     if (!nt) return { ok: false, reason: 'max' };
-    const cost = evolveCostNow(s, p);
+    const cost = evolveCostNow(s, p), gems = gemCost('evo', nt);
     if (s.coins < cost) return { ok: false, reason: 'coins' };
+    if (s.gems < gems) return { ok: false, reason: 'gems' };
     const ch = evoChance(s, p, !!opt.useDust);
-    s.coins -= cost;
+    s.coins -= cost; s.gems -= gems;
     s.dust = Math.max(0, (s.dust || 0) - ch.dustUse);
     if (!(rng() < ch.rate)) {
       // 실패: 코인·가루는 쓰이고 모습은 그대로, 대신 그 펫의 다음 확률이 올라감
@@ -627,9 +646,10 @@ const EM = (() => {
     const p = getPet(s, uid);
     if (!p) return { ok: false, reason: 'none' };
     if (mode !== 'premium') mode = 'coin';
-    const cost = rerollCost(s, p, mode);
+    const cost = rerollCost(s, p, mode), gems = gemCost('reroll', mode);
     if (s.coins < cost) return { ok: false, reason: 'coins' };
-    s.coins -= cost;
+    if (s.gems < gems) return { ok: false, reason: 'gems' };
+    s.coins -= cost; s.gems -= gems;
     const old = p.trait;
     p.trait = rollTrait(mode === 'premium' ? CONFIG.PREMIUM_TRAIT_TABLE : TRAIT_TABLE, old);
     s.stats.rerolls += 1;
@@ -718,9 +738,10 @@ const EM = (() => {
   function slotCost(s) { return CONFIG.COIN_SLOT_COSTS[s.upgrades.coinSlots]; }
   function buySlot(s) {
     if (s.upgrades.coinSlots >= CONFIG.COIN_SLOT_COSTS.length || slotCount(s) >= CONFIG.MAX_SLOTS) return { ok: false, reason: 'max' };
-    const c = slotCost(s);
+    const c = slotCost(s), g = gemCost('slot', s.upgrades.coinSlots);
     if (s.coins < c) return { ok: false, reason: 'coins' };
-    s.coins -= c;
+    if (s.gems < g) return { ok: false, reason: 'gems' };
+    s.coins -= c; s.gems -= g;
     s.upgrades.coinSlots += 1;
     return { ok: true };
   }
@@ -870,7 +891,7 @@ const EM = (() => {
     gradeTable, pityMinRank, hatchOptions, hatch, hatchMystery, buyLuck, sellValue,
     dexId, hasDex,
     equip, unequip, autoEquip, toggleFavorite, sellPets, bulkSellTargets,
-    bossReward, givePet,
+    bossReward, givePet, gemCost, unlockGems,
     evolveTargets, evolveCost, evolveCostNow, evolve, nextTier, fuseNext, fuseTargets, fuse, evoChance, dustValue, grindPets,
     rerollCost, reroll, TRAIT_TABLE,
     currentQuestion, answer, parseQuestions, nextQuestion,

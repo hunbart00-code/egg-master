@@ -199,7 +199,7 @@ const CT = (() => {
     const x = rnd();
     if (x < 0.02) return give(s, { keys: 1 }, now);
     if (x < 0.07) return give(s, { box: 1 }, now);
-    if (x < 0.25) return give(s, { gems: 10 + Math.floor(rnd() * 11) }, now);
+    if (x < 0.25) return give(s, { gems: 3 + Math.floor(rnd() * 4) }, now);
     if (x < 0.40) return give(s, { dust: 5 }, now);
     return give(s, { coinMin: 3 }, now);
   }
@@ -231,7 +231,7 @@ const CT = (() => {
     const h = e.min / 60, ratio = Math.min(2, (e.pow || 0) / Math.max(1, e.need || 1)) * (1 + 0.15 * (e.bonus || 0));
     const great = rnd() < Math.min(0.6, 0.1 + 0.25 * Math.max(0, ratio - 0.5));
     const m = (great ? 2 : 1) * Math.max(0.5, Math.min(1.5, ratio));
-    const r = { gems: Math.round(1.5 * h * (1 + e.w / 8) * m), dust: Math.round(2 * h * m), coinMin: Math.max(1, Math.round(h * m)) };
+    const r = { dust: Math.round(3 * h * m), coinMin: Math.max(1, Math.round(1.5 * h * m)) };   // 보석은 퀴즈에서만 크게 벌도록 탐험은 가루·코인
     if (rnd() < 0.04 * h) r.keys = 1;
     if (rnd() < 0.03 * h) r.box = 1;
     return { great, r };
@@ -374,7 +374,7 @@ const CT = (() => {
   }
 
   /* ---------------- 아레나 ---------------- */
-  const ARENA = { perDay: 5, win: { gems: 5 }, trophy: 10 };
+  const ARENA = { perDay: 5, win: { gems: 3 }, trophy: 10 };
   function arenaLeft(s, now = Date.now()) { const a = s.bt.arena; if (a.day !== dayKey(now)) { a.day = dayKey(now); a.used = 0; } return ARENA.perDay - a.used; }
   function arenaUse(s, now = Date.now()) { arenaLeft(s, now); s.bt.arena.used += 1; }
   function arenaWin(s, now = Date.now()) { s.stats.arenaWins += 1; s.trophies = (s.trophies || 0) + ARENA.trophy; return give(s, ARENA.win, now); }

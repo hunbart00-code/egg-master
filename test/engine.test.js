@@ -4,13 +4,16 @@ const { EM, CONFIG, WORLDS, PETS, PETS_BY_WORLD, RELICS, DEX_TOTAL, DEFAULT_QUES
 let pass = 0;
 const t = (name, fn) => { try { fn(); pass++; } catch (e) { console.error('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 
+// 예전 테스트는 보석 값 없이(맨 끝에서 보석 값을 따로 검사)
+const GEM_REAL = JSON.parse(JSON.stringify(CONFIG.GEM_COST));
+CONFIG.GEM_COST = { egg: 0, unlock: [], evo: {}, fuse: {}, slot: [], reroll: {} };
 // 시드 고정 난수
 function seeded(seed) { let x = seed >>> 0; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
 t('fmt', () => {
-  const cases = [[0, '0'], [5, '5'], [5.55, '5.5'], [999, '999'], [1000, '1K'], [1234, '1.23K'], [12345, '12.3K'], [999999, '999K'],
-    [1e6, '1M'], [2.5e7, '25M'], [1.5e10, '15B'], [4e11, '400B'], [1e13, '10T'], [5e14, '500T'], [1e15, '1Qa'], [1.2e18, '1.2Qi'],
-    [3e21, '3Sx'], [100000, '100K'], [1e33, '1Dc'], [1e36, '1.00e36']];
+  const cases = [[0, '0'], [5, '5'], [5.55, '5.5'], [999, '999'], [1000, '1,000'], [9999, '9,999'], [12345, '1.23만'], [123456, '12.3만'], [1234567, '123만'],
+    [12345678, '1234만'], [1e8, '1억'], [2.5e9, '25억'], [1.5e12, '1.5조'], [4e15, '4000조'], [1e16, '1경'], [1.2e18, '120경'],
+    [3e20, '3해'], [1e68, '1무량대수'], [1e80, '1.00e80']];
   for (const [n, s] of cases) assert.strictEqual(EM.fmt(n), s, `${n} → ${EM.fmt(n)} (기대 ${s})`);
 });
 
@@ -351,7 +354,7 @@ t('content: missions · expedition · battle · tower · deco', () => {
   assert.strictEqual(EM.equip(s, bench[0]).reason, 'away');
   assert.strictEqual(EM.sellPets(s, [bench[0]]).count, 0);
   assert.strictEqual(CT.expClaim(s, s.exp[0].id, now + 1000).ok, false);
-  const ex = CT.expClaim(s, s.exp[0].id, now + 61 * 60e3); assert.ok(ex.ok && ex.got.gems > 0);
+  const ex = CT.expClaim(s, s.exp[0].id, now + 61 * 60e3); assert.ok(ex.ok && ex.got.dust > 0);
   // 배틀: 약한 1스테이지는 이기고, 필살기를 쓰면 더 빨리 끝남
   const B = CT.newBattle(s, CT.battleTeam(s), CT.stageFoes(1, 1), 'stage', {});
   assert.ok(CT.quick(B, seeded(3)));
@@ -369,5 +372,19 @@ t('content: missions · expedition · battle · tower · deco', () => {
   assert.ok(CT.buyItem(s, 'f_tent1').ok); assert.ok(CT.placeFurn(s, 0, 'f_tent1'));
   // 친구에게 보여 줄 요약은 작게
   const sh = CT.showcase(s); assert.ok(JSON.stringify(sh).length < 2000);
+});
+t('gem costs: quiz gems needed everywhere', () => {
+  CONFIG.GEM_COST = GEM_REAL;
+  EM.setRng(seeded(5));
+  const s = EM.newState('gem'); s.coins = 1e30; s.gems = 0;
+  assert.strictEqual(EM.hatch(s, 1, 10).reason, 'gems');
+  s.gems = EM.gemCost('egg', 10); assert.ok(EM.hatch(s, 1, 10).ok); assert.strictEqual(s.gems, 0);
+  s.totalSolved = 1e4; s.gems = 0;
+  assert.strictEqual(EM.unlockWorld(s, 2).reason, 'gems');
+  s.gems = 1e6; assert.ok(EM.unlockWorld(s, 2).ok);
+  const p = s.inventory[0]; const g0 = s.gems; EM.evolve(s, p.uid); assert.strictEqual(g0 - s.gems, CONFIG.GEM_COST.evo.e2);
+  s.gems = 0; assert.strictEqual(EM.evolve(s, s.inventory[1].uid).reason, 'gems');
+  assert.strictEqual(EM.reroll(s, p.uid, 'coin').reason, 'gems');
+  assert.strictEqual(EM.buySlot(s).reason, 'gems');
 });
 console.log(`통과(추가 포함) ${pass}개`);

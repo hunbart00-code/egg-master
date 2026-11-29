@@ -176,3 +176,20 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   원본 모음은 assets/_pixellab/content/.
 - 밸런스: `node tools/sim3.js normal` (콘텐츠 보상 포함) / `--base`(없이) / `--pow`(월드별 팀 힘). 보통 학생 W10 ≈ 25h(퀴즈 관문이 결정), 스테이지 10칸은 다음 월드 갈 무렵에 깸.
 - 검사: `node test/engine.test.js`(19개) · `python3 test/content_shot.py`(새 화면 캡처).
+
+## v5 화면 · 밝은 스킨 4종 · 보석 규칙 (2026-11-29)
+- **화면 구조**: 위 막대(.topbar: 내 펫 얼굴·이름/칭호·재화·미션·소리·설정) · 가운데 · 아래 메뉴(.dock: 홈 퀴즈 알 [배틀] 펫 도감 친구).
+  홈 = 놀이터만 + 양옆 버튼(왼쪽 탐험·꾸미기 / 오른쪽 유물·환생·반 보스). 다른 메뉴는 **각자 화면 전체**(놀이터 위에 띄우지 않음).
+  탐험·꾸미기·유물·환생·미션은 ◀ 뒤로 머리줄이 있는 화면. 화면 바꾸기: `UIX.setScreen(tab, sub)` → body.scr-home / data-scr, HOOK.screen.
+- **스킨**: 픽셀랩 UI Creator 키트 4장 `assets/_pixellab/skins/kit1~4.png` → `python3 tools/make_skins.py` → `assets/skin/s1~s4/*.png` + `meta.json`.
+  build.py가 `body.sk1~sk4` 9조각 테두리 규칙을 만들고(막대 양끝 장식만큼 안쪽 여백 자동), `src/skin.css`(배치·색·버튼)를 맨 끝에 붙임.
+  1 하늘 · 2 민트 · 3 햇살 · 4 라벤더. 설정 창에서 고름 → `S.settings.skin` + localStorage `eggMaster_skin`(로그인 화면에도 적용).
+  예전 어두운 v4 틀(PIXUI)은 `PIXUI_ON = False`로 끔.
+- **돈 단위**: `EM.fmt` = 만·억·조·경·해… (1만 미만은 1,234처럼 쉼표).
+- **보석(퀴즈 정답 +3)이 꼭 드는 곳** — `CONFIG.GEM_COST`, `EM.gemCost(kind, x)`:
+  알 한 번 깔 때 1개 1 · 10개 1 · 100개 3 / 월드 **처음** 열 때 10~150(`EM.unlockGems`, 환생 뒤 다시 열 땐 코인만) / 진화 1·2 / 합성 5·12 / 칸 늘리기 20·40·80 / 특성 바꾸기 1·3.
+  화면 버튼은 코인·보석을 함께 보여 주고 `data-cost`·`data-gems`로 둘 다 모자라면 꺼짐. sim3 결과: 보통 W10 24.7h · 천천히 50h · 빠름 16h.
+  시험: `GEM_COST='{"egg":{"1":1,"10":1,"100":3}}' node tools/sim3.js normal`
+- **미스터리 알 부화 연출**: `showHatch`가 `ctx.kind === 'mystery'`이면 `eggs/mystery`·`eggfx/mystery`를 씀(예전엔 숲 알이 나옴).
+- 검사: `python3 test/ui5_shot.py 접두어 가로 세로 1,2,3,4`(화면 캡처) · `python3 test/ui5_audit.py 가로 세로`(글자·그림이 상자 밖으로 나가는 곳, 0이어야 함)
+  · `python3 test/ui5_modals.py`(부화·진화·배틀 창). 크롬북 실제 크기는 1366×657 안팎(주소창 제외).
