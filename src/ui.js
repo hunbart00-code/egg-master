@@ -44,7 +44,10 @@ function renderPetVisual(pet, opt = {}) {
   // 2·3단계 움직임 띠: 무대(walker)에서는 칸을 JS가 넘기고, opt.anim이면 CSS로 저절로 돌아감
   const am = evo && (opt.walker || opt.anim) && typeof ANIM_META !== 'undefined' && ANIM_META[evo] && asset('anim/' + evo) ? ANIM_META[evo] : null;
   // 도트 왕관(우주 최강): 그림마다 머리 꼭대기 자리에, 펫과 같은 점 크기로
-  const crownAt = key => { if (!tr.crown || opt.shadow || !asset('ui/crown_px')) return ''; const h = (typeof HEAD !== 'undefined' && HEAD[key]) || [0.5, 0.12, 64]; return `<span class="pv-crown" style="--hx:${(h[0] * 100).toFixed(2)}%;left:var(--hx);top:${(h[1] * 100).toFixed(2)}%;width:${(15 / h[2] * 100 * 1.1).toFixed(2)}%;background-image:url(${asset('ui/crown_px')})"></span>`; };
+  const hatSrc = opt.hat && !opt.shadow ? asset('deco/' + opt.hat) : null;
+  const hatAt = key => { if (!hatSrc) return ''; const h = (typeof HEAD !== 'undefined' && HEAD[key]) || [0.5, 0.12, 64]; return `<span class="pv-hat" style="left:${(h[0] * 100).toFixed(2)}%;top:${(h[1] * 100).toFixed(2)}%;width:${(24 / h[2] * 100 * 1.1).toFixed(2)}%;background-image:url(${hatSrc})"></span>`; };
+  const crownAt = key => hatAt(key) + crown0(key);
+  const crown0 = key => { if (!tr.crown || opt.shadow || !asset('ui/crown_px')) return ''; const h = (typeof HEAD !== 'undefined' && HEAD[key]) || [0.5, 0.12, 64]; return `<span class="pv-crown" style="--hx:${(h[0] * 100).toFixed(2)}%;left:var(--hx);top:${(h[1] * 100).toFixed(2)}%;width:${(15 / h[2] * 100 * 1.1).toFixed(2)}%;background-image:url(${asset('ui/crown_px')})"></span>`; };
   const animHTML = am ? `<span class="pv-anim${opt.anim ? ' auto' : ''}"><span class="pv-anim-in" style="background-image:url(${asset('anim/' + evo)});--n:${am[0]};--r:${am[1]};--end:${(am[0] / (am[0] - 1) * 100).toFixed(3)}%;${opt.anim ? `animation-duration:${(am[0] * 0.11).toFixed(2)}s;animation-timing-function:steps(${am[0]})` : ''}">${crownAt('anim/' + evo)}</span></span>` : '';
   // 대기 모션(풀 뜯기·깃털 다듬기 등): 무대에서 가끔 한 번씩 — 평소엔 숨김
   const ik = pet.petId + '_' + atier;
@@ -97,12 +100,16 @@ function renderPetVisual(pet, opt = {}) {
   let QCFG = normQcfg(null);
   let BANK = buildBank(QCFG);
   let storageOK = true;
+  // ui2.js(추가 콘텐츠)가 끼어드는 자리
+  const HOOK = { answer: [], commit: [], frame: [], second: [], start: [], alerts: [], hud: [], bossWin: [], evoFlash: [] };
+  const runHook = (k, ...a) => { for (const f of HOOK[k]) { try { f(...a); } catch (e) { console.error(e); } } };
   const UI = {
     tab: 'quiz', shopSub: 'egg', petSub: 'bag', dexSub: 'pets',
     bagFilter: 'all', bagSort: 'cps', enchantUid: null, showProbs: false,
     quizFx: null, teacher: false, sellArm: null, resetArm: false, bulk: null, modal: null, useDust: false, grind: null, millAng: 0,
   };
   const REASON = {
+    away: '탐험 중이에요', slot: '탐험 자리가 없어요', pets: '보낼 펫을 골라 주세요', dust: '진화 가루가 부족해요',
     coins: '코인이 부족해요', gems: '보석이 부족해요', tokens: '환생 토큰이 부족해요', keys: '유물 열쇠가 없어요',
     need: '같은 펫이 더 필요해요', bag: `가방이 가득 찼어요 (${CONFIG.INVENTORY_MAX}마리)! 겹치는 펫을 방출해 주세요`, full: '장착 칸이 가득 찼어요',
     max: '더 이상 올릴 수 없어요', needQuiz: '퀴즈 정답이 더 필요해요', needPrev: '앞 월드를 먼저 열어야 해요',
@@ -121,7 +128,7 @@ function renderPetVisual(pet, opt = {}) {
   /* ---------------- 저장 ---------------- */
   function save() {
     if (!S || !Auth.user) return;
-    const summary = { coins: S.coins, dex: Object.keys(S.dex || {}).length, solved: S.totalSolved, world: S.unlockedWorld, power: Math.round(EM.totalPower ? EM.totalPower(S) : 0) };
+    const summary = { coins: S.coins, dex: S.unlockedDex.length, solved: S.totalSolved, world: S.unlockedWorld, power: Math.round(EM.totalPower ? EM.totalPower(S) : 0), show: CT.showcase(S) };
     if (!Auth.saveRaw(EM.serialize(S), summary)) storageOK = false;
   }
   function loadSave() {
@@ -394,11 +401,12 @@ function renderPetVisual(pet, opt = {}) {
       }
       e.mv = moveOf(p.petId, p.tier);
       if (!canStand(e.mv, e.x, e.y)) { const q = pickPoint(e.mv); e.x = q[0]; e.y = q[1]; e.tx = e.x; e.ty = e.y; e.wait = rand(300, 1500); }
-      const sig = p.tier + p.trait + base;
+      const hat = (S.deco && S.deco.hat[p.uid]) || '';
+      const sig = p.tier + p.trait + base + hat;
       if (e.sig !== sig) {
         e.sig = sig;
         e.el.className = e.el.className.replace(/\bmv-\w+/, 'mv-' + moveOf(p.petId, p.tier));
-        e.el.innerHTML = `<div class="ent-in"><div class="ent-shadow"></div><div class="ent-body">${renderPetVisual(p, { size: base, walker: true, max: 1.3 })}</div></div>`;
+        e.el.innerHTML = `<div class="ent-in"><div class="ent-shadow"></div><div class="ent-body">${renderPetVisual(p, { size: base, walker: true, max: 1.3, hat })}</div></div>`;
         e.sheet = e.el.querySelector('.pv-sheet');
         e.anim = e.el.querySelector('.pv-anim-in'); e.an = e.anim ? +getComputedStyle(e.anim).getPropertyValue('--n') || 1 : 0; e.acol = -1;
         e.idle = e.el.querySelector('.pv-idle-in'); e.idn = e.idle ? +e.idle.style.getPropertyValue('--n') || 0 : 0; e.idleT = -1; e.el.classList.remove('idling');
@@ -432,6 +440,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   function stageFrame(t) {
     if (!S) { Stage.last = t; requestAnimationFrame(stageFrame); return; }
+    runHook('frame', t);
     const dt = Math.min(60, t - (Stage.last || t));
     Stage.last = t;
     const now = Date.now();
@@ -602,6 +611,7 @@ function renderPetVisual(pet, opt = {}) {
     $('[data-tab="pets"]').classList.toggle('alert', pets);
     $('[data-tab="dex"]').classList.toggle('alert', dex);
     if (bossState().st === 'live') $('[data-tab="battle"]').classList.add('alert');
+    runHook('alerts');
   }
 
   /* ---------------- 패널 ---------------- */
@@ -624,6 +634,7 @@ function renderPetVisual(pet, opt = {}) {
     syncStage();
     updateHud();
     updateTabAlerts();
+    runHook('commit');
   }
 
   /* ----- 퀴즈 ----- */
@@ -661,6 +672,7 @@ function renderPetVisual(pet, opt = {}) {
     const r = EM.answer(S, BANK, choice, Date.now());
     if (!r.ok) { fail(r); return; }
     UI.quizFx = r;
+    runHook('answer', r, 'quiz');
     if (r.correct && bossState().st === 'live') { const { dmg } = bossDamage(10); bossAdd(dmg); toast(`⚔️ 퀴즈 일격! ${fmt(dmg)}`, 'gold', 1200); }
     if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600);
     if (r.correct && r.glasses) toast('👓 현자의 안경! 보석 +1', 'good', 1400);
@@ -995,15 +1007,15 @@ function renderPetVisual(pet, opt = {}) {
     h += `<div class="card"><div class="row-between"><h3>장착 ${eq.length}/${slots}칸</h3><button class="btn btn-blue sm" data-act="autoEquip">${ico('icons/auto', '⚡', 18)} 최고 펫 자동 장착</button></div><div class="slots">`;
     for (let i = 0; i < slots; i++) {
       const p = eq[i];
-      h += p ? `<button class="slot filled g-${p.grade}" data-act="pet" data-uid="${p.uid}" title="${esc(petName(p))}">${renderPetVisual(p, { size: 28, max: 1.2 })}</button>` : '<div class="slot"></div>';
+      h += p ? `<button class="slot filled g-${p.grade}" data-act="pet" data-uid="${p.uid}" title="${esc(petName(p))}">${renderPetVisual(p, { size: 28, max: 1.2, hat: S.deco && S.deco.hat[p.uid] })}</button>` : '<div class="slot"></div>';
     }
     if (S.upgrades.coinSlots < CONFIG.COIN_SLOT_COSTS.length && slots < CONFIG.MAX_SLOTS) {
       const c = EM.slotCost(S);
       h += `<button class="slot buy" data-act="buySlot" data-cost="${c}"><b>+1칸</b>${fmt(c)}<br>코인</button>`;
     }
     h += `</div><div class="stat-line"><span>수익 <b>${fmt(EM.idleCps(S))}/초</b></span><span>전투력 <b>${fmt(EM.totalPower(S))}</b></span><span>슬롯 최대 ${CONFIG.MAX_SLOTS}칸 (코인 3칸 + 환생 6칸)</span></div></div>`;
-    h += `<div class="seg">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'grind', '<i class="i-dust"></i> 갈갈이')}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}</div>`;
-    return h + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : UI.petSub === 'grind' ? viewGrind() : viewEnchant());
+    h += `<div class="seg seg6">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'grind', '<i class="i-dust"></i> 갈갈이')}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}${SUB.exp ? seg('petSub', 'exp', SUB.expLabel()) : ''}${SUB.deco ? seg('petSub', 'deco', ico('icons/deco', '🎀', 18) + ' 꾸미기') : ''}</div>`;
+    return h + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : UI.petSub === 'grind' ? viewGrind() : UI.petSub === 'exp' && SUB.exp ? SUB.exp() : UI.petSub === 'deco' && SUB.deco ? SUB.deco() : viewEnchant());
   }
   function sortPets(list) {
     const tierIdx = t => TIERS.findIndex(x => x.id === t);
@@ -1269,12 +1281,15 @@ function renderPetVisual(pet, opt = {}) {
     const u = Auth.user; if (!u || !B.bo) return;
     const mine = (B.rd.by || {})[u.no] || 0;
     if (mine <= 0 || (S.bossClaimed || []).includes(B.bo.id)) return;
-    const r = EM.bossReward(S, B.bo.id, mine / Math.max(1, B.bo.hp));
+    const r = EM.bossReward(S, B.bo.id, mine / Math.max(1, B.bo.hp), Date.now(), B.bo.pet);
     if (!r.ok) return;
     commit();
+    runHook('bossWin', r);
+    const rank = Object.entries(B.rd.by || {}).sort((x, y) => y[1] - x[1]).findIndex(([no]) => String(no) === String(u.no)) + 1;
     openModal(`<div class="evo-show cut-done"><div class="hatch-title">🏆 보스 처치!</div>
       <div class="evo-stage"><div class="evo-new boss-dead">${renderPetVisual({ petId: B.bo.pet, tier: 'e3', trait: 'swift' }, { size: 80, max: 1.2, noScale: true })}</div></div>
-      <div class="pd-stats"><div>보석<b>+${r.gems}</b></div><div>유물 열쇠<b>+${r.keys}</b></div><div>코인<b>+${fmt(r.coins)}</b></div><div>내 데미지<b>${fmt(mine)}</b></div></div>
+      ${r.drop ? `<div class="boss-drop">${renderPetVisual(r.drop, { size: 44, max: 1.2, noScale: true })}<b>${esc(petName(r.drop))}</b><span class="chip">NEW</span></div>` : ''}
+      <div class="pd-stats"><div>보석<b>+${r.gems}</b></div><div>유물 열쇠<b>+${r.keys}</b></div><div>코인<b>+${fmt(r.coins)}</b></div><div>기여도<b>${Math.max(1, Math.round(r.share * 100))}%${rank ? ' · ' + rank + '등' : ''}</b></div></div>
       <div class="modal-acts"><button class="btn btn-blue" data-act="close">좋아!</button></div></div>`, { cls: 'hatch-modal', name: 'boss' });
   }
   function updateBossUI(now = Date.now()) {
@@ -1383,7 +1398,8 @@ function renderPetVisual(pet, opt = {}) {
     }
     return h + '</div>';
   }
-  const VIEWS = { quiz: viewQuiz, shop: viewShop, pets: viewPets, battle: viewBattle, dex: viewDex };
+  const SUB = {};                                  // ui2.js가 채움: exp, deco, battle, friends …
+  const VIEWS = { quiz: viewQuiz, shop: viewShop, pets: viewPets, battle: () => (SUB.battle ? SUB.battle() : viewBattle()), dex: viewDex, friends: () => (SUB.friends ? SUB.friends() : '') };
 
   /* ---------------- 설정 / 시작 / 방치 ---------------- */
   function openSettings() {
@@ -1488,6 +1504,7 @@ function renderPetVisual(pet, opt = {}) {
         if (!t0) t0 = last = now;
         const t = now - t0, dt = Math.min(50, now - last) / 1000; last = now;
         const failing = o.fail && t >= TS;
+        if (!o._snd && t >= TS) { o._snd = true; runHook('evoFlash', !o.fail); }
         // ── 배경
         g.fillStyle = '#0a0820'; g.fillRect(0, 0, W, H);
         if (ROOM) g.drawImage(ROOM, Math.round(cx - ROOM.width / 2), 0);
@@ -1923,7 +1940,7 @@ function renderPetVisual(pet, opt = {}) {
       updateAffordance();
       updateLive(now);
       n += 1;
-      if (n % 5 === 0) updateTabAlerts();
+      if (n % 5 === 0) { updateTabAlerts(); runHook('second', now); }
       if (Auth.user) {
         const gap = UI.tab === 'battle' ? 10000 : 45000;
         if (now - (UI.bossPollAt || 0) > gap) bossPoll();
@@ -2225,6 +2242,7 @@ function renderPetVisual(pet, opt = {}) {
       QCFG = normQcfg(cfg); BANK = buildBank(QCFG); UI.quizFx = null;
       if (UI.tab === 'quiz' && !UI.modal) renderPanel(false);
     }).catch(() => {});
+    runHook('start', fresh);
     if (fresh) openWelcome();
     else if (off && off.amt > 0) openOffline(off);
     else toast(`어서 와요, ${esc(u.name)}님! 🥚`, 'good', 2200);
@@ -2314,7 +2332,7 @@ function renderPetVisual(pet, opt = {}) {
   async function renderTeacher() {
     const root = $('#teacherRoot'); const t = Auth.teacher; if (!root || !t) return;
     const tab = UI.tTab || 'students';
-    const TABS = [['students', '👥', '학생 현황'], ['roster', '📝', '학생 등록'], ['quiz', '❓', '퀴즈 문제'], ['boss', '⚔️', '보스'], ['settings', '⚙️', '학급 설정']];
+    const TABS = [['students', '👥', '학생 현황'], ['roster', '📝', '학생 등록'], ['quiz', '❓', '퀴즈 문제'], ['boss', '⚔️', '보스'], ['play', '🎲', '함께 하기'], ['settings', '⚙️', '학급 설정']];
     const head = `<div class="tdash-head"><div class="ptitle"><h2>${ico('icons/book', '🧑‍🏫', 22)} 교사 화면</h2></div>
         <div class="tdash-who"><b>${esc(t.cls)}</b><span>${esc(t.name)}${t.master ? ' · 관리자 비밀번호로 들어옴' : ''}</span></div>
         <div class="tdash-acts"><button class="btn btn-orange sm" data-act="tPlay">🎮 게임 해 보기</button><button class="btn btn-gray sm" data-act="tLogout">로그아웃</button></div></div>
@@ -2387,6 +2405,7 @@ function renderPetVisual(pet, opt = {}) {
           <p class="note">※ 학생 크롬북마다 넣기 번거로우면 config.js 의 FIREBASE 칸에 넣고 다시 빌드한 파일을 나눠 주세요.</p></details>`;
     }
     if (tab === 'boss') body = teacherBossView(t);
+    if (tab === 'play') body = SUB.teacherPlay ? SUB.teacherPlay(t) : '';
     root.innerHTML = `<div class="tdash-box">${head}<div class="tdash-body" id="tdashBody">${body}</div></div>`;
     clearInterval(UI.tBossIv);
     if (tab === 'boss') {
@@ -2416,6 +2435,13 @@ function renderPetVisual(pet, opt = {}) {
       <p class="note keep">${Auth.hasCloud() ? '반 학생 모두의 게임에 나타나요 (학생 화면은 10~45초 안에 바뀜)' : '온라인 저장이 꺼져 있어서 이 크롬북에만 나타나요'}</p></div>`;
   }
 
+  window.UIX = {
+    get S() { return S; }, UI, ACT, CHANGE, VIEWS, SUB, HOOK, Stage, BANK: () => BANK, renderTeacher, BOSS_PETS, bossName, updateBossUI, bossFlush,
+    openModal, closeModal, toast, commit, renderPanel, save, seg, esc, fmt, ico, stagePop, syncStage, updateHud, updateTabAlerts,
+    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
+    quizPick: () => EM.currentQuestion(S, BANK),
+    quizAnswer: (choice, where) => { const r = EM.answer(S, BANK, choice, Date.now()); if (r.ok) { runHook('answer', r, where || 'battle'); if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600); } return r; },
+  };
   window.EggMaster = {
     get state() { return S; }, renderPetVisual, sceneSVG,
     testEvo: (petId, from, to, fail) => evoCutscene({ oldSrc: evoSpriteSrc(petId, from), newSrc: evoSpriteSrc(petId, to), fail, oldName: evoName(petId, from), newName: evoName(petId, to), tierName: TIER_BY[to].name + ' 진화', failMsg: fail ? '다음 확률 75%' : '' }),

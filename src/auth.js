@@ -361,7 +361,7 @@ const Auth = (() => {
     cls = cleanCls(cls);
     if (fbConfig()) {
       const r = await cloudClassGet(cls);
-      if (r.data) { const v = { boss: r.data.boss || null, raid: r.data.raid || null }; ls.set(BKEY(cls), v); return v; }
+      if (r.data) { keepClass(cls, r.data); const v = { boss: r.data.boss || null, raid: r.data.raid || null }; ls.set(BKEY(cls), v); return v; }
     }
     return ls.get(BKEY(cls), { boss: null, raid: null });
   }
@@ -389,6 +389,63 @@ const Auth = (() => {
     } catch (e) { cloudErr = String(e && e.message || e).slice(0, 120); return false; }
   }
 
+  /* ---------- 학급 함께 하기: 반 목표 · 탑 기록 · 모둠 · 아레나 켜기 · 보스 일정 · 응원 ---------- */
+  // 학급 문서 전체를 받아 두고(보스 확인 때 같이 받음) 화면이 꺼내 씀. 온라인이 없으면 이 기기 localStorage
+  const CKEY = cls => 'eggMaster_cls_' + cls;
+  let classCache = null;
+  const CLASS_FIELDS = ['cg', 'tower', 'groups', 'gw', 'opts', 'bossPlan', 'boss', 'raid', 'arenaTop'];
+  function keepClass(cls, d) { const v = {}; for (const k of CLASS_FIELDS) if (d && d[k] !== undefined) v[k] = d[k]; classCache = { cls, at: Date.now(), d: v }; ls.set(CKEY(cls), v); return v; }
+  async function classData(cls, maxAge = 0) {
+    cls = cleanCls(cls);
+    if (classCache && classCache.cls === cls && Date.now() - classCache.at < maxAge) return classCache.d;
+    if (fbConfig()) { const r = await cloudClassGet(cls); if (r.data) return keepClass(cls, r.data); }
+    const v = ls.get(CKEY(cls), {}); classCache = { cls, at: Date.now(), d: v }; return v;
+  }
+  const setPath = (o, path, val, add) => { const ks = path.split('.'); let x = o; ks.slice(0, -1).forEach(k => { if (!x[k] || typeof x[k] !== 'object') x[k] = {}; x = x[k]; }); const k = ks[ks.length - 1]; x[k] = add ? (x[k] || 0) + val : val; };
+  // set: { '점.경로': 값 } · inc: { '점.경로': 더할 수 }
+  async function classPatch(cls, set = {}, inc = {}) {
+    cls = cleanCls(cls);
+    const local = () => {
+      const v = ls.get(CKEY(cls), {});
+      for (const [k, x] of Object.entries(set)) setPath(v, k, x);
+      for (const [k, x] of Object.entries(inc)) setPath(v, k, x, true);
+      ls.set(CKEY(cls), v); if (classCache && classCache.cls === cls) classCache.d = v;
+    };
+    if (!fbConfig()) { local(); return true; }
+    const c = await connect(); if (!c) return false;          // 온라인이 안 되면 아무것도 안 바꾸고 false → 나중에 다시
+    const data = { ...set }; for (const [k, x] of Object.entries(inc)) data[k] = c.fs.increment(x);
+    try { await c.fs.updateDoc(classRef(c, cls), data); local(); return true; }
+    catch (e) {
+      try { const nested = {}; for (const [k, x] of Object.entries(set)) setPath(nested, k, x); for (const [k, x] of Object.entries(inc)) setPath(nested, k, x); await c.fs.setDoc(classRef(c, cls), nested, { merge: true }); local(); return true; }
+      catch (e2) { cloudErr = String(e2 && e2.message || e2).slice(0, 120); return false; }
+    }
+  }
+  // 친구 응원: 친구 기록 문서의 cheers 를 1 늘림(하루 한 번은 화면이 막음)
+  async function cheer(cls, no) {
+    cls = cleanCls(cls);
+    const k = 'eggMaster_cheers_' + cls + '_' + no; ls.set(k, (ls.get(k, 0) || 0) + 1);
+    if (!fbConfig()) return true;
+    const c = await connect(); if (!c) return false;
+    try { await c.fs.updateDoc(docRef(c, cls, no), { cheers: c.fs.increment(1) }); return true; }
+    catch (e) { cloudErr = String(e && e.message || e).slice(0, 120); return false; }
+  }
+  async function myCheers() {
+    if (!user) return 0;
+    let n = ls.get('eggMaster_cheers_' + user.cls + '_' + user.no, 0) || 0;
+    if (fbConfig() && !user.teacherPlay) { const r = await cloudGet(user.cls, user.no); if (r.data && r.data.cheers > n) n = r.data.cheers; }
+    return n;
+  }
+  // 반 친구 목록(이름·요약·보여 줄 모습). 온라인이 없으면 이 기기에 저장된 친구들
+  async function classmates(cls) {
+    cls = cleanCls(cls);
+    if (fbConfig()) { const l = await cloudList(cls); if (l) return l; }
+    return localList(cls).map(a => {
+      let summary = null;
+      try { const raw = ls.raw(saveKey(cls, a.no)); if (raw && typeof EM !== 'undefined') { const st = EM.normalize(JSON.parse(raw)); summary = { solved: st.totalSolved, world: st.unlockedWorld, power: Math.round(EM.totalPower(st)), show: CT.showcase(st) }; } } catch (e) { /* 무시 */ }
+      return { cls, no: a.no, name: a.name, last: a.last || 0, summary };
+    });
+  }
+
   /* ---------- 교사 도구 ---------- */
   async function resetPin(cls, no, pin = '0000') {
     const h = await hashPin(cls, no, pin);
@@ -405,7 +462,7 @@ const Auth = (() => {
     get user() { return user; },
     get teacher() { return teacher; },
     teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
-    getBoss, setBoss, raidHit,
+    getBoss, setBoss, raidHit, classData, classPatch, cheer, myCheers, classmates, get classCache() { return classCache; },
     bulkCreate, changePin, localSummary, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
     get cloudState() { return fbConfig() ? cloudState : 'off'; },
     get cloudErr() { return cloudErr; },

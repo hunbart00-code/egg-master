@@ -160,3 +160,19 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 목표: 게임한 시간 기준 보통 학생(시간당 정답 120) 차원 월드 ~25h, 빠른 학생(300) ~15h, 천천히(60) ~48h, 도감(궁극·초월) 채우기는 50h+.
 - 확인: `node tools/sim2.js [slow|normal|fast]` — 봇이 퀴즈·부화·진화·합성·환생을 하며 월드 도달 시간을 찍음(40~60분 접속, 미접속 수익 포함).
 - 손잡이: WORLDS.req(퀴즈 관문), WORLDS.price(월드마다 ×60, 수익은 ×20~50이라 뒤로 갈수록 알이 비쌈), CONFIG.UNLOCK_FEE(월드별 해금비 = 알 가격 × 값), EVO_SEC(진화비 = 진화 뒤 그 펫 수익 × 초), COIN_MULT_ADD(+10%/단계), OFFLINE_RATE 0.5, 유물 코인 효과 낮춤.
+
+## 추가 콘텐츠 (2026-11-29) — src/content.js(규칙) + src/ui2.js(화면)
+- **content.js (CT)**: 속성 10종(월드마다, 물→불→얼음→풀→땅→전기→물, 빛↔어둠, 시간은 모두에 ×1.2) · 일일/주간 미션(3개씩, 모두 완료 보상) · 업적 29개 → 칭호 ·
+  황금 펫(접속 중 4~9분마다) · 탐험(장착 안 한 펫 3마리, 30분~4시간, 6월드부터 3자리) · 배틀(3마리, 퀴즈 정답 = 필살기 ×5 + 회복) ·
+  스테이지(월드마다 10칸, 세기는 `WORLD_POW` 표 = sim3 로 잰 '그 월드 들어올 때 팀 힘') · 무한의 탑(층마다 ×1.33, 월요일 초기화, 힘 3배 이하 층은 '빠르게 오르기') ·
+  아레나(친구 팀 스냅샷과 자동 대결, 하루 승리 보상 5번, 져도 손해 없음) · 꾸미기(모자 12 · 가구 12종×4모양, 놀이터 4자리) · `showcase()` = 친구에게 보이는 요약.
+  저장 상태: s.mis · s.ach · s.title · s.exp · s.bt{team,stage,tower,arena} · s.deco{own,hat,place} · s.social(응원·반 목표·모둠 보상 받은 기록). normalize 끝에서 CT.ensure.
+- **ui2.js**: window.UIX(ui.js가 공개한 내부 도구)와 HOOK(answer·commit·frame·second·start·alerts·bossWin·evoFlash)에 끼어듦. SUB.battle·SUB.friends·SUB.exp·SUB.deco·SUB.teacherPlay.
+  효과음 SFX: 진화·희귀·승리는 assets/sfx/*.ogg(힉스필드), 나머지는 WebAudio 칩튠. 설정 창에 켜기/끄기(localStorage eggMaster_sfx).
+- **학급 문서(classes/{학급})** 새 칸: cg{wk,n}(반 목표) · opts{arena,cgGoal} · tower{wk,best,name}(반 최고층) · groups{n,map{번호:모둠}} · gw{id,start,end,pts{g0..}}(모둠 대항전) · bossPlan{on,days,at,min,lv,hp}(보스 정기 출현).
+  Auth.classData / classPatch(set, inc — 온라인 실패면 안 바꾸고 false) / cheer / myCheers / classmates. 학생 기록 문서에는 cheers(받은 응원 수).
+- 교사 화면 [🎲 함께 하기]: 반 목표 · 아레나 켜기/끄기 · 보스 정기 출현 · 모둠 나누기와 대항전 시작/끝.
+- 그림(픽셀랩): `python3 tools/slice_content.py <모음폴더> assets` → icons/el_*·mission·backpack·swords·tower·heart·medal, deco/h_*·f_*, battlefx/*(가로 띠, 칸 수는 ui2.js FX_N).
+  원본 모음은 assets/_pixellab/content/.
+- 밸런스: `node tools/sim3.js normal` (콘텐츠 보상 포함) / `--base`(없이) / `--pow`(월드별 팀 힘). 보통 학생 W10 ≈ 25h(퀴즈 관문이 결정), 스테이지 10칸은 다음 월드 갈 무렵에 깸.
+- 검사: `node test/engine.test.js`(19개) · `python3 test/content_shot.py`(새 화면 캡처).

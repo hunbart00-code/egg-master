@@ -85,7 +85,7 @@ const EM = (() => {
     s.name = name || '';
     s.createdAt = now;
     s.lastActiveAt = now;
-    return s;
+    return typeof CT !== 'undefined' ? CT.ensure(s) : s;
   }
   function normalize(raw) {
     const oldStats = !!(raw && raw.inventory && !(raw.statVer >= 2));
@@ -131,7 +131,7 @@ const EM = (() => {
       s.rebirthTokens += [3, 8, 15].slice(0, Math.min(3, s.upgrades.multiHatchLv)).reduce((a, b) => a + b, 0);
       s.upgrades.multiHatchLv = 0;
     }
-    return s;
+    return typeof CT !== 'undefined' ? CT.ensure(s) : s;
   }
   function newUid(s) {
     s.uidSeq += 1;
@@ -432,8 +432,11 @@ const EM = (() => {
   }
 
   /* ---------------- 장착 / 최애 / 방출 ---------------- */
+  // 탐험 나간 펫(content.js)은 장착·방출·갈기·합성에서 빠짐
+  const away = s => new Set((s.exp || []).flatMap(e => e.pets || []));
   function equip(s, uid) {
     if (!getPet(s, uid)) return { ok: false, reason: 'none' };
+    if (away(s).has(uid)) return { ok: false, reason: 'away' };
     if (s.equippedPetIds.includes(uid)) return { ok: true };
     if (s.equippedPetIds.length >= slotCount(s)) return { ok: false, reason: 'full' };
     s.equippedPetIds.push(uid);
@@ -441,7 +444,8 @@ const EM = (() => {
   }
   function unequip(s, uid) { s.equippedPetIds = s.equippedPetIds.filter(u => u !== uid); return { ok: true }; }
   function autoEquip(s) {
-    const best = [...s.inventory].sort((a, b) => petCps(b) - petCps(a) || petAtk(b) - petAtk(a)).slice(0, slotCount(s));
+    const aw = away(s);
+    const best = s.inventory.filter(p => !aw.has(p.uid)).sort((a, b) => petCps(b) - petCps(a) || petAtk(b) - petAtk(a)).slice(0, slotCount(s));
     s.equippedPetIds = best.map(p => p.uid);
     return { ok: true, count: best.length };
   }
@@ -455,7 +459,7 @@ const EM = (() => {
     return { ok: true, on: true };
   }
   function sellPets(s, uids) {
-    const set = new Set(uids);
+    const aw = away(s), set = new Set(uids.filter(u => !aw.has(u)));
     let total = 0, n = 0;
     s.inventory = s.inventory.filter(p => {
       if (!set.has(p.uid) || p.locked) return true;
@@ -468,8 +472,8 @@ const EM = (() => {
     return { ok: n > 0, total, count: n };
   }
   function bulkSellTargets(s, grades, tiers = ['e1']) {
-    const eq = new Set(s.equippedPetIds);
-    return s.inventory.filter(p => !p.locked && !eq.has(p.uid) && grades.includes(p.grade) && tiers.includes(p.tier)).map(p => p.uid);
+    const eq = new Set(s.equippedPetIds), aw = away(s);
+    return s.inventory.filter(p => !p.locked && !eq.has(p.uid) && !aw.has(p.uid) && grades.includes(p.grade) && tiers.includes(p.tier)).map(p => p.uid);
   }
 
   /* ---------------- 진화 (코인) ---------------- */
@@ -491,7 +495,8 @@ const EM = (() => {
   /** 합성할 수 있는 묶음: 같은 펫·같은 단계(★★★·궁극)가 3마리 이상 */
   function fuseTargets(s) {
     const by = new Map();
-    for (const p of s.inventory) if (fuseNext(p.tier)) { const k = p.petId + '|' + p.tier; (by.get(k) || by.set(k, []).get(k)).push(p); }
+    const aw = away(s);
+    for (const p of s.inventory) if (fuseNext(p.tier) && !aw.has(p.uid)) { const k = p.petId + '|' + p.tier; (by.get(k) || by.set(k, []).get(k)).push(p); }
     return [...by.values()].filter(a => a.length >= CONFIG.FUSE_NEED)
       .map(a => { a.sort((x, y) => petCps(y) - petCps(x)); return { petId: a[0].petId, tier: a[0].tier, next: fuseNext(a[0].tier), pets: a, count: a.length }; })
       .sort((x, y) => TIER_ORDER.indexOf(y.tier) - TIER_ORDER.indexOf(x.tier) || petCps(y.pets[0]) - petCps(x.pets[0]));
@@ -499,7 +504,8 @@ const EM = (() => {
   function fuse(s, petId, tier) {
     const nt = fuseNext(tier);
     if (!nt) return { ok: false, reason: 'max' };
-    const list = s.inventory.filter(p => p.petId === petId && p.tier === tier).sort((x, y) => (y.locked - x.locked) || petCps(y) - petCps(x));
+    const aw = away(s);
+    const list = s.inventory.filter(p => p.petId === petId && p.tier === tier && !aw.has(p.uid)).sort((x, y) => (y.locked - x.locked) || petCps(y) - petCps(x));
     if (list.length < CONFIG.FUSE_NEED) return { ok: false, reason: 'need' };
     const [keep, ...rest] = list.slice(0, CONFIG.FUSE_NEED);
     const gone = new Set(rest.map(p => p.uid));
@@ -536,7 +542,7 @@ const EM = (() => {
   }
   function dustValue(p) { return (CONFIG.DUST_VALUE[p.grade] || 1) * (p.tier === 'e2' ? 3 : p.tier === 'e3' ? 9 : 1); }
   function grindPets(s, uids) {
-    const set = new Set(uids), eq = new Set(s.equippedPetIds);
+    const aw = away(s), set = new Set(uids.filter(u => !aw.has(u))), eq = new Set(s.equippedPetIds);
     let dust = 0, n = 0;
     s.inventory = s.inventory.filter(p => {
       if (!set.has(p.uid) || p.locked || eq.has(p.uid)) return true;
@@ -586,14 +592,28 @@ const EM = (() => {
 
   /* ---------------- 보스전 보상 ---------------- */
   // share: 반 전체 데미지 중 내 몫(0~1). 참여만 해도 기본 보상, 많이 때릴수록 더
-  function bossReward(s, bossId, share, now = Date.now()) {
+  // 보스 보상: 기여도(share)만큼 더. 보스 펫(유아기)은 기여도가 클수록 잘 나옴(12% + 기여도, 최대 60%)
+  function bossReward(s, bossId, share, now = Date.now(), petId = null, rnd = rng) {
     if (!bossId || (s.bossClaimed || []).includes(bossId)) return { ok: false };
     s.bossClaimed = [...(s.bossClaimed || []), bossId].slice(-30);
     const sh = Math.max(0, Math.min(1, share || 0));
     const gems = Math.round(20 + 80 * Math.sqrt(sh)), keys = sh >= 0.1 ? 2 : 1, coins = Math.round(idleCps(s, now) * 600 * (1 + 4 * sh));
     s.gems += gems; s.artifactKeys = (s.artifactKeys || 0) + keys; s.coins += coins;
     s.trophies = (s.trophies || 0) + 1;
-    return { ok: true, gems, keys, coins };
+    s.stats.bossKills = (s.stats.bossKills || 0) + 1;
+    let drop = null;
+    if (petId && PET_BY[petId] && sh > 0 && rnd() < Math.min(0.6, 0.12 + sh)) drop = givePet(s, petId, 'e1');
+    return { ok: true, gems, keys, coins, share: sh, drop };
+  }
+  // 정해진 펫 한 마리 주기(보스 보상 등). 능력치는 지금 연 가장 높은 월드 기준
+  function givePet(s, petId, tier = 'e1') {
+    const def = PET_BY[petId]; if (!def) return null;
+    const pet = makePet(s, def, Math.max(1, s.unlockedWorld), 1, tier, rollTrait());
+    if (pet.grade === 'mythic') catchUp(s, pet);
+    registerDex(s, pet);
+    s.inventory.push(pet);
+    if (s.equippedPetIds.length < slotCount(s)) s.equippedPetIds.push(pet.uid);
+    return pet;
   }
 
   /* ---------------- 마법 부여소 ---------------- */
@@ -850,7 +870,7 @@ const EM = (() => {
     gradeTable, pityMinRank, hatchOptions, hatch, hatchMystery, buyLuck, sellValue,
     dexId, hasDex,
     equip, unequip, autoEquip, toggleFavorite, sellPets, bulkSellTargets,
-    bossReward,
+    bossReward, givePet,
     evolveTargets, evolveCost, evolveCostNow, evolve, nextTier, fuseNext, fuseTargets, fuse, evoChance, dustValue, grindPets,
     rerollCost, reroll, TRAIT_TABLE,
     currentQuestion, answer, parseQuestions, nextQuestion,

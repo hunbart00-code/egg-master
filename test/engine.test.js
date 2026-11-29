@@ -328,4 +328,46 @@ t('grade order: higher grade always earns more (same world, same stage)', () => 
   const again = EM.normalize(JSON.parse(JSON.stringify(old)));
   assert.strictEqual(again.inventory[0].baseCps, old.inventory[0].baseCps);
 });
+t('content: missions · expedition · battle · tower · deco', () => {
+  const CT = G.CT;
+  EM.setRng(seeded(21));
+  const s = EM.newState('c'); s.coins = 1e30; s.gems = 1000;
+  for (let w = 2; w <= 4; w++) assert.ok(EM.unlockWorld(s, w).ok || true);
+  s.unlockedWorld = 4;
+  for (let i = 0; i < 3; i++) EM.hatch(s, 4, 100);
+  EM.autoEquip(s);
+  CT.ensure(s);
+  // 미션: 진행도는 받은 뒤 늘어난 만큼, 다 하면 받기
+  const v0 = CT.missionView(s); assert.strictEqual(v0.daily.length, 3); assert.strictEqual(v0.weekly.length, 3);
+  const m = s.mis.d[0]; const def = CT.DAILY.find(d => d.id === m.id);
+  assert.strictEqual(CT.claimMission(s, m.id).ok, false);
+  const g0 = s.gems; m.base -= m.goal; // 목표만큼 했다고 침
+  const r = CT.claimMission(s, m.id); assert.ok(r.ok); assert.ok(s.gems >= g0 || def.r.gems === undefined);
+  assert.strictEqual(CT.claimMission(s, m.id).ok, false);
+  // 탐험: 장착 안 한 펫만, 보낸 펫은 팔거나 장착할 수 없음, 시간이 지나야 받음
+  const bench = s.inventory.filter(p => !s.equippedPetIds.includes(p.uid)).slice(0, 3).map(p => p.uid);
+  const now = Date.now();
+  assert.ok(CT.expSend(s, 4, 60, bench, now).ok);
+  assert.strictEqual(EM.equip(s, bench[0]).reason, 'away');
+  assert.strictEqual(EM.sellPets(s, [bench[0]]).count, 0);
+  assert.strictEqual(CT.expClaim(s, s.exp[0].id, now + 1000).ok, false);
+  const ex = CT.expClaim(s, s.exp[0].id, now + 61 * 60e3); assert.ok(ex.ok && ex.got.gems > 0);
+  // 배틀: 약한 1스테이지는 이기고, 필살기를 쓰면 더 빨리 끝남
+  const B = CT.newBattle(s, CT.battleTeam(s), CT.stageFoes(1, 1), 'stage', {});
+  assert.ok(CT.quick(B, seeded(3)));
+  const w = CT.stageWin(s, 1, 1); assert.ok(w.first && w.got.gems > 0);
+  assert.strictEqual(CT.stageWin(s, 1, 1).first, false);
+  // 스테이지는 갈수록 강해짐
+  for (let n = 2; n <= 10; n++) assert.ok(CT.stagePow(4, n) > CT.stagePow(4, n - 1));
+  // 무한의 탑: 빠르게 오르기는 힘에 맞는 층까지
+  const to = CT.towerSweepTo(s, 1e9); assert.ok(to > 0);
+  const sw = CT.towerSweep(s, 1e9); assert.strictEqual(sw.to, to); assert.strictEqual(CT.towerState(s).cur, to);
+  // 꾸미기: 가진 개수만큼만 씌울 수 있음
+  CT.addItem(s, 'h_crown');
+  const [a1, a2] = s.equippedPetIds;
+  assert.ok(CT.putHat(s, a1, 'h_crown')); assert.strictEqual(CT.putHat(s, a2, 'h_crown'), false);
+  assert.ok(CT.buyItem(s, 'f_tent1').ok); assert.ok(CT.placeFurn(s, 0, 'f_tent1'));
+  // 친구에게 보여 줄 요약은 작게
+  const sh = CT.showcase(s); assert.ok(JSON.stringify(sh).length < 2000);
+});
 console.log(`통과(추가 포함) ${pass}개`);
