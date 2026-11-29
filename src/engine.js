@@ -448,7 +448,7 @@ const EM = (() => {
   }
 
   /* ---------------- 장착 / 최애 / 방출 ---------------- */
-  // 탐험 나간 펫(content.js)은 장착·방출·갈기·합성에서 빠짐
+  // 탐험 나간 펫(content.js)은 장착·방출·융합·합성에서 빠짐
   const away = s => new Set((s.exp || []).flatMap(e => e.pets || []));
   function equip(s, uid) {
     if (!getPet(s, uid)) return { ok: false, reason: 'none' };

@@ -1438,7 +1438,7 @@ body { background: #0b0d16 !important; }
 .evo-show .modal-acts .btn { font-size: 15px; min-width: 120px; min-height: 42px; }
 .evo-show .pd-stats b { white-space: nowrap; font-size: clamp(15px, 4.4vw, 20px); }
 
-/* ---------- 진화 가루 · 갈갈이 · 합성 · 궁극/초월 ---------- */
+/* ---------- 별가루 · 융합 · 합성 · 궁극/초월 ---------- */
 .i-dust { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; image-rendering: pixelated;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect x='6' y='0' width='1' height='1' fill='%23fff2ff'/%3E%3Crect x='3' y='3' width='2' height='1' fill='%23f3d6ff'/%3E%3Crect x='2' y='4' width='4' height='1' fill='%23d7a9ff'/%3E%3Crect x='1' y='5' width='6' height='1' fill='%23b67cff'/%3E%3Crect x='0' y='6' width='8' height='1' fill='%238a4fe0'/%3E%3Crect x='0' y='7' width='8' height='1' fill='%235b2ca8'/%3E%3C/svg%3E") center / contain no-repeat; }
 .dust-tg { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font: inherit; font-size: 12px; color: var(--muted); background: #141828; border: 0; box-shadow: inset 0 0 0 2px #2d3550; cursor: pointer; }

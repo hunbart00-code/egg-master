@@ -109,7 +109,7 @@ function renderPetVisual(pet, opt = {}) {
     quizFx: null, teacher: false, sellArm: null, resetArm: false, bulk: null, modal: null, useDust: false, grind: null, millAng: 0,
   };
   const REASON = {
-    away: '탐험 중이에요', slot: '탐험 자리가 없어요', pets: '보낼 펫을 골라 주세요', dust: '진화 가루가 부족해요',
+    away: '탐험 중이에요', slot: '탐험 자리가 없어요', pets: '보낼 펫을 골라 주세요', dust: '별가루가 부족해요',
     coins: '코인이 부족해요', gems: '보석이 부족해요 · 퀴즈를 풀어 모아요', tokens: '환생 토큰이 부족해요', keys: '유물 열쇠가 없어요',
     need: '같은 펫이 더 필요해요', bag: `가방이 가득 찼어요 (${CONFIG.INVENTORY_MAX}마리)! 겹치는 펫을 방출해 주세요`, full: '장착 칸이 가득 찼어요',
     max: '더 이상 올릴 수 없어요', needQuiz: '퀴즈 정답이 더 필요해요', needPrev: '앞 월드를 먼저 열어야 해요',
@@ -1044,7 +1044,7 @@ function renderPetVisual(pet, opt = {}) {
       h += `<button class="pt-slot buy" data-act="buySlot" data-cost="${c}" data-gems="${g}"><span class="pt-pv"><b>＋</b></span><span class="pt-plate">${COIN_S}${fmt(c)} ${GEM_S}${g}</span></button>`;
     }
     h += `</div><div class="pt-stats"><span>${COIN_S} <b>${fmt(EM.idleCps(S))}</b>/초</span><span>${ico('icons/swords', '⚔️', 16)} <b>${fmt(EM.totalPower(S))}</b></span><button class="btn btn-blue sm" data-act="autoEquip">${ico('icons/auto', '⚡', 18)} 자동 장착</button></div></div>`;
-    h += `<div class="seg">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'grind', '<i class="i-dust"></i> 갈갈이')}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}</div>`;
+    h += `<div class="seg">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'grind', '<i class="i-dust"></i> 융합')}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}</div>`;
     if (!['bag', 'fuse', 'grind', 'enchant'].includes(UI.petSub)) UI.petSub = 'bag';
     return h + '<div class="tabbody">' + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : UI.petSub === 'grind' ? viewGrind() : viewEnchant()) + '</div>';
   }
@@ -1088,7 +1088,7 @@ function renderPetVisual(pet, opt = {}) {
     const all = EM.evolveTargets(S), fz = EM.fuseTargets(S);
     if (!all.length && !fz.length) return `<div class="card empty"><div class="big">🌟</div>${S.inventory.length ? '진화할 펫이 없어요' : '알을 먼저 부화시켜요'}</div>`;
     let h = `<div class="evo-top">${tierBadge('e2')}<span>×${TIER_BY.e2.mult}</span>${tierBadge('e3')}<span>×${TIER_BY.e3.mult}</span>${tierBadge('e4')}<span>×${TIER_BY.e4.mult}</span>${tierBadge('e5')}<span>×${TIER_BY.e5.mult}</span>
-      <button class="dust-tg ${UI.useDust ? 'on' : ''}" data-act="useDust"><i class="i-dust"></i> 가루 ${fmt(S.dust || 0)} · ${UI.useDust ? '확률 올리기 켬' : '확률 올리기 끔'}</button></div>`;
+      <button class="dust-tg ${UI.useDust ? 'on' : ''}" data-act="useDust"><i class="i-dust"></i> 별가루 ${fmt(S.dust || 0)} · ${UI.useDust ? '확률 올리기 켬' : '확률 올리기 끔'}</button></div>`;
     // 합성: 같은 펫 ★★★·궁극 3마리
     if (fz.length) {
       h += `<div class="card evo-list fuse-box"><div class="fuse-head">합성 <small>★★★ ${CONFIG.FUSE_NEED}마리 → 궁극 · 궁극 ${CONFIG.FUSE_NEED}마리 → 초월</small></div>`;
@@ -1127,29 +1127,26 @@ function renderPetVisual(pet, opt = {}) {
     if (rows.length > shown.length) h += `<p class="evo-more">+${rows.length - shown.length}종 더</p>`;
     return h;
   }
-  /* 맷돌(도트, 캔버스 96×72): 아랫돌·윗돌·손잡이·가루 더미 */
+  /* 융합 마법진(도트, 캔버스 96×72): 바닥 마법진 + 도는 룬 점 + 위에 뜬 별가루 */
   function drawMill(g, ang, pile, drops) {
     g.clearRect(0, 0, 96, 72); g.imageSmoothingEnabled = false;
-    const ell = (cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); g.fillStyle = typeof col === 'function' ? col(y) : col; g.fillRect(Math.round(cx - h), Math.round(cy + y), h * 2, 1); } };
-    const stone = (cx, cy, rx, ry, th, top, side, dark) => {
-      for (let k = th; k > 0; k--) ell(cx, cy + k, rx, ry, k === th ? dark : side);
-      ell(cx, cy, rx, ry, y => (y < -ry / 3 ? top[0] : y < ry / 3 ? top[1] : top[2]));
-      // 돌 무늬(점)
-      g.fillStyle = dark; for (let i = 0; i < 9; i++) { const a = i * 2.4 + ang * (cy < 40 ? 1 : 0), r = (i % 3 + 1) / 4; g.fillRect(Math.round(cx + Math.cos(a) * rx * r), Math.round(cy + Math.sin(a) * ry * r), 1, 1); }
-    };
-    // 가루 더미(오른쪽 아래)
-    if (pile > 0) { const h = Math.min(14, 3 + pile); for (let y = 0; y < h; y++) { const w = Math.round((y + 1) * 1.6); g.fillStyle = y < 2 ? '#f3d6ff' : y % 3 ? '#b67cff' : '#8a4fe0'; g.fillRect(84 - w, 66 - h + y, w * 2, 1); } }
-    stone(44, 46, 34, 11, 8, ['#a9a6b8', '#918ea3', '#7b788e'], '#6a677c', '#3f3c50');
-    // 홈(가루 나오는 곳)
-    g.fillStyle = '#3f3c50'; g.fillRect(74, 48, 6, 3); g.fillStyle = '#b67cff'; if (drops) g.fillRect(77, 51, 2, 2);
-    const hx = 44 + Math.cos(ang) * 19, hy = 34 + Math.sin(ang) * 6;
-    const handle = () => { g.fillStyle = '#5a3418'; g.fillRect(Math.round(hx) - 1, Math.round(hy) - 12, 3, 12); g.fillStyle = '#8b5a2b'; g.fillRect(Math.round(hx), Math.round(hy) - 12, 1, 12); g.fillStyle = '#c98a4b'; g.fillRect(Math.round(hx) - 1, Math.round(hy) - 13, 3, 2); };
-    if (Math.sin(ang) < 0) handle();
-    stone(44, 34, 27, 9, 6, ['#c4c1d2', '#adaabd', '#97949f'], '#7b788e', '#4a475b');
-    g.fillStyle = '#2b2838'; ell(44, 33, 5, 2, '#2b2838');
-    if (Math.sin(ang) >= 0) handle();
+    const ring = (cx, cy, rx, ry, col) => { g.fillStyle = col; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.PI * 2; g.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), 1, 1); } };
+    // 바닥 빛
+    for (let y = -10; y <= 10; y++) { const w = Math.round(34 * Math.sqrt(Math.max(0, 1 - (y / 10) ** 2))); g.fillStyle = drops ? 'rgba(214,170,255,.55)' : 'rgba(214,170,255,.3)'; g.fillRect(48 - w, 54 + y, w * 2, 1); }
+    ring(48, 54, 36, 11, '#8a4fe0'); ring(48, 54, 30, 9, '#d7a9ff'); ring(48, 54, 18, 5.5, '#b67cff');
+    // 도는 룬 점
+    for (let i = 0; i < 8; i++) { const a = ang + i * Math.PI / 4; g.fillStyle = i % 2 ? '#fff2ff' : '#ffd84d'; g.fillRect(Math.round(48 + Math.cos(a) * 33) - 1, Math.round(54 + Math.sin(a) * 10) - 1, 2, 2); }
+    // 위로 오르는 빛줄기
+    if (drops) { g.fillStyle = 'rgba(255,242,255,.35)'; g.fillRect(40, 8, 16, 46); g.fillStyle = 'rgba(255,242,255,.5)'; g.fillRect(45, 8, 6, 46); }
+    // 모인 별가루(반짝이는 별)
+    const n = Math.min(12, Math.floor(pile));
+    for (let i = 0; i < n; i++) {
+      const x = 10 + (i * 37) % 76, y = 8 + (i * 23) % 28, tw = (Math.sin(ang * 2 + i) + 1) / 2;
+      g.fillStyle = tw > .5 ? '#fff2ff' : '#d7a9ff'; g.fillRect(x, y, 1, 1);
+      if (tw > .7) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
+    }
   }
-  // 갈기 연출: 펫이 하나씩 구멍으로 쏙 → 맷돌이 돌고 → 보라 가루가 더미로
+  // 융합 연출: 펫이 하나씩 마법진으로 쏙 → 빛기둥 → 별가루가 반짝
   function grindFx(pets) {
     const cv = $('#grindMill canvas'); if (!cv || RM) return;
     const g = cv.getContext('2d');
@@ -1165,16 +1162,16 @@ function renderPetVisual(pet, opt = {}) {
       // 떨어지는 펫
       imgs.forEach((im, i) => {
         const tt = (t - i * 90) / 380; if (tt < 0 || tt > 1 || !im.complete) return;
-        const sz = Math.max(2, Math.round(18 * (1 - tt * 0.8))), y = Math.round(-14 + tt * 44);
-        g.drawImage(im, 44 - sz / 2, y - sz / 2, sz, sz);
+        const sz = Math.max(2, Math.round(20 * (1 - tt * 0.85))), y = Math.round(-10 + tt * 60);
+        g.drawImage(im, 48 - sz / 2, y - sz / 2, sz, sz);
       });
-      if (k < 1 && Math.random() < 0.8) parts.push({ x: 78, y: 52, vx: Math.random() * 18 - 4, vy: -Math.random() * 20, l: 0 });
-      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l += 16; q.x += q.vx * 0.016; q.y += q.vy * 0.016; q.vy += 80 * 0.016; if (q.l > 500 || q.y > 66) { parts.splice(i, 1); continue; } g.fillStyle = q.l % 3 ? '#d7a9ff' : '#fff2ff'; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); }
+      if (k < 1 && Math.random() < 0.9) parts.push({ x: 48 + Math.random() * 20 - 10, y: 54, vx: Math.random() * 30 - 15, vy: -20 - Math.random() * 30, l: 0 });
+      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l += 16; q.x += q.vx * 0.016; q.y += q.vy * 0.016; q.vy += 10 * 0.016; if (q.l > 600 || q.y < 0) { parts.splice(i, 1); continue; } g.fillStyle = q.l % 3 ? '#d7a9ff' : '#fff2ff'; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); }
       if (k < 1 || parts.length) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
-  /* 갈갈이: 남는 펫을 갈아서 진화 가루로 */
+  /* 융합: 남는 펫들을 마법진에서 합쳐 별가루로 (별가루 = 진화 확률 올리기) */
   function viewGrind() {
     const sel = UI.grind || (UI.grind = { common: true, rare: true, epic: false, legendary: false, mythic: false, e2: false });
     const grades = GRADES.map(g => g.id).filter(k => sel[k]);
@@ -1182,11 +1179,11 @@ function renderPetVisual(pet, opt = {}) {
     const dust = uids.reduce((a, u) => a + EM.dustValue(EM.getPet(S, u)), 0);
     const pv = uids.slice(0, 14).map(u => EM.getPet(S, u));
     return `<div class="card grind-card"><div class="grind-mill" id="grindMill"><canvas width="96" height="72"></canvas></div>
-      <div class="grind-main"><div class="grind-have"><i class="i-dust"></i> 진화 가루 <b>${fmt(S.dust || 0)}</b></div>
+      <div class="grind-main"><div class="grind-have"><i class="i-dust"></i> 별가루 <b>${fmt(S.dust || 0)}</b></div>
       <div class="filters">${GRADES.map(g => `<button class="fchip g g-${g.id} ${sel[g.id] ? 'on' : ''}" data-act="grindToggle" data-k="${g.id}">${g.name}</button>`).join('')}
       <button class="fchip ${sel.e2 ? 'on' : ''}" data-act="grindToggle" data-k="e2">★★ 포함</button></div>
       <div class="grind-pv">${pv.map(p => `<span class="gp g-${p.grade}">${renderPetVisual(p, { size: 22, max: 1, noScale: true })}</span>`).join('')}${uids.length > pv.length ? `<span class="gp more">+${uids.length - pv.length}</span>` : ''}</div>
-      <button class="btn btn-purple grind-go" data-act="grind" ${uids.length ? '' : 'disabled'}>${uids.length}마리 갈기 → <i class="i-dust"></i> ${fmt(dust)}</button></div></div>`;
+      <button class="btn btn-purple grind-go" data-act="grind" ${uids.length ? '' : 'disabled'}>${uids.length}마리 융합 → <i class="i-dust"></i> ${fmt(dust)}</button></div></div>`;
   }
   function viewEnchant() {
     let p = UI.enchantUid && EM.getPet(S, UI.enchantUid);
@@ -1741,7 +1738,7 @@ function renderPetVisual(pet, opt = {}) {
       if (!r.ok) return;
       commit();
       grindFx(pets);
-      toast(`${r.count}마리를 갈아서 진화 가루 +${fmt(r.dust)}`, 'good', 2400);
+      toast(`✨ ${r.count}마리 융합! 별가루 +${fmt(r.dust)}`, 'good', 2400);
     },
     pickEnchant: el => { UI.enchantUid = el.dataset.uid; UI.rerollArm = null; renderPanel(); },
     reroll: el => {

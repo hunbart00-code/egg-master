@@ -67,7 +67,7 @@ const CONFIG = {
   // 진화 성공 확률(다음 단계별) · 실패할 때마다 그 펫의 다음 확률 +15%p
   EVO_RATE: { e2: 0.8, e3: 0.6 },
   EVO_FAIL_BONUS: 0.15,
-  // 갈갈이: 남는 펫을 갈아 '진화 가루'로 → 가루로 진화 확률을 10%p씩 올림
+  // 융합: 남는 펫들을 합쳐 '별가루'로 → 별가루로 진화 확률을 10%p씩 올림
   DUST_VALUE: { common: 1, rare: 3, epic: 8, legendary: 25, mythic: 80 },   // 2단계 펫은 ×3
   DUST_PER_10: { common: 2, rare: 4, epic: 8, legendary: 16, mythic: 30 },   // 3단계로 갈 때는 ×3
 

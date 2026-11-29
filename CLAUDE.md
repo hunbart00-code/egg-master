@@ -209,3 +209,5 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   도감 = 책갈피(월드, `UI.dexW`) + 책 쪽 / 미션 = 게시판 쪽지 + 보물 상자 / 친구 = 트로피 + 보물 상자 길(반 목표) + 친구 카드 /
   탐험 = 지도 위 원정 카드 / 유물 = 신전 위 떠 있는 항아리 + 큰 버튼 / 환생 = 불사조 제단 + 조건 쪽지 + 토큰 상점.
 - 모든 화면 검사: `python3 test/ui5_audit.py 1366 657`(0건) · `ALL=1 python3 test/ui5_shot.py 접두어 1366 657 1,2,3,4`.
+- **융합(예전 '갈갈이')**: 펫 탭 하위 탭 이름은 '융합', 재화 이름은 '별가루'(아이콘 = 반짝 별). 연출은 맷돌 대신 마법진 + 빛기둥(`drawMill`/`grindFx`, 코드 키는 그대로 grind·dust).
+  초등학생용이라 '갈다·가루' 같은 말은 화면에 쓰지 않는다.
