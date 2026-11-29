@@ -622,8 +622,9 @@ function renderPetVisual(pet, opt = {}) {
   function setScreen(tab, sub) {
     if (!tab) return;
     $('.main').classList.remove('big');
+    if (tab === 'battle') UI.btSub = sub || (UI.tab === 'battle' ? UI.btSub : null);   // 아래 메뉴로 오면 모드 고르기부터
+    else if (sub && tab === 'relic') UI.relicSub = sub;
     UI.tab = tab;
-    if (sub) { if (tab === 'battle') UI.btSub = sub; else if (tab === 'relic') UI.relicSub = sub; }
     document.body.dataset.scr = tab;
     document.body.classList.toggle('scr-home', tab === 'home');
     $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
@@ -641,12 +642,20 @@ function renderPetVisual(pet, opt = {}) {
   function seg(key, val, label) {
     return `<button class="${UI[key] === val ? 'on' : ''}" data-act="seg" data-k="${key}" data-v="${val}">${label}</button>`;
   }
-  function renderPanel(keepScroll = true) {
+  // 패널 = 배경 그림(.pscene, 고정) + 내용(.pbody, 스크롤)
+  function panelBody() {
     const el = $('#panel');
-    const st = el.scrollTop;
+    let body = el.querySelector(':scope > .pbody');
+    if (!body) { el.innerHTML = '<div class="pscene"></div><div class="pbody"></div>'; body = el.querySelector('.pbody'); }
+    return body;
+  }
+  function renderPanel(keepScroll = true) {
+    const el = $('#panel'), body = panelBody();
+    const st = body.scrollTop;
     const v = VIEWS[UI.tab] || (SUB[UI.tab] ? () => SUB[UI.tab]() : null);
-    el.innerHTML = v ? v() : '';
-    el.scrollTop = keepScroll ? st : 0;
+    const sc = el.querySelector('.pscene'); if (sc.dataset.scr !== UI.tab) { sc.dataset.scr = UI.tab; sc.className = 'pscene sc-' + UI.tab; }
+    body.innerHTML = v ? v() : '';
+    body.scrollTop = keepScroll ? st : 0;
     const gm = el.querySelector('#grindMill canvas'); if (gm) drawMill(gm.getContext('2d'), UI.millAng, UI.millPile || 0);
     updateAffordance();
     updateLive();
@@ -665,29 +674,26 @@ function renderPetVisual(pet, opt = {}) {
   function viewQuiz() {
     const fx = UI.quizFx;
     const { q, order } = fx ? { q: fx.q, order: fx.order } : EM.currentQuestion(S, BANK);
-    const b = EM.getBonuses(S);
-    const genius = EM.equippedPets(S).filter(p => p.trait === 'genius').length;
     const goal = WORLDS.find(W => W.req > S.totalSolved);
-    let h = `<div class="ptitle"><h2>${ico('tabs/quiz', '📝', 32)} 퀴즈</h2><span class="combo-chip">${pips(S.combo % CONFIG.FEVER_COMBO, EM.isFever(S))}<span>${S.combo}연속 정답</span></span></div>`;
-    h += '<div class="card quiz-card">';
-    if (fx) h += `<div class="q-fb ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S} +${fx.gems}${fx.fever ? ' 🔥 피버!' : ''}` : '아쉬워요!'}</div>`;
-    h += `<div class="q-meta"><span class="chip">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${q.g}학년` : ''}</span><span class="note">누적 정답 ${S.totalSolved}개</span></div>`;
+    const fever = EM.isFever(S);
+    // 칠판(문제) + 색깔 답 4개 + 아래 다음 월드 길
+    let h = `<div class="qz ${fx ? (fx.correct ? 'is-ok' : 'is-no') : ''}"><div class="qz-top">
+      <span class="qz-subj">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${q.g}학년` : ''}</span>
+      <span class="qz-combo ${fever ? 'fever' : ''}">${ico('icons/fever', '🔥', 20)}${pips(S.combo % CONFIG.FEVER_COMBO, fever)}<b>${S.combo}</b></span></div>`;
+    h += `<div class="qz-board"><p class="q-text">${mtext(q.q)}</p>${fx ? `<div class="qz-stamp ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S}+${fx.gems}` : '땡!'}</div>` : ''}</div>`;
     const longC = q.c.some(c => String(c).replace(/\d+\/\d+/g, '').length > 12);
-    h += `<p class="q-text">${mtext(q.q)}</p><div class="choices ${longC ? 'long' : ''}">`;
+    h += `<div class="choices ${longC ? 'long' : ''}">`;
     order.forEach((ci, k) => {
-      let cls = '';
-      if (fx) cls = ci === q.a ? 'right' : (ci === fx.choice ? 'wrong' : 'dim');
+      let cls = 'c' + (k + 1);
+      if (fx) cls += ' ' + (ci === q.a ? 'right' : (ci === fx.choice ? 'wrong' : 'dim'));
       h += `<button class="choice ${cls}" data-act="answer" data-i="${ci}" ${fx ? 'disabled' : ''}><b>${k + 1}</b><span>${mtext(q.c[ci])}</span></button>`;
     });
     h += '</div>';
     if (fx && !fx.correct) h += '<div class="q-cool" id="qcool"></div>';
     if (fx && q.e) h += `<div class="q-explain">💡 ${mtext(q.e)}</div>`;
-    h += '</div><div class="qinfo">';
-    h += `<div class="card hint">${GEM}<span>정답마다 보석 <b>+${Math.round((CONFIG.GEMS_PER_CORRECT + genius) * b.gemMult)}</b>${genius ? ` <span class="chip">🎓 천재 펫 +${genius}</span>` : ''}${b.gemChance ? ` <span class="chip">👓 +1 확률 ${EM.fmtPct(b.gemChance)}</span>` : ''}</span></div>`;
-    h += `<div class="card hint">${ico('icons/fever', '🔥', 24)}<span>${CONFIG.FEVER_COMBO}연속 정답 → <b>${b.feverSec}초 피버!</b> 코인 ×${CONFIG.FEVER_COIN_MULT}, 전설·신화 확률 ×${CONFIG.FEVER_LUCK_MULT}</span></div>`;
     h += goal
-      ? `<div class="card">${ico('icons/map', '🗺️', 24)}<span style="white-space:nowrap">${goal.name} 월드</span><div class="bar"><i style="width:${Math.min(100, S.totalSolved / goal.req * 100)}%"></i></div><span class="note keep">${S.totalSolved}/${goal.req}</span></div>`
-      : '<div class="card">🌌<span>모든 월드의 퀴즈 조건을 달성했어요!</span></div>';
+      ? `<div class="qz-road"><span class="qr-egg">${eggHTML(goal.id, '', 'width:30px;height:37px')}</span><div class="qr-bar"><i style="width:${Math.min(100, S.totalSolved / goal.req * 100)}%"></i><span>${goal.name} 월드까지 ${goal.req - S.totalSolved}문제</span></div></div>`
+      : '<div class="qz-road done">🌌 모든 월드 열기 조건 달성</div>';
     return h + '</div>';
   }
   function doAnswer(choice) {
@@ -707,7 +713,7 @@ function renderPetVisual(pet, opt = {}) {
 
   /* ----- 알 상점 ----- */
   function viewShop() {
-    return `<div class="ptitle"><h2>${ico('tabs/shop', '🥚', 32)} 알 상점</h2><span class="chip">${GEM_S} ${fmt(S.gems)}</span></div>` + viewEggs();
+    return viewEggs();
   }
   function probTable() {
     const t = EM.gradeTable(S, Date.now());
@@ -715,56 +721,54 @@ function renderPetVisual(pet, opt = {}) {
     return `<table class="prob-table"><tr><th>등급</th><th>확률</th></tr>${GRADES.map(g => `<tr><td>${gradeBadge(g.id)}</td><td>${EM.fmtPct(t[g.id] / 100)}</td></tr>`).join('')}</table>
       <p class="note">특성은 따로 뽑아요: 일반 60% · 희귀 25% · 영웅 10% · 전설 4.5% · 신화 0.5%</p>`;
   }
+  /* 알 상점 = 뽑기 배너: 위에 알 줄, 가운데 받침대 위 큰 알, 오른쪽 이름·부화 버튼 */
   function viewEggs() {
-    const opts = EM.hatchOptions(S);
-    if (!opts.includes(S.settings.hatchCount)) S.settings.hatchCount = 1;
-    const n = S.settings.hatchCount;
     const now = Date.now();
     const b = EM.getBonuses(S, now);
     const luckLeft = Math.max(0, (S.luckUntil - now) / 1000);
-    const eggCard = W => {
-      const st = EM.worldStatus(S, W.id);
-      let acts = '', extra = '';
-      if (st === 'open') {
-        acts = `<div class="hatch-btns">${EM.hatchOptions(S).map(k => `<button class="btn ${k === 1 ? '' : k === 10 ? 'btn-blue' : 'btn-purple'} hb" data-act="hatch" data-w="${W.id}" data-n="${k}" data-cost="${W.price * k}" data-gems="${EM.gemCost('egg', k)}"><b>${k}개</b><span>${COIN_S} ${fmt(W.price * k)}</span><span>${GEM_S} ${EM.gemCost('egg', k)}</span></button>`).join('')}</div>`;
-      } else if (st === 'unlockable') {
-        const fee = EM.unlockFee(W.id);
-        acts = `<button class="btn btn-orange wide" data-act="unlock" data-w="${W.id}" data-cost="${fee}" data-gems="${EM.unlockGems(S, W.id)}">${ico('icons/unlock', '🔓', 18)} 열기 ${COIN_S} ${fmt(fee)}${EM.unlockGems(S, W.id) ? ` ${GEM_S} ${EM.unlockGems(S, W.id)}` : ''}</button>`;
-      } else if (st === 'needQuiz') {
-        extra = `<div class="bar"><i style="width:${S.totalSolved / W.req * 100}%"></i></div><p class="sub">${ico('icons/lock', '🔒', 14)} 정답 ${S.totalSolved}/${W.req}</p>`;
-      } else {
-        extra = `<p class="sub">${ico('icons/lock', '🔒', 14)} 정답 ${W.req}</p>`;
-      }
-      return `<div class="card egg-card st-${st}">${eggHTML(W.id, st === 'needPrev' ? 'silhouette' : '')}<div class="egg-info"><h3>${W.id}. ${W.name} 알</h3>
-        <p class="sub">${COIN_S} ${fmt(W.price)} · ${fmt(EM.worldCpsRange(W.id)[0])}~${fmt(EM.worldCpsRange(W.id)[1])}/초</p>${extra}</div>${acts ? `<div class="egg-acts">${acts}</div>` : ''}</div>`;
-    };
-    // 순서: 열 수 있는 월드 → 열린 월드(높은 월드부터) → 미스터리 → 아직 잠긴 월드
-    const byst = st => WORLDS.filter(W => EM.worldStatus(S, W.id) === st);
-    let h = '<div class="egg-cards">';
-    h += byst('unlockable').map(eggCard).join('');
-    h += byst('open').reverse().map(eggCard).join('');
-    h += `<div class="card egg-card st-open egg-mys">${eggHTML(0)}<div class="egg-info"><h3>${ico('icons/sparkle', '✨', 20)} 미스터리 알</h3><p class="sub">희귀 이상 · 스페셜 펫 · 수익 ×${CONFIG.MYSTERY_MULT}</p></div>
-      <div class="egg-acts"><button class="btn btn-pink wide" data-act="mystery" data-gems="${CONFIG.MYSTERY_EGG_GEMS}">${GEM} ${CONFIG.MYSTERY_EGG_GEMS}</button></div></div>`;
-    h += byst('needQuiz').map(eggCard).join('') + byst('needPrev').map(eggCard).join('');
-    h += '</div><div class="shop-more">';
+    const stOf = id => (id === 0 ? 'open' : EM.worldStatus(S, id));
+    let w = UI.shopW;
+    if (w == null || (w !== 0 && !WORLDS[w - 1])) {
+      const up = WORLDS.find(W => stOf(W.id) === 'unlockable'), open = WORLDS.filter(W => stOf(W.id) === 'open');
+      w = (up || open[open.length - 1] || WORLDS[0]).id; UI.shopW = w;
+    }
+    const st = stOf(w);
+    // 알 줄
+    let h = `<div class="egg-rail">${[...WORLDS.map(W => W.id), 0].map(id => {
+      const s2 = stOf(id), lock = s2 === 'needQuiz' || s2 === 'needPrev';
+      return `<button class="er-it st-${s2} ${id === w ? 'on' : ''} ${id ? '' : 'mys'}" data-act="shopW" data-w="${id}">${eggHTML(id, s2 === 'needPrev' ? 'silhouette' : '', 'width:30px;height:37px')}<i>${id || '✨'}</i>${lock ? '<span class="er-lock">🔒</span>' : s2 === 'unlockable' ? '<span class="er-new">!</span>' : ''}</button>`;
+    }).join('')}</div>`;
+    // 배너
+    const W = w ? WORLDS[w - 1] : null;
+    const name = w ? `${W.name} 알` : '미스터리 알';
+    let sub = w ? `${COIN_S} ${fmt(W.price)} · 펫 수익 ${fmt(EM.worldCpsRange(w)[0])}~${fmt(EM.worldCpsRange(w)[1])}/초` : `희귀 이상 · 스페셜 펫 6종 · 수익 ×${CONFIG.MYSTERY_MULT}`;
+    let acts = '';
+    if (!w) acts = `<button class="btn btn-pink big-hb" data-act="mystery" data-gems="${CONFIG.MYSTERY_EGG_GEMS}"><b>1개 부화</b><span>${GEM_S} ${CONFIG.MYSTERY_EGG_GEMS}</span></button>`;
+    else if (st === 'open') acts = `<div class="hatch-btns">${EM.hatchOptions(S).map(k => `<button class="btn ${k === 1 ? '' : k === 10 ? 'btn-blue' : 'btn-purple'} hb" data-act="hatch" data-w="${w}" data-n="${k}" data-cost="${W.price * k}" data-gems="${EM.gemCost('egg', k)}"><b>${k}개</b><span>${COIN_S} ${fmt(W.price * k)}</span><span>${GEM_S} ${EM.gemCost('egg', k)}</span></button>`).join('')}</div>`;
+    else if (st === 'unlockable') { const fee = EM.unlockFee(w), g = EM.unlockGems(S, w); acts = `<button class="btn btn-orange big-hb" data-act="unlock" data-w="${w}" data-cost="${fee}" data-gems="${g}"><b>${ico('icons/unlock', '🔓', 22)} 월드 열기</b><span>${COIN_S} ${fmt(fee)}${g ? ` ${GEM_S} ${g}` : ''}</span></button>`; }
+    else if (st === 'needQuiz') acts = `<div class="eb-lock"><span>${ico('icons/lock', '🔒', 18)} 퀴즈 정답 ${S.totalSolved}/${W.req}</span><div class="bar"><i style="width:${Math.min(100, S.totalSolved / W.req * 100)}%"></i></div><button class="btn btn-blue sm" data-act="tab" data-tab="quiz">퀴즈 풀러 가기</button></div>`;
+    else acts = `<div class="eb-lock"><span>${ico('icons/lock', '🔒', 18)} 앞 월드를 먼저 열어요</span></div>`;
+    h += `<div class="egg-banner st-${st} ${w ? '' : 'mys'}"><div class="eb-stage"><div class="eb-rays"></div><div class="eb-egg">${eggHTML(w, st === 'needPrev' ? 'silhouette' : '', 'width:104px;height:128px')}</div><div class="eb-ped"></div></div>
+      <div class="eb-info"><div class="eb-name">${w ? `<i>${w}</i>` : ''}${esc(name)}</div><p class="eb-sub">${sub}</p>
+      <div class="eb-pity"><span>영웅 확정 ${CONFIG.PITY_EPIC - S.pity.epic}회</span><span>전설 확정 ${CONFIG.PITY_LEGEND - S.pity.legend}회</span>${b.luck > 1 ? `<span class="lk">🍀 ×${fmtMult(b.luck)}</span>` : ''}</div>${acts}</div></div>`;
+    // 아래: 행운 · 확률 · 자동 정리
+    h += '<div class="shop-more">';
     h += `<div class="card lucky-card"><div><h3>${ico('icons/luck', '🍀', 22)} 행운 버프</h3><p class="sub">전설·신화 ×${CONFIG.LUCK_BUFF_MULT} · ${CONFIG.LUCK_BUFF_SEC / 60}분${luckLeft ? ` · <b id="luckLeft"></b>` : ''}</p></div>
       <button class="btn btn-pink" data-act="buyLuck" data-gems="${CONFIG.LUCK_BUFF_GEMS}">${GEM} ${CONFIG.LUCK_BUFF_GEMS}</button></div>`;
-    h += `<div class="card"><div class="row-between"><h3>${ico('icons/dice', '🎲', 22)} 부화 확률</h3><button class="btn btn-white sm" data-act="toggleProbs">${UI.showProbs ? '닫기' : '📊 확률표'}</button></div>
-      <div class="pity"><span>영웅 확정 ${CONFIG.PITY_EPIC - S.pity.epic}회</span><span>전설 확정 ${CONFIG.PITY_LEGEND - S.pity.legend}회</span>${b.luck > 1 ? `<span>🍀 ×${fmtMult(b.luck)}</span>` : ''}</div>${UI.showProbs ? probTable() : ''}</div>`;
+    h += `<div class="card"><div class="row-between"><h3>${ico('icons/dice', '🎲', 22)} 부화 확률</h3><button class="btn btn-white sm" data-act="toggleProbs">${UI.showProbs ? '닫기' : '📊 확률표'}</button></div>${UI.showProbs ? probTable() : ''}</div>`;
     h += autoCleanRow();
     return h + '</div>';
   }
+  // 유물 뽑기 = 신전 제단 위에 떠 있는 항아리 + 큰 버튼 3개
   function viewRelicShop() {
     const cnt = EM.relicCount(S);
-    let h = `<div class="altar"><div class="rays"></div><div class="steps"></div><div class="urn">${ico('ui/urn', '🏺', 96)}</div></div>
-      <div class="card"><p class="note" style="margin-top:0">유물은 <b>환생해도 사라지지 않는</b> 영구 버프예요. 같은 유물이 또 나오면 조각이 쌓여 레벨업(최대 Lv.${CONFIG.RELIC_MAX_LV})! 만렙 유물이 또 나오면 보석 ${CONFIG.RELIC_MAXED_REFUND}개로 돌려받아요.</p>
-      <div class="row">
-        <button class="btn btn-pink" data-act="relic" data-m="one" data-gems="${CONFIG.RELIC_PULL_GEMS}">${GEM} ${CONFIG.RELIC_PULL_GEMS} <small>1회</small></button>
-        <button class="btn btn-purple" data-act="relic" data-m="ten" data-gems="${CONFIG.RELIC_PULL10_GEMS}">${GEM} ${CONFIG.RELIC_PULL10_GEMS} <small>10연차 (10% 할인)</small></button>
-        <button class="btn btn-orange" data-act="relic" data-m="key" ${S.artifactKeys < 1 ? 'disabled' : ''}>${ico('icons/key', '🗝️', 20)} 열쇠 쓰기 <small>${S.artifactKeys}개</small></button>
+    let h = `<div class="rl-stage"><div class="eb-rays"></div><div class="rl-urn">${ico('ui/urn', '🏺', 120)}</div></div>
+      <div class="rl-acts">
+        <button class="btn btn-pink big-hb" data-act="relic" data-m="one" data-gems="${CONFIG.RELIC_PULL_GEMS}"><b>1회</b><span>${GEM_S} ${CONFIG.RELIC_PULL_GEMS}</span></button>
+        <button class="btn btn-purple big-hb" data-act="relic" data-m="ten" data-gems="${CONFIG.RELIC_PULL10_GEMS}"><b>10회</b><span>${GEM_S} ${CONFIG.RELIC_PULL10_GEMS}</span></button>
+        <button class="btn btn-orange big-hb" data-act="relic" data-m="key" ${S.artifactKeys < 1 ? 'disabled' : ''}><b>${ico('icons/key', '🗝️', 22)} 열쇠</b><span>${S.artifactKeys}개</span></button>
       </div>
-      <div class="pity"><span>전설 이상 확정까지 ${CONFIG.RELIC_PITY - S.artifactPity}회</span><span>보유 ${cnt}/${RELICS.length}종</span></div>
-      <p class="note">🗝️ 유물 열쇠는 월드 보스를 물리치면 받아요 (보스 레이드는 곧 열려요)</p></div>`;
+      <div class="eb-pity rl-pity"><span>전설 확정 ${CONFIG.RELIC_PITY - S.artifactPity}회</span><span>모은 유물 ${cnt}/${RELICS.length}</span></div>`;
     h += `<div class="card"><h3>🏛️ 유물 도감 보너스</h3>${relicMilestones()}</div>`;
     h += `<div class="card"><h3>📊 유물 확률</h3><table class="prob-table"><tr><th>등급</th><th>유물</th><th>확률</th></tr>${GRADES.map(g => `<tr><td>${gradeBadge(g.id)}</td><td class="note">${RELICS.filter(R => R.grade === g.id).map(R => rIco(R, 18) + ' ' + R.name).join(', ')}</td><td>${CONFIG.RELIC_TABLE[g.id]}%</td></tr>`).join('')}</table></div>`;
     return h;
@@ -1027,21 +1031,22 @@ function renderPetVisual(pet, opt = {}) {
   function viewPets() {
     const eq = EM.equippedPets(S), slots = EM.slotCount(S);
     const ready = EM.evolveTargets(S).filter(x => x.equipped && x.affordable).length + EM.fuseTargets(S).length;
-    let h = `<div class="ptitle"><h2>${ico('tabs/pets', '🎒', 32)} 펫</h2><span class="chip">가방 ${S.inventory.length}/${CONFIG.INVENTORY_MAX}</span></div>`;
-    h += `<div class="card"><div class="row-between"><h3>장착 ${eq.length}/${slots}칸</h3><button class="btn btn-blue sm" data-act="autoEquip">${ico('icons/auto', '⚡', 18)} 최고 펫 자동 장착</button></div><div class="slots">`;
+    let h = `<div class="ptitle"><h2>${ico('tabs/pets', '🎒', 32)} 펫</h2><span class="chip">${ico('tabs/pets', '🎒', 16)} ${S.inventory.length}/${CONFIG.INVENTORY_MAX}</span></div>`;
+    // 내 팀: 방 바닥 위에 서 있는 펫들
+    h += '<div class="pt-team"><div class="pt-row">';
     for (let i = 0; i < slots; i++) {
       const p = eq[i];
-      h += p ? `<button class="slot filled g-${p.grade}" data-act="pet" data-uid="${p.uid}" title="${esc(petName(p))}">${renderPetVisual(p, { size: 28, max: 1.2, hat: S.deco && S.deco.hat[p.uid] })}</button>` : '<div class="slot"></div>';
+      h += p ? `<button class="pt-slot g-${p.grade}" data-act="pet" data-uid="${p.uid}"><span class="pt-pv">${renderPetVisual(p, { size: 56, max: 1.3, anim: true, hat: S.deco && S.deco.hat[p.uid] })}</span><span class="pt-plate">${esc(petName(p))}</span></button>`
+        : '<div class="pt-slot empty"><span class="pt-pv"></span><span class="pt-plate">빈 자리</span></div>';
     }
     if (S.upgrades.coinSlots < CONFIG.COIN_SLOT_COSTS.length && slots < CONFIG.MAX_SLOTS) {
-      const c = EM.slotCost(S);
-      const g = EM.gemCost('slot', S.upgrades.coinSlots);
-      h += `<button class="slot buy" data-act="buySlot" data-cost="${c}" data-gems="${g}"><b>+1칸</b><span>${COIN_S}${fmt(c)}</span><span>${GEM_S}${g}</span></button>`;
+      const c = EM.slotCost(S), g = EM.gemCost('slot', S.upgrades.coinSlots);
+      h += `<button class="pt-slot buy" data-act="buySlot" data-cost="${c}" data-gems="${g}"><span class="pt-pv"><b>＋</b></span><span class="pt-plate">${COIN_S}${fmt(c)} ${GEM_S}${g}</span></button>`;
     }
-    h += `</div><div class="stat-line"><span>수익 <b>${fmt(EM.idleCps(S))}/초</b></span><span>전투력 <b>${fmt(EM.totalPower(S))}</b></span><span>슬롯 최대 ${CONFIG.MAX_SLOTS}칸 (코인 3칸 + 환생 6칸)</span></div></div>`;
+    h += `</div><div class="pt-stats"><span>${COIN_S} <b>${fmt(EM.idleCps(S))}</b>/초</span><span>${ico('icons/swords', '⚔️', 16)} <b>${fmt(EM.totalPower(S))}</b></span><button class="btn btn-blue sm" data-act="autoEquip">${ico('icons/auto', '⚡', 18)} 자동 장착</button></div></div>`;
     h += `<div class="seg">${seg('petSub', 'bag', ico('tabs/pets', '🎒', 18) + ' 가방')}${seg('petSub', 'fuse', `${ico('icons/fuse', '✨', 18)} 진화${ready ? `<span class="cnt">${ready}</span>` : ''}`)}${seg('petSub', 'grind', '<i class="i-dust"></i> 갈갈이')}${seg('petSub', 'enchant', ico('icons/enchant', '🔮', 18) + ' 마법 부여소')}</div>`;
     if (!['bag', 'fuse', 'grind', 'enchant'].includes(UI.petSub)) UI.petSub = 'bag';
-    return h + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : UI.petSub === 'grind' ? viewGrind() : viewEnchant());
+    return h + '<div class="tabbody">' + (UI.petSub === 'bag' ? viewBag() : UI.petSub === 'fuse' ? viewEvolve() : UI.petSub === 'grind' ? viewGrind() : viewEnchant()) + '</div>';
   }
   function sortPets(list) {
     const tierIdx = t => TIERS.findIndex(x => x.id === t);
@@ -1340,28 +1345,29 @@ function renderPetVisual(pet, opt = {}) {
     if (UI.dexSub !== 'record') UI.dexSub = 'pets';
     const sub = { pets: viewPetDex, record: viewRecord }[UI.dexSub];
     return `<div class="ptitle"><h2>${ico('tabs/dex', '📖', 32)} 도감</h2><span class="chip">${S.unlockedDex.length}/${DEX_TOTAL}</span></div>
-      <div class="seg">${seg('dexSub', 'pets', ico('icons/paw', '🐾', 18) + ' 펫 도감')}${seg('dexSub', 'record', ico('icons/trophy', '🏆', 18) + ' 기록')}</div>` + sub();
+      <div class="seg">${seg('dexSub', 'pets', ico('icons/paw', '🐾', 18) + ' 펫 도감')}${seg('dexSub', 'record', ico('icons/trophy', '🏆', 18) + ' 기록')}</div><div class="tabbody">` + sub() + '</div>';
   }
+  // 펫 도감 = 책: 왼쪽 책갈피(월드) + 오른쪽 쪽(단계 × 펫)
   function viewPetDex() {
-    let h = `<div class="card"><div class="row-between"><h3>펫 도감 ${S.unlockedDex.length}/${DEX_TOTAL}</h3><span class="note">월드 세트 완성 보상: 유아기 ${GEM_S}${CONFIG.DEX_SET_REWARD.e1} · 성장기 ${CONFIG.DEX_SET_REWARD.e2} · 완전체 ${CONFIG.DEX_SET_REWARD.e3}</span></div>
-      <div class="bar" style="margin-top:8px"><i style="width:${S.unlockedDex.length / DEX_TOTAL * 100}%"></i></div><p class="note" style="margin-bottom:0">한 월드의 펫 6종을 같은 단계로 모두 모으면 보석을 받아요. 칸을 누르면 이름이 보여요.</p></div>`;
-    for (const w of [...WORLDS.map(W => W.id), 0]) {
-      const pets = PETS_BY_WORLD[w];
-      const seen = w === 0 || S.stats.maxWorld >= w;
-      const got = pets.reduce((a, p) => a + TIERS.filter(t => EM.hasDex(S, p.id, t.id)).length, 0);
-      h += `<div class="card dex-world"><h3>${eggHTML(w, '', 'width:20px;height:25px')} ${w ? WORLDS[w - 1].name : '스페셜'} <span class="note keep">${got}/${pets.length * TIERS.length}</span></h3><div class="dex-grid">`;
-      for (const t of TIERS) {
-        const done = S.dexRewards.includes(`w${w}_${t.id}`);
-        h += `<div class="dex-rl ${done ? 'done' : ''}">${t.name}${done ? ' ✓' : ''}</div>`;
-        for (const p of pets) {
-          if (EM.hasDex(S, p.id, t.id)) h += `<button class="dex-cell got g-${p.grade}" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}">${renderPetVisual({ petId: p.id, tier: t.id, trait: 'swift' }, { size: 22 })}</button>`;
-          else if (seen && t.id === 'e1') h += `<button class="dex-cell" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}" data-hide="1">${renderPetVisual({ petId: p.id, tier: 'e1', trait: 'swift' }, { size: 22, shadow: true })}</button>`;
-          else h += '<div class="dex-cell q">?</div>';
-        }
+    const ws = [...WORLDS.map(W => W.id), 0];
+    const gotOf = w => PETS_BY_WORLD[w].reduce((a, p) => a + TIERS.filter(t => EM.hasDex(S, p.id, t.id)).length, 0);
+    let w = UI.dexW; if (w == null || !PETS_BY_WORLD[w]) { w = Math.min(S.stats.maxWorld || 1, WORLDS.length); UI.dexW = w; }
+    const pets = PETS_BY_WORLD[w], seen = w === 0 || S.stats.maxWorld >= w, got = gotOf(w);
+    let h = `<div class="dx-top"><span>${ico('tabs/dex', '📖', 20)} 모은 펫</span><div class="bar"><i style="width:${S.unlockedDex.length / DEX_TOTAL * 100}%"></i></div><b>${S.unlockedDex.length}/${DEX_TOTAL}</b>
+      <span class="dx-rw">세트 보상 ${GEM_S}${CONFIG.DEX_SET_REWARD.e1}~</span></div>`;
+    h += `<div class="dx-book"><div class="dx-marks">${ws.map(id => { const g = gotOf(id), tot = PETS_BY_WORLD[id].length * TIERS.length, lock = id !== 0 && (S.stats.maxWorld || 1) < id;
+      return `<button class="dx-mk ${id === w ? 'on' : ''} ${lock ? 'lock' : ''} ${g >= tot ? 'full' : ''}" data-act="dexW" data-w="${id}">${eggHTML(id, lock ? 'silhouette' : '', 'width:20px;height:25px')}<span>${id ? WORLDS[id - 1].name : '스페셜'}</span><i>${g}/${tot}</i></button>`; }).join('')}</div>`;
+    h += `<div class="dx-page"><div class="dx-ph">${eggHTML(w, '', 'width:26px;height:32px')}<b>${w ? WORLDS[w - 1].name : '스페셜'}</b><span>${got}/${pets.length * TIERS.length}</span></div><div class="dex-grid">`;
+    for (const t of TIERS) {
+      const done = S.dexRewards.includes(`w${w}_${t.id}`);
+      h += `<div class="dex-rl ${done ? 'done' : ''}">${t.name}${done ? ' ✓' : ''}</div>`;
+      for (const p of pets) {
+        if (EM.hasDex(S, p.id, t.id)) h += `<button class="dex-cell got g-${p.grade}" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}">${renderPetVisual({ petId: p.id, tier: t.id, trait: 'swift' }, { size: 40, max: 1.1 })}</button>`;
+        else if (seen && t.id === 'e1') h += `<button class="dex-cell" data-act="dexInfo" data-id="${p.id}" data-t="${t.id}" data-hide="1">${renderPetVisual({ petId: p.id, tier: 'e1', trait: 'swift' }, { size: 40, max: 1.1, shadow: true })}</button>`;
+        else h += '<div class="dex-cell q">?</div>';
       }
-      h += '</div></div>';
     }
-    return h;
+    return h + '</div></div></div>';
   }
   function viewRelicDex() {
     let h = `<div class="card"><h3>🏛️ 유물 도감 ${EM.relicCount(S)}/${RELICS.length}</h3>${relicMilestones()}</div><div class="relic-grid">`;
@@ -1402,19 +1408,19 @@ function renderPetVisual(pet, opt = {}) {
       default: return '';
     }
   }
+  // 환생 = 불사조 제단(가운데 불꽃) + 조건 쪽지 + 토큰 상점
   function viewRebirth() {
     const info = EM.rebirthInfo(S);
     const fav = S.favoriteUid && EM.getPet(S, S.favoriteUid);
     const check = (ok, txt) => `<div class="check ${ok ? 'done' : ''}"><span class="ok">${ok ? '✓' : ''}</span><span>${txt}</span></div>`;
-    let h = `<div class="card rb-hero"><div class="row-between"><div><h3>${ico('icons/rebirth', '🔥', 22)} 환생</h3><p class="note" style="margin:2px 0 0">처음부터 다시 시작하는 대신, 영구 업그레이드에 쓰는 환생 토큰을 받아요.</p></div><div class="rb-tokens">${TOKEN}<span>${S.rebirthTokens}</span></div></div>
-      <div class="checks">${check(info.worldOk, `${WORLDS[CONFIG.REBIRTH_MIN_WORLD - 1].name} 알(${CONFIG.REBIRTH_MIN_WORLD}단계) 월드 열기`)}
-      ${check(info.coinsOk, `코인 ${fmt(CONFIG.REBIRTH_MIN_COINS)} 모으기 (지금 ${fmt(S.coins)})`)}
-      ${check(info.gainOk, info.gainOk ? `받을 토큰 +${info.gain}개` : `더 많이 벌어야 토큰이 생겨요${info.nextAt ? ` (누적 코인 ${fmt(info.nextAt)}부터)` : ''}`)}</div>
-      <div class="keep-lose"><div>🔄 <b>처음으로</b><br>코인 · 월드 해금 · 가방의 펫</div><div>💎 <b>그대로</b><br>보석 · 도감 · 정답 수 · 유물 · 트로피 · 장착 칸 · 업그레이드 · ⭐최애 펫</div></div>
-      <div class="row-between" style="margin-top:12px"><span class="row">⭐ 최애: ${fav ? `${renderPetVisual(fav, { size: 22, max: 1 })} ${esc(petName(fav))}` : '없음 (펫 상세에서 지정)'}</span>
-      <button class="btn btn-orange" data-act="rebirth" ${info.can ? '' : 'disabled'}>환생하기${info.gain ? ' +' + info.gain : ''}</button></div>
-      <p class="note" style="margin-bottom:0">지금까지 번 코인이 많을수록 토큰이 많아요. 🪶환생의 깃털·🧭우주의 나침반 유물이 토큰을 늘려 줘요.</p></div>`;
-    h += `<div class="ptitle" style="margin-top:4px"><h2 style="font-size:22px">🛒 환생 토큰 상점</h2><span class="chip">${TOKEN_S} ${S.rebirthTokens}</span></div><div class="up-list">`;
+    let h = `<div class="rb-wrap"><div class="rb-altar"><div class="eb-rays"></div><div class="rb-fire">${ico('icons/rebirth', '🔥', 96)}</div><div class="rb-tok">${TOKEN_S}<b>${S.rebirthTokens}</b></div></div>
+      <div class="rb-card"><div class="checks">${check(info.worldOk, `${WORLDS[CONFIG.REBIRTH_MIN_WORLD - 1].name} 월드 열기`)}
+      ${check(info.coinsOk, `코인 ${fmt(CONFIG.REBIRTH_MIN_COINS)} (지금 ${fmt(S.coins)})`)}
+      ${check(info.gainOk, info.gainOk ? `받을 토큰 +${info.gain}` : `토큰 0개${info.nextAt ? ` · 누적 ${fmt(info.nextAt)}부터` : ''}`)}</div>
+      <div class="keep-lose"><div><b>🔄 처음으로</b><span>코인 · 월드 · 가방 펫</span></div><div><b>💎 그대로</b><span>보석 · 도감 · 유물 · 업그레이드 · ⭐최애</span></div></div>
+      <div class="rb-fav">⭐ ${fav ? `${renderPetVisual(fav, { size: 24, max: 1 })} ${esc(petName(fav))}` : '최애 없음'}</div>
+      <button class="btn btn-orange big-hb" data-act="rebirth" ${info.can ? '' : 'disabled'}><b>${ico('icons/rebirth', '🔥', 22)} 환생하기</b><span>${info.gain ? `${TOKEN_S} +${info.gain}` : '조건을 채워요'}</span></button></div></div>`;
+    h += `<div class="rb-shop-h"><b>${TOKEN_S} 환생 토큰 상점</b><span class="chip">${TOKEN_S} ${S.rebirthTokens}</span></div><div class="up-list">`;
     for (const U of UPGRADES) {
       const lv = S.upgrades[U.key];
       const isMax = lv >= U.max || (U.key === 'slotLv' && EM.slotCount(S) >= CONFIG.MAX_SLOTS);
@@ -1426,7 +1432,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   const SUB = {};                                  // ui2.js가 채움: exp, deco, battle, friends …
   const VIEWS = { home: () => '', quiz: viewQuiz, shop: viewShop, pets: viewPets, battle: () => (SUB.battle ? SUB.battle() : viewBattle()), dex: viewDex, friends: () => (SUB.friends ? SUB.friends() : ''),
-    relic: () => screenHead('relic', `<span class="chip">${GEM_S} ${fmt(S.gems)} · ${ico('icons/key', '🗝️', 16)} ${S.artifactKeys}</span>`) + `<div class="seg">${seg('relicSub', 'pull', ico('ui/urn', '🏺', 18) + ' 유물 뽑기')}${seg('relicSub', 'dex', ico('tabs/dex', '📖', 18) + ' 유물 도감')}</div>` + (UI.relicSub === 'dex' ? viewRelicDex() : viewRelicShop()),
+    relic: () => screenHead('relic', `<span class="chip">${GEM_S} ${fmt(S.gems)} · ${ico('icons/key', '🗝️', 16)} ${S.artifactKeys}</span>`) + `<div class="seg">${seg('relicSub', 'pull', ico('ui/urn', '🏺', 18) + ' 유물 뽑기')}${seg('relicSub', 'dex', ico('tabs/dex', '📖', 18) + ' 유물 도감')}</div>` + (UI.relicSub === 'dex' ? '<div class="tabbody">' + viewRelicDex() + '</div>' : viewRelicShop()),
     rebirth: () => screenHead('rebirth') + viewRebirth(),
     exp: () => screenHead('exp') + (SUB.exp ? SUB.exp() : ''),
     deco: () => screenHead('deco') + (SUB.deco ? SUB.deco() : ''),
@@ -1646,12 +1652,14 @@ function renderPetVisual(pet, opt = {}) {
     hatchAgain: () => { const c = UI.hatch && UI.hatch.ctx; closeModal(); if (!c) return; if (c.kind === 'mystery') doMystery(); else doHatch(c.w, c.count); },
     relic: el => doRelic(el.dataset.m),
     relicAgain: () => { const m = UI.hatch && UI.hatch.mode; closeModal(); if (m) doRelic(m); },
+    shopW: el => { UI.shopW = +el.dataset.w; renderPanel(); },
+    dexW: el => { UI.dexW = +el.dataset.w; renderPanel(); },
     unlock: el => {
       const w = +el.dataset.w;
       const r = EM.unlockWorld(S, w);
       if (!r.ok) return fail(r);
-      toast(`🗺️ ${WORLDS[w - 1].name} 월드가 열렸어요! 새 알을 부화시켜 봐요`, 'good', 3000);
-      commit();
+      toast(`🗺️ ${WORLDS[w - 1].name} 월드가 열렸어요!`, 'good', 3000);
+      UI.shopW = w; commit();
     },
     buyLuck: () => { const r = EM.buyLuck(S); if (!r.ok) return toast(r.reason === 'max' ? `행운 버프는 최대 ${CONFIG.LUCK_BUFF_MAX_SEC / 60}분까지만 겹쳐요` : REASON[r.reason], 'bad'); toast('🍀 행운 버프 시작! 전설·신화 확률 ×2', 'good'); commit(); },
     pet: el => openPet(el.dataset.uid),

@@ -1,5 +1,5 @@
 """v5 화면 캡처: python3 test/ui5_shot.py [접두어] [가로] [세로] [스킨들]"""
-import sys
+import sys, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parent.parent
@@ -26,7 +26,7 @@ with sync_playwright() as p:
         pg.evaluate(f"() => UIX.setScreen('{tab}'{', ' + repr(sub) if sub else ''})"); pg.wait_for_timeout(350)
     for k in skins:
         pg.evaluate(f"() => {{ document.querySelector('[data-act=skin]') ; const s = EggMaster.state; s.settings.skin = {k}; document.body.classList.remove('sk1','sk2','sk3','sk4'); document.body.classList.add('sk{k}'); }}")
-        names = ['home', 'quiz', 'shop', 'pets', 'battle', 'dex', 'friends', 'exp', 'deco', 'relic', 'rebirth', 'missions'] if k == skins[0] else ['home', 'quiz']
+        names = ['home', 'quiz', 'shop', 'pets', 'battle', 'dex', 'friends', 'exp', 'deco', 'relic', 'rebirth', 'missions'] if (k == skins[0] or os.environ.get('ALL')) else ['home', 'quiz']
         for n in names:
             go(n); pg.wait_for_timeout(300 if n != 'home' else 900)
             pg.screenshot(path=str(out / f'{pre}_s{k}_{n}.png'))

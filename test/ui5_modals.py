@@ -28,10 +28,10 @@ with sync_playwright() as p:
         for _ in range(4):
             if not pg.query_selector('#modalBg'): break
             pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
-    pg.evaluate("() => UIX.setScreen('shop')"); pg.wait_for_timeout(300)
+    pg.evaluate("() => { UIX.UI.shopW = 2; UIX.setScreen('shop'); }"); pg.wait_for_timeout(300)
     pg.click('[data-act=hatch][data-n="1"] >> nth=0'); shot('hatch1_a', 600); shot('hatch1_b', 2600); pg.mouse.click(W // 2, H // 2); shot('hatch1_c', 800); esc()
     pg.click('[data-act=hatch][data-n="10"] >> nth=0'); shot('hatch10', 3500); esc()
-    pg.click('[data-act=mystery]'); shot('mystery_a', 900); shot('mystery_b', 2400); esc()
+    pg.evaluate("() => { UIX.UI.shopW = 0; UIX.renderPanel(); }"); pg.wait_for_timeout(200); pg.click('[data-act=mystery]'); shot('mystery_a', 900); shot('mystery_b', 2400); esc()
     pg.evaluate("() => UIX.setScreen('pets')"); pg.wait_for_timeout(300)
     pg.click('.seg button >> nth=1'); shot('evolist', 400)
     btn = pg.query_selector('[data-act=evolve]:not([disabled])')

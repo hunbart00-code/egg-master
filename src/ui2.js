@@ -198,32 +198,32 @@
     if (tab === 'w') return v.weekly.filter(x => x.done && !x.claimed).length + (v.weekly.every(x => x.claimed) && !v.wAll ? 1 : 0);
     return CT.achList(s).filter(a => a.ready).length;
   }
-  function misRow(x) {
+  // 미션 = 게시판에 꽂힌 쪽지들 + 보물 상자
+  function misNote(x, i) {
     const pct = Math.min(100, x.prog / x.goal * 100);
-    return `<div class="mis-row ${x.claimed ? 'got' : x.done ? 'ready' : ''}"><div class="mis-t"><b>${esc(x.text)}</b><div class="bar ${x.done ? 'gold' : ''}"><i style="width:${pct}%"></i></div></div>
-      <span class="mis-n">${fmt(x.prog)}/${fmt(x.goal)}</span>${rewHTML(x.def.r)}
-      ${x.claimed ? '<b class="mis-ok">✓</b>' : `<button class="btn btn-gold sm" data-act="misClaim" data-id="${x.id}" ${x.done ? '' : 'disabled'}>받기</button>`}</div>`;
+    return `<div class="mis-note r${i % 3} ${x.claimed ? 'got' : x.done ? 'ready' : ''}"><i class="mn-pin"></i><b class="mn-t">${esc(x.text)}</b>
+      <div class="mn-p"><div class="bar ${x.done ? 'gold' : ''}"><i style="width:${pct}%"></i></div><span>${fmt(x.prog)}/${fmt(x.goal)}</span></div>
+      <div class="mn-f">${rewHTML(x.def.r)}${x.claimed ? '<b class="mn-ok">완료</b>' : `<button class="btn btn-gold sm" data-act="misClaim" data-id="${x.id}" ${x.done ? '' : 'disabled'}>받기</button>`}</div></div>`;
   }
   function misHTML() {
     const s = S(), v = CT.missionView(s), tab = UI.misTab || 'd';
-    let h = `<div class="mis">
-      <div class="seg">${[['d', '일일'], ['w', '주간'], ['a', '업적']].map(([k, l]) => { const n = misCount(k); return `<button class="${tab === k ? 'on' : ''}" data-act="misTab" data-v="${k}">${l}${n ? `<span class="cnt">${n}</span>` : ''}</button>`; }).join('')}</div>`;
+    let h = `<div class="mis"><div class="seg">${[['d', '일일'], ['w', '주간'], ['a', '업적']].map(([k, l]) => { const n = misCount(k); return `<button class="${tab === k ? 'on' : ''}" data-act="misTab" data-v="${k}">${l}${n ? `<span class="cnt">${n}</span>` : ''}</button>`; }).join('')}</div><div class="mis-board">`;
     if (tab !== 'a') {
       const list = tab === 'd' ? v.daily : v.weekly, all = tab === 'd' ? CT.DAILY_ALL : CT.WEEKLY_ALL, got = tab === 'd' ? v.dAll : v.wAll;
       const done = list.length && list.every(x => x.claimed);
       h += `<p class="mis-left">⏳ ${untilTxt((tab === 'd' ? nextMidnight() : nextMonday()) - Date.now())}</p>`;
-      h += list.map(misRow).join('');
-      h += `<div class="mis-all ${done && !got ? 'ready' : ''} ${got ? 'got' : ''}">${ico('icons/box', '🎁', 34)}<b>모두 완료</b>${rewHTML(all)}
-        ${got ? '<b class="mis-ok">✓</b>' : `<button class="btn btn-gold sm" data-act="misClaim" data-id="${tab === 'd' ? 'dAll' : 'wAll'}" ${done ? '' : 'disabled'}>받기</button>`}</div>`;
+      h += `<div class="mis-notes">${list.map(misNote).join('')}</div>`;
+      h += `<div class="mis-chest ${done && !got ? 'ready' : ''} ${got ? 'got' : ''}"><span class="mc-ico"></span><div class="mc-t"><b>${tab === 'd' ? '오늘' : '이번 주'} 모두 완료</b>${rewHTML(all)}</div>
+        ${got ? '<b class="mn-ok">완료</b>' : `<button class="btn btn-gold" data-act="misClaim" data-id="${tab === 'd' ? 'dAll' : 'wAll'}" ${done ? '' : 'disabled'}>받기</button>`}</div>`;
     } else {
       const al = CT.achList(s).sort((a, b) => (b.ready - a.ready) || (a.got - b.got) || (b.v / b.goal - a.v / a.goal));
       h += `<div class="ach-cur">${ico('icons/medal', '🏅', 26)}<span>칭호</span><b>${s.title ? esc(CT.titleName(s.title)) : '-'}</b>${s.title ? '<button class="btn btn-gray sm" data-act="achTitle" data-id="">떼기</button>' : ''}</div>`;
-      h += al.map(a => `<div class="ach ${a.got ? 'got' : ''} ${a.ready ? 'ready' : ''}"><div class="mis-t"><b class="ach-name">${esc(a.title)}</b><span class="note keep">${esc(a.text)}</span>
-          ${a.got ? '' : `<div class="bar gold"><i style="width:${Math.min(100, a.v / a.goal * 100)}%"></i></div>`}</div>
-          ${a.got ? (s.title === a.id ? '<span class="chip on">달고 있음</span>' : `<button class="btn btn-blue sm" data-act="achTitle" data-id="${a.id}">달기</button>`)
-            : a.ready ? `<button class="btn btn-gold sm" data-act="achClaim" data-id="${a.id}">${GEM_S} ${a.gems}</button>` : `<span class="mis-n">${fmt(a.v)}/${fmt(a.goal)}</span><span class="rw"><span>${GEM_S}${a.gems}</span></span>`}</div>`).join('');
+      h += `<div class="mis-notes ach-notes">${al.map((a, i) => `<div class="mis-note r${i % 3} ${a.got ? 'got' : ''} ${a.ready ? 'ready' : ''}"><i class="mn-pin"></i><b class="mn-t ach-name">${esc(a.title)}</b><span class="mn-d">${esc(a.text)}</span>
+          ${a.got ? '' : `<div class="mn-p"><div class="bar gold"><i style="width:${Math.min(100, a.v / a.goal * 100)}%"></i></div><span>${fmt(a.v)}/${fmt(a.goal)}</span></div>`}
+          <div class="mn-f">${a.got ? (s.title === a.id ? '<span class="chip on">달고 있음</span>' : `<button class="btn btn-blue sm" data-act="achTitle" data-id="${a.id}">칭호 달기</button>`)
+            : a.ready ? `<button class="btn btn-gold sm" data-act="achClaim" data-id="${a.id}">${GEM_S} ${a.gems} 받기</button>` : `<span class="rw"><span>${GEM_S}${a.gems}</span></span>`}</div></div>`).join('')}</div>`;
     }
-    return h + '</div>';
+    return h + '</div></div>';
   }
   SUB.missions = () => misHTML();
   const misOpen = () => { if (UI.tab === 'missions') X.renderPanel(); else X.setScreen('missions'); };
@@ -394,7 +394,8 @@
      ========================================================= */
   SUB.deco = () => {
     const s = S(), sub = UI.decoSub || 'hat';
-    let h = `<div class="seg sub">${X.seg('decoSub', 'hat', '👒 모자')}${X.seg('decoSub', 'furn', '⛲ 가구')}${X.seg('decoSub', 'shop', `${GEM_S} 상점`)}</div>`;
+    const top = `<div class="seg sub">${X.seg('decoSub', 'hat', '👒 모자')}${X.seg('decoSub', 'furn', '⛲ 가구')}${X.seg('decoSub', 'shop', `${GEM_S} 상점`)}</div>`;
+    let h = '';
     if (sub === 'hat') {
       const own = CT.HATS.filter(x => s.deco.own[x.id]);
       const sel = UI.decoHat;
@@ -414,7 +415,7 @@
       const items = grp === 'hat' ? CT.HATS : CT.FURN.filter(x => x.group === grp);
       h += `<div class="card"><div class="deco-shop">${items.map(x => { const c = CT.SHOP_GEMS[x.kind], n = s.deco.own[x.id] || 0; return `<div class="deco-sh">${itemIco(x.id, 52)}<b>${esc(x.name)}</b>${n ? `<span class="chip">${n}개</span>` : ''}<button class="btn btn-pink sm" data-act="decoBuy" data-id="${x.id}" ${s.gems < c ? 'disabled' : ''}>${GEM_S} ${c}</button></div>`; }).join('')}</div></div>`;
     }
-    return h;
+    return top + '<div class="tabbody">' + h + '</div>';
   };
   ACT.decoHat = el => { UI.decoHat = el.dataset.id; X.renderPanel(); };
   ACT.decoPut = el => {
@@ -449,14 +450,33 @@
         return `<span class="bt-slot g-${p.grade}">${renderPetVisual(p, { size: 44, max: 1.2, noScale: true, hat: s.deco.hat[p.uid] })}<span class="bt-sl">${elIco(u.el, 14)}${fmt(u.atk)}${m > 1.01 ? '<i class="up">▲</i>' : m < 0.99 ? '<i class="dn">▼</i>' : ''}</span></span>`; }).join('')}</div></div>`;
   }
   function weakTo(el) { return Object.keys(CT.ELEMENTS).filter(a => a !== 'time' && CT.elMult(a, el) > 1.01); }
-  SUB.battle = () => {
-    const s = S(), sub = UI.btSub || 'stage', B = X.bossState(), gw = gwState();
-    const dot = c => (c ? '<i class="sdot"></i>' : '');
+  // 배틀 = 모드 고르기(그림 카드 4장) → 모드 화면(◀로 돌아옴)
+  const BT_MODES = { stage: ['스테이지', 'icons/swords', '⚔️'], tower: ['무한의 탑', 'icons/tower', '🗼'], arena: ['아레나', 'icons/medal', '🏅'], boss: ['반 보스', '', '👹'], group: ['모둠 대항전', '', '🚩'] };
+  function battleHub(s, B, gw) {
+    const maxW = s.unlockedWorld; let sw = maxW; for (let i = 1; i <= maxW; i++) if ((s.bt.stage[i] || 0) < CT.STAGE_N) { sw = i; break; }
+    const t = CT.towerState(s), nx = planNext();
+    const st = {
+      stage: `${WORLDS[sw - 1].name} ${s.bt.stage[sw] || 0}/${CT.STAGE_N}`,
+      tower: `${(t.cur || 0) + 1}층 도전`,
+      arena: arenaOn() ? `오늘 보상 ${CT.arenaLeft(s)}/${CT.ARENA.perDay}` : '꺼져 있어요',
+      boss: B.st === 'live' ? '지금 나타났어요!' : nx ? `다음 ${nx.label}` : '아직 없어요',
+      group: gw ? (gw.st === 'live' ? '진행 중!' : '끝') : '',
+    };
+    const alert = { boss: B.st === 'live', group: gw && gw.st === 'live', arena: arenaOn() && CT.arenaLeft(s) > 0, tower: false, stage: false };
+    const modes = ['stage', 'tower', 'arena', 'boss'].concat(gw ? ['group'] : []);
     let h = `<div class="ptitle"><h2>${ico('tabs/battle', '⚔️', 32)} 배틀</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} ${fmt(s.trophies || 0)}</span></div>`;
-    h += `<div class="seg bt-seg">${X.seg('btSub', 'stage', ico('icons/swords', '⚔️', 18) + ' 스테이지')}${X.seg('btSub', 'tower', ico('icons/tower', '🗼', 18) + ' 무한의 탑')}${X.seg('btSub', 'arena', ico('icons/medal', '🏅', 18) + ' 아레나')}${X.seg('btSub', 'boss', '👹 반 보스' + dot(B.st === 'live'))}${gw ? X.seg('btSub', 'group', '🚩 모둠' + dot(gw.st === 'live')) : ''}</div>`;
+    h += `<div class="bt-hub n${modes.length}">${modes.map(m => `<button class="bh-card bh-${m} ${alert[m] ? 'alert' : ''}" data-act="seg" data-k="btSub" data-v="${m}"><span class="bh-art"></span>
+      <span class="bh-name">${BT_MODES[m][1] ? ico(BT_MODES[m][1], BT_MODES[m][2], 22) : BT_MODES[m][2]} ${BT_MODES[m][0]}</span><span class="bh-st">${st[m]}</span>${alert[m] ? '<i class="bh-dot">!</i>' : ''}</button>`).join('')}</div>`;
+    return h + teamCard(s);
+  }
+  SUB.battle = () => {
+    const s = S(), sub = UI.btSub, B = X.bossState(), gw = gwState();
+    if (!sub || !BT_MODES[sub] || (sub === 'group' && !gw)) { UI.btSub = null; return battleHub(s, B, gw); }
+    const [name, ic, emo] = BT_MODES[sub];
+    let h = `<div class="ptitle"><button class="back-btn" data-act="seg" data-k="btSub" data-v="">◀</button><h2>${ic ? ico(ic, emo, 30) : emo} ${name}</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} ${fmt(s.trophies || 0)}</span></div>`;
     if (sub === 'tower') h += viewTower(s);
     else if (sub === 'arena') h += viewArena(s);
-    else if (sub === 'group' && gw) h += viewGroup(s, gw);
+    else if (sub === 'group') h += viewGroup(s, gw);
     else if (sub === 'boss') h += viewBossSub();
     else h += viewStage(s);
     return h;
@@ -860,13 +880,13 @@
   }
   function cgGot(s, wk) { const g = s.social.cg; return g && g.wk === wk ? g.got || [] : []; }
   function cgClaimable(s) { const c = cgState(); const got = cgGot(s, c.wk); return CG_TIERS.filter(([f], i) => c.n >= c.goal * f && !got.includes(i)).length; }
+  // 반 목표 = 트로피 + 길 위의 보물 상자 4개
   function cgCard(s) {
-    const c = cgState(), got = cgGot(s, c.wk);
-    return `<div class="card cg-card"><div class="cg-h"><b>🎯 반 목표 · 이번 주 정답</b><span class="chip">⏳ ${untilTxt(nextMonday() - Date.now())}</span></div>
-      <div class="cg-bar"><div class="bar gold"><i style="width:${Math.min(100, c.n / c.goal * 100)}%"></i></div>${CG_TIERS.map(([f]) => `<i class="cg-tick" style="left:${f * 100}%"></i>`).join('')}</div>
-      <div class="cg-n"><b>${fmt(c.n)}</b> / ${fmt(c.goal)}</div>
-      <div class="cg-rw">${CG_TIERS.map(([f, r], i) => { const ok = c.n >= c.goal * f, g = got.includes(i);
-        return `<button class="cg-t ${g ? 'got' : ok ? 'ready' : ''}" data-act="cgClaim" data-i="${i}" ${ok && !g ? '' : 'disabled'}><b>${Math.round(f * 100)}%</b>${rewHTML(r)}${g ? '<i>✓</i>' : ''}</button>`; }).join('')}</div></div>`;
+    const c = cgState(), got = cgGot(s, c.wk), pct = Math.min(100, c.n / c.goal * 100);
+    return `<div class="cg-card"><span class="cg-trophy"></span><div class="cg-main"><div class="cg-h"><b>반 목표 · 이번 주 정답</b><span class="chip">⏳ ${untilTxt(nextMonday() - Date.now())}</span></div>
+      <div class="cg-track"><div class="cg-bar"><i style="width:${pct}%"></i><span>${fmt(c.n)} / ${fmt(c.goal)}</span></div>
+      ${CG_TIERS.map(([f, r], i) => { const ok = c.n >= c.goal * f, g = got.includes(i);
+        return `<button class="cg-t ${g ? 'got' : ok ? 'ready' : ''}" style="left:${f * 100}%" data-act="cgClaim" data-i="${i}" ${ok && !g ? '' : 'disabled'}><span class="cg-box"></span><b>${Math.round(f * 100)}%</b><span class="cg-rw">${rewHTML(r)}</span></button>`; }).join('')}</div></div></div>`;
   }
   ACT.cgClaim = el => {
     const s = S(), c = cgState(), i = +el.dataset.i, [f, r] = CG_TIERS[i];
@@ -940,16 +960,16 @@
     const s = S();
     loadMates();
     const cheered = cheeredToday(s);
-    let h = `<div class="ptitle"><h2>${ico('icons/heart', '💗', 32)} 친구</h2><span class="chip">💗 ${fmt(s.stats.cheersGot)}</span></div>`;
+    let h = `<div class="ptitle"><h2>${ico('icons/heart', '💗', 32)} 친구</h2><span class="chip">${ico('icons/heart', '💗', 16)} ${fmt(s.stats.cheersGot)}</span></div>`;
     h += cgCard(s);
     const rec = towerInfo();
-    if (rec) h += `<div class="card fr-rec">${ico('icons/tower', '🗼', 22)}<span>무한의 탑 반 최고</span><b>${rec.best}층</b><span>${esc(rec.name || '')}</span></div>`;
+    if (rec) h += `<div class="fr-rec">${ico('icons/tower', '🗼', 22)}<span>무한의 탑 반 최고</span><b>${rec.best}층</b><span>${esc(rec.name || '')}</span></div>`;
     const list = UI.mates || [];
-    if (!list.length) h += `<div class="card center-card">${UI.matesLoading ? '⏳' : '🫥'}<h3>${UI.matesLoading ? '불러오는 중' : '아직 친구가 없어요'}</h3></div>`;
+    if (!list.length) h += `<div class="fr-empty"><span class="fr-heart"></span><b>${UI.matesLoading ? '불러오는 중' : '아직 친구가 없어요'}</b></div>`;
     h += `<div class="fr-list">${list.map(m => { const sh = (m.summary && m.summary.show) || {}; const eq = (sh.eq || []).slice(0, 3); const done = cheered.includes(String(m.no));
-      return `<div class="card fr-card"><button class="fr-pets" data-act="frView" data-no="${m.no}">${eq.length ? eq.map(([petId, tier, trait, hat]) => `<span>${renderPetVisual({ petId, tier, trait }, { size: 36, max: 1.2, noScale: true, hat })}</span>`).join('') : '🥚'}</button>
-        <div class="fr-info"><b>${m.no}. ${esc(m.name || '')}</b>${sh.t ? `<span class="chip">🏅 ${esc(CT.titleName(sh.t))}</span>` : ''}<span class="note keep">${sh.w ? esc(WORLDS[sh.w - 1].name) : ''}${sh.tw ? ` · 🗼${sh.tw}층` : ''}</span></div>
-        <button class="fr-cheer ${done ? 'done' : ''}" data-act="frCheer" data-no="${m.no}" ${done ? 'disabled' : ''}>${ico('icons/heart', '💗', 24)}</button></div>`; }).join('')}</div>`;
+      return `<div class="fr-card"><button class="fr-pets" data-act="frView" data-no="${m.no}">${eq.length ? eq.map(([petId, tier, trait, hat]) => `<span>${renderPetVisual({ petId, tier, trait }, { size: 40, max: 1.2, noScale: true, hat })}</span>`).join('') : X.eggHTML(1, '', 'width:30px;height:37px')}</button>
+        <div class="fr-info"><b>${m.no}. ${esc(m.name || '')}</b>${sh.t ? `<span class="fr-t">🏅 ${esc(CT.titleName(sh.t))}</span>` : ''}<span class="fr-w">${sh.w ? esc(WORLDS[sh.w - 1].name) : ''}${sh.tw ? ` · 🗼${sh.tw}층` : ''}</span></div>
+        <button class="fr-cheer ${done ? 'done' : ''}" data-act="frCheer" data-no="${m.no}" ${done ? 'disabled' : ''}><span class="fr-heart"></span></button></div>`; }).join('')}</div>`;
     return h;
   };
   ACT.frCheer = async el => {

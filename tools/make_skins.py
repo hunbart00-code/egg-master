@@ -80,6 +80,27 @@ def main():
             info['lum'] = round(0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])
             info['size'] = list(cr.size)
             cr.save(d / f'{n}.png'); m[n] = info
+            if n == 'win':   # 틀만 남긴 판(가운데 채움 투명) — 메뉴 화면에서 배경 그림 위에 덮는 용
+                o = cr.copy(); op = o.load(); W, H = o.size
+                seen = set([(W // 2, H // 2)]); st = [(W // 2, H // 2)]
+                while st:
+                    x, y = st.pop(); c = op[x, y]
+                    for u, v in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if 0 <= u < W and 0 <= v < H and (u, v) not in seen:
+                            c2 = op[u, v]
+                            if c2[3] > 0 and sum(abs(a - b) for a, b in zip(c[:3], c2[:3])) < 75:
+                                seen.add((u, v)); st.append((u, v))
+                for (x, y) in seen: op[x, y] = (0, 0, 0, 0)
+                o.save(d / 'win_o.png'); m['win_o'] = dict(info)
+                al = o.split()[3].load()
+                def run(vals):   # 바깥 투명을 지나 처음 불투명 띠가 끝나는 곳
+                    i = 0
+                    while i < len(vals) and vals[i] == 0: i += 1
+                    while i < len(vals) and vals[i] > 0: i += 1
+                    return i
+                bl = run([al[x, H // 2] for x in range(W)]); br = run([al[W - 1 - x, H // 2] for x in range(W)])
+                bt = run([al[W // 2, y] for y in range(H)]); bb = run([al[W // 2, H - 1 - y] for y in range(H)])
+                m['win_o']['band'] = [bt, br, bb, bl]
         meta[k] = m
     (root / 'assets/skin/meta.json').write_text(json.dumps(meta, ensure_ascii=False), encoding='utf-8')
     print(json.dumps({k: {n: v['slice'] for n, v in m.items() if n != 'scale'} for k, m in meta.items()}, ensure_ascii=False)[:600])

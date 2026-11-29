@@ -193,3 +193,19 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - **미스터리 알 부화 연출**: `showHatch`가 `ctx.kind === 'mystery'`이면 `eggs/mystery`·`eggfx/mystery`를 씀(예전엔 숲 알이 나옴).
 - 검사: `python3 test/ui5_shot.py 접두어 가로 세로 1,2,3,4`(화면 캡처) · `python3 test/ui5_audit.py 가로 세로`(글자·그림이 상자 밖으로 나가는 곳, 0이어야 함)
   · `python3 test/ui5_modals.py`(부화·진화·배틀 창). 크롬북 실제 크기는 1366×657 안팎(주소창 제외).
+
+## v6 메뉴 화면 디자인 (2026-11-29) — 화면마다 배경 그림 + 게임식 배치
+- **패널 구조**: `#panel` = `.pscene`(배경 그림, 고정) + `.pbody`(내용, 스크롤) + `::after`(스킨 틀 `win_o` = 가운데를 비운 틀, 맨 위).
+  틀 두께는 make_skins.py가 `band`로 재서 build.py가 `--fbt/--fbr/--fbb/--fbl`로 넣음(내용이 틀 밑으로 안 들어감).
+- **배경 그림(제미나이)**: 16:9 도트 장면 → `python3 tools/pixelize.py 원본.png assets/scene/<화면>.png`(가로 352로 줄이고 48색, 오른쪽 아래 제미나이 표시 지움).
+  화면: quiz(교실) shop(알 가게) pets(펫 방) battle(콜로세움) dex(도서관) missions(게시판) friends(운동장) exp(세계 지도) deco(옷가게) relic(신전) rebirth(불사조 제단).
+  원본은 `assets/_gemini/`(빌드 제외). 제미나이 프롬프트 틀: "16:9 wide pixel art game background, crisp large pixels, clean dark outlines, bright pastel … The CENTER is empty (space for game UI). No text".
+- **배틀 모드 카드 그림**: 제미나이 한 장에 세로 그림 4칸 → `assets/mode/{stage,tower,arena,boss}.png`(CSS 변수 `--m-*`).
+- **물건 그림(제미나이, 마젠타 바탕)**: `python3 tools/slice_objects.py assets/_gemini/objects.png pedestal,trophy,chest,chest_open,pin,scroll,gem,heart --scale 8` → `assets/obj/*`(CSS `--o-*`).
+- **꾸밈 조각(픽셀랩 UI Creator)**: `assets/_pixellab/decor/decor1.png` → `python3 tools/slice_decor.py` → `assets/ui2/`(CSS `--u2-*`):
+  ribbon(화면 제목 리본) · tab(폴더 탭 = `.seg button`) · board+tray(퀴즈 칠판) · note+pin(미션 쪽지) · cardf(배틀 카드 금테) · plank · bar · badge.
+- **화면별**: 퀴즈 = 칠판 + 색깔 답 4개 + 다음 월드 길 / 알 = 알 줄 + 받침대 위 큰 알 배너(`UI.shopW`, 0 = 미스터리) /
+  배틀 = 모드 카드 4장(`UI.btSub` 없음 = 고르기, 아래 메뉴로 오면 항상 고르기부터, ◀로 돌아옴) / 펫 = 방 바닥에 선 내 팀 + 폴더 탭 + `.tabbody` /
+  도감 = 책갈피(월드, `UI.dexW`) + 책 쪽 / 미션 = 게시판 쪽지 + 보물 상자 / 친구 = 트로피 + 보물 상자 길(반 목표) + 친구 카드 /
+  탐험 = 지도 위 원정 카드 / 유물 = 신전 위 떠 있는 항아리 + 큰 버튼 / 환생 = 불사조 제단 + 조건 쪽지 + 토큰 상점.
+- 모든 화면 검사: `python3 test/ui5_audit.py 1366 657`(0건) · `ALL=1 python3 test/ui5_shot.py 접두어 1366 657 1,2,3,4`.

@@ -202,9 +202,9 @@ if sk_meta_p.exists():
     sm = json.loads(sk_meta_p.read_text(encoding='utf-8'))
     SKIN5 = {   # 조각: [(선택자, 테두리 두께 px, 가운데 채움)]
         'top': [('.topbar', 6, True)], 'dock': [('.dock', 8, True)],
-        'win': [('.panel', 14, True), ('.modal', 14, True), ('.login-box', 14, True), ('.tdash-box', 14, True), ('.stage', 12, False)],
-        'card': [('.q-text', 8, True)],
-        'ans1': [('.choice', 6, True)],
+        'win_o': [('.panel::after', 14, False)],
+        'win': [('.modal', 14, True), ('.login-box', 14, True), ('.tdash-box', 14, True), ('.stage', 12, False)],
+
         'btn': [('.world-chip', 4, True), ('.stage-cps', 4, True)],
         'ib1': [('.icon-btn', 1, True), ('.side-btn .sb-ico', 1, True), ('.tb-ava', 1, True), ('.modal-x', 1, True), ('.back-btn', 1, True)],
         'big': [('.tab.tab-big', 1, True)],
@@ -221,9 +221,15 @@ if sk_meta_p.exists():
                 skin5.append(f"body.sk{k} {sel}{{border-style:solid!important;border-color:transparent!important;border-width:{bw}px!important;"
                              f"border-image:url({assets[key]}) {t} {r} {b_} {l}{' fill' if fl else ''} / {iw} stretch!important;"
                              f"{'background:none!important;' if fl else ''}box-shadow:none!important;image-rendering:pixelated;}}")
-                if piece in ('win', 'top', 'dock', 'card', 'ans1') and sc > 1:
+                if piece in ('win', 'win_o', 'top', 'dock', 'card', 'ans1') and sc > 1:
                     s2 = max(1, sc / 2)
                     small.append(f"body.sk{k} {sel}{{border-image-width:{round(t*s2)}px {round(r*s2)}px {round(b_*s2)}px {round(l*s2)}px!important;}}")
+        # 메뉴 화면 틀 두께(내용이 틀 밑으로 안 들어가게)
+        if 'band' in m.get('win_o', {}):
+            bt_, br_, bb_, bl_ = (round(v * sc) for v in m['win_o']['band'])
+            skin5.append(f"body.sk{k} .panel{{--fbt:{bt_}px;--fbr:{br_}px;--fbb:{bb_}px;--fbl:{bl_}px;}}")
+            s2_ = max(1, sc / 2)
+            small.append(f"body.sk{k} .panel{{--fbt:{round(m['win_o']['band'][0] * s2_)}px;--fbr:{round(m['win_o']['band'][1] * s2_)}px;--fbb:{round(m['win_o']['band'][2] * s2_)}px;--fbl:{round(m['win_o']['band'][3] * s2_)}px;}}")
         # 막대 양끝 장식 위에 글자·버튼이 올라가지 않게 안쪽 여백 = 끝 장식 너비
         for piece, sel in (('top', '.topbar'), ('dock', '.dock')):
             t, r, b_, l = m[piece]['slice']
@@ -233,6 +239,14 @@ if sk_meta_p.exists():
             s2 = max(1, sc / 2)
             small.append(f"body.sk{k} {sel}{{padding-left:{max(8, round(l * s2) - 6)}px!important;padding-right:{max(8, round(r * s2) - 6)}px!important;padding-top:{max(2, round(t * s2 * 0.55) - 8) if piece == 'dock' else 2}px!important;padding-bottom:{max(2, round(t * s2 * 0.55) - 8) if piece == 'dock' else 2}px!important;}}")
     skin5.append('@media (max-width: 700px), (orientation: landscape) and (max-height: 620px) {' + ''.join(small) + '}')
+
+# 꾸밈 조각(픽셀랩 키트 → tools/slice_decor.py): CSS 변수 --u2-<이름> 으로 (skin.css가 border-image/배경으로 씀)
+u2 = [f"--u2-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ui2/')] + [f"--o-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('obj/')] + [f"--m-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('mode/')]
+if u2: skin5.append(':root{' + ';'.join(u2) + '}')
+# 메뉴 화면 배경 그림: assets/scene/<화면>.png (tools/pixelize.py 로 제미나이 그림을 도트로)
+for f in sorted((asset_dir / 'scene').glob('*.png')) if (asset_dir / 'scene').exists() else []:
+    k = 'scene/' + f.stem
+    if k in assets: skin5.append(f".pscene.sc-{f.stem}{{background-image:url({assets[k]})!important;}}")
 
 html = (src / 'index.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8') + '\n/* ===== assets ===== */\n' + '\n'.join(extra_css)
