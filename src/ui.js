@@ -2065,7 +2065,7 @@ function renderPetVisual(pet, opt = {}) {
     if (!/^https?:$/.test(location.protocol) || typeof BUILD_ID === 'undefined') return;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
       if (!j || !j.v || j.v === BUILD_ID) return;
-      if (UI.modal || document.querySelector('.evo-cut')) return;
+      if (UI.modal || document.querySelector('.evo-cut, #plaza, #btField')) return;   // 창·연출·경기장·배틀 중에는 나중에
       try { if (S) { save(); Auth.flush(); } } catch (e) { /* 무시 */ }
       location.replace(location.pathname + '?v=' + j.v);
     }).catch(() => {});
@@ -2630,7 +2630,7 @@ function renderPetVisual(pet, opt = {}) {
       <p class="note keep">${Auth.hasCloud() ? '반 학생 모두의 게임에 나타나요 (학생 화면은 10~45초 안에 바뀜)' : '온라인 저장이 꺼져 있어서 이 크롬북에만 나타나요'}</p></div>`;
   }
 
-  window.UIX = {
+  window.UIX = { checkUpdate: () => checkUpdate(),
     get S() { return S; }, UI, ACT, CHANGE, VIEWS, SUB, HOOK, Stage, BANK: () => BANK, renderTeacher, setScreen, screenHead, BOSS_PETS, bossName, updateBossUI, bossFlush,
     openModal, closeModal, toast, commit, renderPanel, save, seg, esc, fmt, ico, stagePop, syncStage, updateHud, updateTabAlerts,
     petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,

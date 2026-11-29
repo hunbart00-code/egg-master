@@ -266,4 +266,6 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   펫 상세 창에 대결 능력치 막대(`duelBars`).
 - **마주 보기**: 배틀·대결의 펫은 오른쪽을 보는 옆모습 `assets/face/<펫>_<단계>.png`(상대는 CSS로 뒤집음). `python3 tools/make_face.py` — 1단계는 walk 동쪽 줄, side/가 있으면 첫 칸,
   나머지 111종은 제미나이(3×3 모음을 붙여 넣고 "오른쪽을 보는 옆모습으로") → `python3 tools/cut_face_grid.py 그림 m|g 키,…` → `assets/_gemini/face_raw/`(깃 제외) → make_face가 정면 그림 크기·팔레트에 맞춤. 원본 모음 `assets/_gemini/face_bNN.png`.
-- 시험: 주소 뒤 `?bc=1` → 같은 브라우저 탭끼리 연결(BroadcastChannel). `python3 /tmp/pz_test.py` 같은 두 페이지 시험으로 신청·수락·대결·결과 확인.
+- 폰: 십자 버튼(아래)·감정 버튼(위)에 캐릭터가 가리지 않게 카메라가 맵 밖까지 조금 더 따라감(`P.padTop/padBot`). 대결 중에는 십자·감정·채팅 숨김(`#plaza.dueling`), 상대 펫 3마리 칸은 폰에서 아래 오른쪽.
+- 새 버전 자동 다시 열기(`checkUpdate`)는 창·진화 연출·경기장·배틀 중에는 미루고, 경기장을 나갈 때 다시 확인(`UIX.checkUpdate`).
+- 시험: 주소 뒤 `?bc=1` → 같은 브라우저 탭끼리 연결(BroadcastChannel). `python3 test/plaza_test.py`(두 페이지 신청·수락·대결·결과) · `test/plaza_duel3.py 가로 세로`(로봇 대결·교체) · `test/plaza_chat.py`(채팅) · `node tools/duel_table.js`(능력치 표).

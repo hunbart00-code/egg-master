@@ -172,6 +172,12 @@
     cv.width = Math.ceil(innerWidth / P.sc); cv.height = Math.ceil(innerHeight / P.sc);
     cv.style.width = cv.width * P.sc + 'px'; cv.style.height = cv.height * P.sc + 'px';
     P.g = cv.getContext('2d'); P.g.imageSmoothingEnabled = false;
+    // 폰: 십자 버튼(아래)·감정 버튼(위)에 캐릭터가 가리지 않게 화면이 맵 밖까지 조금 더 따라감
+    requestAnimationFrame(() => {
+      const pad = $('.pz-pad'), emo = $('.pz-emo'), touch = pad && getComputedStyle(pad).display !== 'none';
+      P.padBot = touch ? (pad.offsetHeight + 24) / P.sc : 0;
+      P.padTop = touch && emo ? (emo.getBoundingClientRect().bottom + 8) / P.sc : 0;
+    });
   }
   function shadow(g, x, foot, r) {
     g.fillStyle = 'rgba(20, 30, 50, .3)';
@@ -227,7 +233,8 @@
     const g = P.g; if (!g) return;
     const W = g.canvas.width, H = g.canvas.height, me = P.me, mw = M.w * TS, mh = M.h * TS;
     const cx = mw <= W ? (mw - W) / 2 : Math.max(0, Math.min(mw - W, me.px - W / 2));
-    const cy = mh <= H ? (mh - H) / 2 : Math.max(0, Math.min(mh - H, me.py - H / 2));
+    const pt = P.padTop || 0, pb = P.padBot || 0;
+    const cy = mh + pt + pb <= H ? (mh - H) / 2 : Math.max(-pt, Math.min(mh - H + pb, me.py - H / 2 + (pb - pt) / 2));
     P.cam = [Math.round(cx), Math.round(cy)];
     g.fillStyle = '#2d6a3c'; g.fillRect(0, 0, W, H);
     if (P.map && P.map.ok) g.drawImage(P.map.im, -P.cam[0], -P.cam[1]);
@@ -572,7 +579,7 @@
       <div class="dz-top"><b class="dz-n me">${esc(mine.n)}</b><span class="dz-time"><i id="dzBar"></i><b id="dzSec">${Math.round(DUEL.ms / 1000)}</b></span><b class="dz-n op">${esc(his.n)}</b></div>
       <div class="bt-field dz-field intro" id="btField">${BTFX.fieldInner(B, BTFX.arenaBg('arena'))}<div class="dz-pt me" id="dzPtMe"></div><div class="dz-pt op" id="dzPtOp"></div></div>
       <div class="bt-quiz dz-quiz" id="dzQuiz"><div class="btq-cool">⚔</div></div></div>`;
-    box.classList.add('on');
+    box.classList.add('on'); $('#plaza').classList.add('dueling');
     BTFX.begin(B);
     partyPaint(replay());
     sfx('start');
@@ -770,7 +777,7 @@
     if (!D) return;
     if (!D.over) duelEnd('quit');
     BTFX.end(); D = null;
-    const box = $('#pzDuel'); box.classList.remove('on'); box.innerHTML = '';
+    const box = $('#pzDuel'); box.classList.remove('on'); box.innerHTML = ''; const pz = $('#plaza'); if (pz) pz.classList.remove('dueling');
   };
 
   /* ---------- 들어가기 · 나가기 ---------- */
@@ -830,6 +837,7 @@
     if (P.net) { P.net.stop(); P.net = null; }
     const el = $('#plaza'); if (el) el.remove(); document.body.classList.remove('pz-open');
     P.ents.clear();
+    setTimeout(() => X.checkUpdate && X.checkUpdate(), 500);   // 경기장에 있는 동안 미뤄 둔 새 버전 확인
   }
   ACT.plazaOpen = () => open();
   ACT.pzExit = () => close();
