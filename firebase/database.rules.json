@@ -11,6 +11,7 @@
         },
         "i": {
           "$to": {
+            ".write": "auth != null",
             "$from": {
               ".write": "auth != null",
               ".validate": "!newData.exists() || newData.hasChildren(['st'])"

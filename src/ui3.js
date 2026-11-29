@@ -284,7 +284,7 @@
     const root = `plaza/${ck(Auth.user.cls)}`, me = myNo();
     const myRef = m.ref(db, `${root}/p/${me}`), invRef = m.ref(db, `${root}/i/${me}`);
     await m.onDisconnect(myRef).remove();
-    await m.onDisconnect(invRef).remove();
+    m.onDisconnect(invRef).remove().catch(() => {});
     await m.set(myRef, Object.assign({}, info, { ts: m.serverTimestamp() }));
     const offs = [];
     const pRef = m.ref(db, `${root}/p`);
@@ -594,7 +594,7 @@
     try {
       if (/[?&]bc=1/.test(location.search) || window.PLAZA_BC) net = bcNet(info);
       else { const cfg = Auth.fbConfig && Auth.fbConfig(); if (cfg && cfg.databaseURL && Auth.user && Auth.user.cls) net = await Promise.race([rtdbNet(cfg, info), new Promise(r => setTimeout(() => r(null), 7000))]); }
-    } catch (e) { net = null; }
+    } catch (e) { net = null; console.warn('경기장 연결 실패', e); }
     if (!P.on) { if (net) net.stop(); return; }
     P.net = net;
     addBots(net ? 0 : 5, true);
