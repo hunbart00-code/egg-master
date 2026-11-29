@@ -170,7 +170,7 @@ const EM = (() => {
     const fever = isFever(s, now), luckBuff = isLuck(s, now);
     const relicDex = 1 + CONFIG.RELIC_DEX_BONUS * relicDexSteps(s);
     const currency = 1 + g('currency');
-    const upCoin = Math.pow(CONFIG.COIN_MULT_STEP, s.upgrades.coinMultLv);
+    const upCoin = 1 + CONFIG.COIN_MULT_ADD * s.upgrades.coinMultLv;
     const luckBase = 1 + CONFIG.LUCK_PER_LV * s.upgrades.luckLv + g('luck');
     return {
       fever, luckBuff, relicDex, upCoin, currency,
@@ -268,7 +268,7 @@ const EM = (() => {
   }
 
   /* ---------------- 월드 ---------------- */
-  const unlockFee = w => (w <= 1 ? 0 : WORLDS[w - 1].price * CONFIG.UNLOCK_FEE_MULT);
+  const unlockFee = w => (w <= 1 ? 0 : WORLDS[w - 1].price * (CONFIG.UNLOCK_FEE[w] || 10));
   function worldStatus(s, w) {
     if (w <= s.unlockedWorld) return 'open';
     if (w > s.unlockedWorld + 1) return 'needPrev';
@@ -515,17 +515,15 @@ const EM = (() => {
     return { ok: true, success: true, fused: true, pet: keep, from, to: nt, isNew };
   }
   /** 다음 단계로 진화하는 데 드는 코인 (최종 단계면 0) */
-  function evolveCost(p) {
+  // 진화비 = 진화한 뒤 그 펫이 버는 수익(특성 제외) × EVO_SEC초 — 어느 월드든 '몇 분치 벌이'로 같은 느낌
+  function evoCostAt(p, to) {
     const nt = nextTier(p.tier);
     if (!nt) return 0;
-    return Math.ceil(WORLDS[p.w - 1].price * CONFIG.EVO_COST[TIER_ORDER.indexOf(nt)] * (CONFIG.EVO_GRADE_MULT[p.grade] || 1));
+    const scale = WORLDS[to - 1].cps[0] / WORLDS[p.w - 1].cps[0];
+    return Math.ceil(p.baseCps * scale * TIER_BY[nt].mult * CONFIG.EVO_SEC[nt]);
   }
-  function evolveCostNow(s, p) {
-    const nt = nextTier(p.tier);
-    if (!nt) return 0;
-    const w = Math.max(p.w, s.unlockedWorld);
-    return Math.ceil(WORLDS[w - 1].price * CONFIG.EVO_COST[TIER_ORDER.indexOf(nt)] * (CONFIG.EVO_GRADE_MULT[p.grade] || 1));
-  }
+  function evolveCost(p) { return evoCostAt(p, p.w); }
+  function evolveCostNow(s, p) { return evoCostAt(p, Math.max(p.w, s.unlockedWorld, s.stats.maxWorld || 1)); }
   /** 진화 확률: 기본(단계별) + 실패 보너스, 가루로 10%p씩 올릴 수 있음 */
   function evoChance(s, p, useDust = false) {
     const nt = nextTier(p.tier);

@@ -155,3 +155,8 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - Firebase 프로젝트 `egg-master-eb78e` (Firestore 서울, 익명 로그인, 규칙 `firebase/firestore.rules`) — 설정값은 `src/config.js` FIREBASE
 - 깃허브 `hunbart00-code/egg-master` (main) → 깃허브 페이지 https://hunbart00-code.github.io/egg-master/ (온라인 저장은 이 주소에서만; claude.ai 아티팩트는 외부 연결 차단)
 - 배포할 때마다: `python3 build.py` → `cp dist/egg-master.html index.html && cp dist/version.json version.json` → 커밋·`git push` (version.json이 바뀌면 열려 있던 게임이 스스로 새 주소로 다시 열림)
+
+## 밸런스 (2026-11-29 조정)
+- 목표: 게임한 시간 기준 보통 학생(시간당 정답 120) 차원 월드 ~25h, 빠른 학생(300) ~15h, 천천히(60) ~48h, 도감(궁극·초월) 채우기는 50h+.
+- 확인: `node tools/sim2.js [slow|normal|fast]` — 봇이 퀴즈·부화·진화·합성·환생을 하며 월드 도달 시간을 찍음(40~60분 접속, 미접속 수익 포함).
+- 손잡이: WORLDS.req(퀴즈 관문), WORLDS.price(월드마다 ×60, 수익은 ×20~50이라 뒤로 갈수록 알이 비쌈), CONFIG.UNLOCK_FEE(월드별 해금비 = 알 가격 × 값), EVO_SEC(진화비 = 진화 뒤 그 펫 수익 × 초), COIN_MULT_ADD(+10%/단계), OFFLINE_RATE 0.5, 유물 코인 효과 낮춤.

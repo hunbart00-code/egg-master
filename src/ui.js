@@ -1354,7 +1354,7 @@ function renderPetVisual(pet, opt = {}) {
   function upgradeDesc(U, lv) {
     const M = CONFIG.MULTI_HATCH;
     switch (U.key) {
-      case 'coinMultLv': return `코인 수익 ×${fmtMult(CONFIG.COIN_MULT_STEP ** lv)} → ×${fmtMult(CONFIG.COIN_MULT_STEP ** (lv + 1))}`;
+      case 'coinMultLv': return `코인 수익 ×${fmtMult(1 + CONFIG.COIN_MULT_ADD * lv)} → ×${fmtMult(1 + CONFIG.COIN_MULT_ADD * (lv + 1))}`;
       case 'luckLv': return `전설·신화 확률 +${Math.round(lv * CONFIG.LUCK_PER_LV * 100)}% → +${Math.round((lv + 1) * CONFIG.LUCK_PER_LV * 100)}%`;
       case 'multiHatchLv': return `한 번에 ${M[lv]}개 → ${M[lv + 1]}개 부화`;
       case 'slotLv': return `영구 장착 칸 +${lv} → +${lv + 1}`;

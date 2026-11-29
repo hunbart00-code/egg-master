@@ -24,7 +24,7 @@ const CONFIG = {
 
   // 방치 수익
   OFFLINE_MAX_SEC: 2 * 3600,    // 미접속 수익 최대 누적 2시간 (시간의 시계 유물로 늘어남)
-  OFFLINE_RATE: 1.0,            // 미접속 수익 비율 (1.0 = 접속 중과 같음)
+  OFFLINE_RATE: 0.5,            // 미접속 수익 비율 (접속 중의 절반)
 
   // 퀴즈 & 피버
   GEMS_PER_CORRECT: 3,          // 정답 1개당 기본 보석
@@ -39,8 +39,8 @@ const CONFIG = {
   PITY_LEGEND: 100,             // 100회째 전설 이상 확정
   MULTI_HATCH: [1, 10, 100],   // 코인 알 한 번에 까기: 1개 · 10연차 · 100연차 (처음부터 열림)
 
-  // 월드 해금 비용 = 그 월드 알 가격 × 이 값
-  UNLOCK_FEE_MULT: 10,
+  // 월드 해금 비용 = 그 월드 알 가격 × UNLOCK_FEE[월드] (뒤 월드일수록 크게: 한 월드에 몇 시간씩 머물게)
+  UNLOCK_FEE: [0, 0, 20, 50, 150, 400, 1e3, 3e3, 8e3, 1.5e4, 3e4],
 
   // 스페셜(미스터리) 알
   MYSTERY_EGG_GEMS: 50,
@@ -53,9 +53,8 @@ const CONFIG = {
   LUCK_BUFF_MAX_SEC: 1800,      // 겹쳐 사면 최대 30분까지
   LUCK_BUFF_MULT: 2,
 
-  // 진화 (코인 사용) — 비용 = 펫 출신 월드 알 가격 × EVO_COST[다음 단계] × 등급 배율
-  EVO_COST: [0, 40, 500],
-  EVO_GRADE_MULT: { common: 1, rare: 1.5, epic: 2.5, legendary: 4, mythic: 6 },
+  // 진화 (코인 사용) — 비용 = 진화한 뒤 그 펫의 초당 수익(특성 제외) × EVO_SEC초
+  EVO_SEC: { e2: 600, e3: 2400 },
   // 진화 성공 확률(다음 단계별) · 실패할 때마다 그 펫의 다음 확률 +15%p
   EVO_RATE: { e2: 0.8, e3: 0.6 },
   EVO_FAIL_BONUS: 0.15,
@@ -89,7 +88,7 @@ const CONFIG = {
   REBIRTH_MIN_COINS: 1e7,       // 10M 코인 보유 필요
   REBIRTH_START_COINS: 300,
   TOKEN_K: 3,                   // 토큰 총량 = 3 × (log10(누적 코인) − 6)^1.5
-  COIN_MULT_STEP: 1.5,          // 코인 배율 업그레이드 1단계당 ×1.5
+  COIN_MULT_ADD: 0.1,           // 코인 배율 업그레이드 1단계당 +10% (30단계 → ×4)
   LUCK_PER_LV: 0.1,             // 행운 업그레이드 1단계당 전설·신화 +10%
 
   // 펫 도감 세트 완성 보상 (보석)
@@ -141,15 +140,15 @@ const TRAITS = [
 /* ---------- 월드(알) 10단계 ---------- */
 const WORLDS = [
   { id: 1,  name: '숲속',   price: 100,    cps: [10, 50],         req: 0,   egg: ['#b6ec7a', '#4f9d2c'] },
-  { id: 2,  name: '바다',   price: 2.5e3,  cps: [250, 1.2e3],     req: 15,  egg: ['#8fd3ff', '#1f6fe0'] },
-  { id: 3,  name: '사막',   price: 5e4,    cps: [5e3, 2.5e4],     req: 40,  egg: ['#ffe08a', '#d98206'] },
-  { id: 4,  name: '화산',   price: 1e6,    cps: [1e5, 5e5],       req: 80,  egg: ['#ff8a5c', '#8d1c12'] },
-  { id: 5,  name: '빙하',   price: 2.5e7,  cps: [2.5e6, 1.2e7],   req: 140, egg: ['#e6f8ff', '#64b5f6'] },
-  { id: 6,  name: '천공',   price: 5e8,    cps: [5e7, 2.5e8],     req: 220, egg: ['#fff4c2', '#f5b301'] },
-  { id: 7,  name: '사이버', price: 1.5e10, cps: [1.5e9, 7.5e9],   req: 320, egg: ['#3de3f5', '#b0179e'] },
-  { id: 8,  name: '심해',   price: 4e11,   cps: [4e10, 2e11],     req: 450, egg: ['#2747a8', '#38f0d6'] },
-  { id: 9,  name: '우주',   price: 1e13,   cps: [1e12, 5e12],     req: 600, egg: ['#3a2f8f', '#ffe14d'] },
-  { id: 10, name: '차원',   price: 5e14,   cps: [5e13, 2.5e14],   req: 800, egg: ['#f4b2ff', '#6d28d9'] },
+  { id: 2,  name: '바다',   price: 6e3,  cps: [250, 1.2e3],     req: 30,  egg: ['#8fd3ff', '#1f6fe0'] },
+  { id: 3,  name: '사막',   price: 3e5,    cps: [5e3, 2.5e4],     req: 100,  egg: ['#ffe08a', '#d98206'] },
+  { id: 4,  name: '화산',   price: 1.5e7,    cps: [1e5, 5e5],       req: 220,  egg: ['#ff8a5c', '#8d1c12'] },
+  { id: 5,  name: '빙하',   price: 1e9,  cps: [2.5e6, 1.2e7],   req: 400, egg: ['#e6f8ff', '#64b5f6'] },
+  { id: 6,  name: '천공',   price: 5e10,    cps: [5e7, 2.5e8],     req: 650, egg: ['#fff4c2', '#f5b301'] },
+  { id: 7,  name: '사이버', price: 3.5e12, cps: [1.5e9, 7.5e9],   req: 1000, egg: ['#3de3f5', '#b0179e'] },
+  { id: 8,  name: '심해',   price: 2.5e14,   cps: [4e10, 2e11],     req: 1450, egg: ['#2747a8', '#38f0d6'] },
+  { id: 9,  name: '우주',   price: 1.5e16,   cps: [1e12, 5e12],     req: 2000, egg: ['#3a2f8f', '#ffe14d'] },
+  { id: 10, name: '차원',   price: 2e18,   cps: [5e13, 2.5e14],   req: 2700, egg: ['#f4b2ff', '#6d28d9'] },
 ];
 
 /* ---------- 펫 66종 (월드당 6종 + 스페셜 6종) ----------
@@ -221,7 +220,7 @@ const EVO_NAMES = {
    stat: 합산 함수(getBonuses)에서 쓰는 키
    ※ 'quill'(마법 깃펜), 'nest'(황금 알 둥지)는 15종을 채우려고 추가한 유물 */
 const RELICS = [
-  { id: 'art_coin_pouch',   name: '낡은 동전 주머니', grade: 'common',    icon: '👝', stat: 'cps',      base: 0.15, per: 0.15, unit: '%',  desc: '초당 코인 수익' },
+  { id: 'art_coin_pouch',   name: '낡은 동전 주머니', grade: 'common',    icon: '👝', stat: 'cps',      base: 0.10, per: 0.05, unit: '%',  desc: '초당 코인 수익' },
   { id: 'art_wood_shield',  name: '나무 방패',        grade: 'common',    icon: '🛡️', stat: 'atk',      base: 0.15, per: 0.15, unit: '%',  desc: '펫 전체 전투력' },
   { id: 'art_thermometer',  name: '부화기 온도계',    grade: 'common',    icon: '🌡️', stat: 'hatchSpd', base: 0.05, per: 0.05, unit: '%',  desc: '알 부화 연출 단축' },
   { id: 'art_quill',        name: '마법 깃펜',        grade: 'common',    icon: '🖋️', stat: 'reroll',   base: 0.10, per: 0.04, unit: '%',  desc: '특성 리롤 비용 할인' },
@@ -231,10 +230,10 @@ const RELICS = [
   { id: 'art_clover',       name: '네잎클로버',       grade: 'epic',      icon: '🍀', stat: 'luck',     base: 0.10, per: 0.05, unit: '%',  desc: '전설·신화 펫 부화 확률' },
   { id: 'art_giant_ring',   name: '거인의 반지',      grade: 'epic',      icon: '💍', stat: 'bossDmg',  base: 0.30, per: 0.25, unit: '%',  desc: '보스 레이드 데미지' },
   { id: 'art_feather',      name: '환생의 깃털',      grade: 'epic',      icon: '🪶', stat: 'token',    base: 0.20, per: 0.15, unit: '%',  desc: '환생 토큰 획득량' },
-  { id: 'art_golden_crown', name: '황금 왕관',        grade: 'legendary', icon: '👑', stat: 'cps',      base: 1.00, per: 0.80, unit: '%',  desc: '초당 코인 수익' },
+  { id: 'art_golden_crown', name: '황금 왕관',        grade: 'legendary', icon: '👑', stat: 'cps',      base: 0.30, per: 0.15, unit: '%',  desc: '초당 코인 수익' },
   { id: 'art_dragon_heart', name: '용의 심장',        grade: 'legendary', icon: '❤️‍🔥', stat: 'crit',   base: 0.05, per: 0.03, unit: '%p', desc: '배틀·보스 치명타 확률' },
   { id: 'art_golden_nest',  name: '황금 알 둥지',     grade: 'legendary', icon: '🥚', stat: 'evoUp',    base: 0.03, per: 0.015, unit: '%p', desc: '진화 성공 확률' },
-  { id: 'art_compass',      name: '우주의 나침반',    grade: 'mythic',    icon: '🧭', stat: 'currency', base: 0.50, per: 0.30, unit: '%',  desc: '모든 재화(코인·보석·토큰) 획득' },
+  { id: 'art_compass',      name: '우주의 나침반',    grade: 'mythic',    icon: '🧭', stat: 'currency', base: 0.20, per: 0.10, unit: '%',  desc: '모든 재화(코인·보석·토큰) 획득' },
   { id: 'art_time_clock',   name: '시간의 시계',      grade: 'mythic',    icon: '🕰️', stat: 'offline',  base: 3600, per: 1800, unit: '시간', desc: '오프라인 방치 최대 누적 시간' },
 ];
 

@@ -86,7 +86,7 @@ t('offline cap 2h', () => {
   const off = EM.applyOffline(s, now);
   assert.strictEqual(off.sec, 7200);
   assert.ok(off.capped);
-  assert.ok(Math.abs(off.amt - 72000) < 1e-6);
+  assert.ok(Math.abs(off.amt - 72000 * CONFIG.OFFLINE_RATE) < 1e-6);
   s.artifacts.art_time_clock = { level: 3, exp: 0 };  // +1h +30m*2 = +2h
   s.lastActiveAt = now - 10 * 3600e3;
   assert.strictEqual(EM.applyOffline(s, now).sec, 4 * 3600);
@@ -133,7 +133,7 @@ t('evolution with coins', () => {
   s.inventory.push({ uid: 'u1', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 10, baseAtk: 1, locked: false, w: 1 });
   s.equippedPetIds = ['u1'];
   const c2 = EM.evolveCost(s.inventory[0]);
-  assert.strictEqual(c2, 100 * CONFIG.EVO_COST[1] * 1);
+  assert.strictEqual(c2, 10 * TIERS[1].mult * CONFIG.EVO_SEC.e2);
   s.coins = c2 - 1;
   assert.strictEqual(EM.evolve(s, 'u1').reason, 'coins');
   s.coins = 1e9; s.dust = 1e4;
@@ -160,14 +160,14 @@ t('reroll', () => {
   s.inventory.push({ uid: 'a', petId: 'w2_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 300, baseAtk: 9, locked: false, w: 2 });
   s.coins = 1e6; s.gems = 100;
   const c = EM.rerollCost(s, s.inventory[0], 'coin');
-  assert.strictEqual(c, 7500);
+  assert.strictEqual(c, WORLDS[1].price * CONFIG.REROLL_COIN_MULT);
   const r = EM.reroll(s, 'a', 'coin'); assert.ok(r.ok); assert.notStrictEqual(r.trait, 'swift');
   s.coins = 1e9; const gems0 = s.gems;
   for (let i = 0; i < 30; i++) { const g = EM.reroll(s, 'a', 'premium'); if (!g.ok) break; assert.ok(!['swift', 'sturdy'].includes(g.trait)); }
   assert.strictEqual(s.gems, gems0);                       // 보석은 쓰지 않음
-  assert.strictEqual(EM.rerollCost(s, s.inventory[0], 'premium'), 37500);
+  assert.strictEqual(EM.rerollCost(s, s.inventory[0], 'premium'), WORLDS[1].price * CONFIG.REROLL_PREMIUM_MULT);
   s.artifacts.art_quill = { level: 1, exp: 0 };
-  assert.strictEqual(EM.rerollCost(s, s.inventory[0], 'coin'), 6750);
+  assert.strictEqual(EM.rerollCost(s, s.inventory[0], 'coin'), Math.ceil(WORLDS[1].price * CONFIG.REROLL_COIN_MULT * 0.9));
   assert.strictEqual(EM.reroll(s, 'a', 'gem').ok, true);   // 예전 'gem' 값도 코인 일반 리롤로 처리
 });
 
@@ -176,9 +176,9 @@ t('world unlock + rebirth', () => {
   const s = EM.newState('x');
   assert.strictEqual(EM.worldStatus(s, 2), 'needQuiz');
   assert.strictEqual(EM.worldStatus(s, 3), 'needPrev');
-  s.totalSolved = 100; s.coins = 0;
+  s.totalSolved = WORLDS[3].req; s.coins = 0;
   assert.strictEqual(EM.unlockWorld(s, 2).reason, 'coins');
-  EM.addCoins(s, 1e9);
+  EM.addCoins(s, 1e12);
   for (let w = 2; w <= 4; w++) assert.ok(EM.unlockWorld(s, w).ok);
   assert.strictEqual(EM.unlockWorld(s, 5).reason, 'needQuiz');
   EM.hatch(s, 4, 1);
@@ -191,7 +191,7 @@ t('world unlock + rebirth', () => {
   assert.ok(r.ok);
   assert.strictEqual(s.unlockedWorld, 1);
   assert.strictEqual(s.inventory.length, 1);
-  assert.strictEqual(s.totalSolved, 100);
+  assert.strictEqual(s.totalSolved, WORLDS[3].req);
   assert.ok(s.rebirthTokens >= 1);
   // 같은 누적 코인으로는 바로 또 환생 못 함 (토큰 농사 방지)
   s.coins = 1e7; s.unlockedWorld = 4;
@@ -215,7 +215,7 @@ t('relics: pull, level up, refund, pity, dex bonus', () => {
   assert.ok(maxGap <= 29, 'relic pity gap ' + maxGap);
   assert.strictEqual(s.artifacts.art_coin_pouch.level, 10);
   const b = EM.getBonuses(s);
-  assert.ok(Math.abs(EM.relicValue(s, 'art_coin_pouch') - 1.5) < 1e-9);
+  assert.ok(Math.abs(EM.relicValue(s, 'art_coin_pouch') - (RELICS.find(r => r.id === 'art_coin_pouch').base + 9 * RELICS.find(r => r.id === 'art_coin_pouch').per)) < 1e-9);
   console.log('  유물 보유', EM.relicCount(s), '종, 도감 단계', EM.relicDexSteps(s), ' 코인배율', b.coinMult.toFixed(2));
   // 키 사용
   const s2 = EM.newState('k');
