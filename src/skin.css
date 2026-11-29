@@ -1095,13 +1095,14 @@ body.sk .bh-plaza .bh-art { background-image: var(--m-plaza); }
 .pz-pad [data-d="2"] { grid-area: 1 / 2; } .pz-pad [data-d="3"] { grid-area: 2 / 1; } .pz-pad .mid { grid-area: 2 / 2; background: #ff6b3d; color: #fff; box-shadow: inset 0 -4px 0 #c8441c, 0 0 0 2px #7a2410; }
 .pz-pad [data-d="1"] { grid-area: 2 / 3; } .pz-pad [data-d="0"] { grid-area: 3 / 2; }
 @media (pointer: coarse), (max-width: 700px) { .pz-pad { display: grid; } }
-.pz-pop { position: absolute; left: 50%; top: 72px; transform: translateX(-50%) translateY(-12px); display: none; min-width: 280px; max-width: 92vw; padding: 14px 18px; text-align: center; color: var(--ink, #2a3150); background: #fff; box-shadow: 0 0 0 3px #2a3150, 0 6px 0 3px #2a3150; }
+.pz-pop { position: absolute; z-index: 6; left: 50%; top: 72px; transform: translateX(-50%) translateY(-12px); display: none; min-width: 280px; max-width: 92vw; padding: 14px 18px; text-align: center; color: var(--ink, #2a3150); background: #fff; box-shadow: 0 0 0 3px #2a3150, 0 6px 0 3px #2a3150; }
 .pz-pop.on { display: grid; gap: 10px; justify-items: center; animation: pzPop .2s steps(3) both; }
 @keyframes pzPop { from { transform: translateX(-50%) translateY(-30px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
 .pz-pop.inv { box-shadow: 0 0 0 3px #ff6b3d, 0 6px 0 3px #c8441c; }
 .pz-pq { font-size: 18px; } .pz-pq b { color: #e8541c; }
 .pz-acts { display: flex; gap: 10px; } .pz-acts .btn { min-width: 100px; }
-.pz-inv-art { display: grid; place-items: center; width: 84px; height: 84px; background: #eaf4ff; box-shadow: inset 0 0 0 2px #cfd8ea; }
+.pz-inv-art { display: flex; align-items: flex-end; justify-content: center; gap: 4px; min-width: 84px; height: 72px; padding: 0 8px; background: #eaf4ff; box-shadow: inset 0 0 0 2px #cfd8ea; }
+.pz-inv-art > span { display: grid; place-items: end center; width: 56px; height: 64px; }
 .pz-wait { display: flex; gap: 6px; } .pz-wait i { width: 10px; height: 10px; background: #ff6b3d; animation: pzWait .9s steps(3) infinite; } .pz-wait i:nth-child(2) { animation-delay: .3s; } .pz-wait i:nth-child(3) { animation-delay: .6s; }
 @keyframes pzWait { 50% { opacity: .2; } }
 .pz-duel { position: absolute; inset: 0; z-index: 5; display: none; place-items: center; padding: 10px; background: rgba(20, 24, 52, .55); }
@@ -1123,3 +1124,58 @@ body.sk .bh-plaza .bh-art { background-image: var(--m-plaza); }
   .dz #btField { height: clamp(200px, 66vw, 300px); } .dz-time { width: 90px; }
 }
 @media (orientation: landscape) and (max-height: 620px) { .dz #btField { height: clamp(150px, calc(100vh - 230px), 300px); } }
+
+/* ----- 경기장: 데리고 갈 펫 고르기 ----- */
+.pz-party { position: absolute; inset: 0; z-index: 4; display: none; place-items: center; padding: 10px; background: rgba(20, 24, 52, .5); }
+.pz-party.on { display: grid; }
+.pzp-in { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; width: min(980px, 100%); max-height: 100%; padding: 10px; background: #f6fbff; box-shadow: 0 0 0 3px #2a3150, 0 8px 0 3px #2a3150; overflow: hidden; }
+.pzp-h { display: flex; align-items: center; gap: 10px; }
+.pzp-h > b { display: flex; align-items: center; gap: 6px; flex: 1; font-size: 19px; color: var(--ink, #2a3150); }
+.pzp-cnt { padding: 0 8px; font-size: 15px; color: #fff; background: #e8801c; }
+.pzp-looks { display: flex; gap: 6px; flex-wrap: wrap; }
+.pzl { width: 46px; height: 58px; border: 0; padding: 0; cursor: pointer; background-color: #eaf4ff; background-repeat: no-repeat; background-size: 300% 400%; background-position: 50% 0%; image-rendering: pixelated; box-shadow: inset 0 0 0 2px #cfd8ea; }
+.pzl.on { background-color: #fff4c8; box-shadow: inset 0 0 0 3px #ffb43d, 0 0 0 2px #2a3150; }
+.pzp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; min-height: 0; overflow: auto; padding: 3px; }
+.pzc { position: relative; display: grid; grid-template-columns: 50px 1fr; grid-template-rows: auto 1fr; column-gap: 6px; align-items: center; padding: 4px 6px 5px 4px; border: 0; font: inherit; text-align: left; color: var(--ink, #2a3150); cursor: pointer; background: #fff; box-shadow: inset 0 0 0 2px var(--gc, #cfd8ea); }
+.pzc.g-rare { --gc: #8fc2ff; } .pzc.g-epic { --gc: #c39bff; } .pzc.g-legendary { --gc: #ffc56b; } .pzc.g-mythic { --gc: #ff8cc0; }
+.pzc.on { background: #fff4c8; box-shadow: inset 0 0 0 3px #ffb43d, 0 0 0 2px #2a3150; }
+.pzc-no { position: absolute; left: -3px; top: -3px; z-index: 2; display: grid; place-items: center; width: 20px; height: 20px; font-style: normal; font-size: 13px; color: #fff; background: #e8801c; box-shadow: 0 0 0 2px #2a3150; }
+.pzc-art { grid-row: 1 / 3; display: grid; place-items: end center; height: 54px; }
+.pzc-n { font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pzs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.pzs > span { display: grid; justify-items: center; padding: 1px 0; background: #eef3fb; }
+.pzs small { font-size: 9px; line-height: 1.1; color: #6a7594; }
+.pzs b { font-size: 12px; line-height: 1.1; }
+.pzs > span.hi { background: #fff0c2; }
+.pzs-hp b { color: #23a24d; } .pzs-atk b { color: #d8452f; } .pzs-def b { color: #2f7ad8; } .pzs-spd b { color: #c48a00; }
+@media (max-width: 600px) { .pzp-list { grid-template-columns: repeat(2, 1fr); } .pzl { width: 38px; height: 48px; } }
+
+/* ----- 대결: 위 구석 펫 3마리 · 교체 연출 ----- */
+.dz-pt { position: absolute; top: 6px; z-index: 900; display: flex; gap: 4px; }
+.dz-pt.me { left: 6px; } .dz-pt.op { right: 6px; }
+.dz-pm { position: relative; display: grid; justify-items: center; gap: 1px; padding: 2px 3px 3px; border: 0; font: inherit; color: #fff; background: rgba(16, 20, 42, .62); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18); }
+button.dz-pm { cursor: pointer; }
+button.dz-pm:not(:disabled):hover { background: rgba(40, 52, 100, .8); }
+.dz-pm.cur { background: rgba(255, 180, 61, .82); box-shadow: inset 0 0 0 2px #fff4c8, 0 0 0 2px #2a3150; }
+.dz-pm.down { filter: grayscale(1) brightness(.6); }
+.dz-pm-art { display: grid; place-items: end center; width: 40px; height: 40px; }
+.dz-pt.op .dz-pm-art { width: 28px; height: 28px; }
+.dz-pm-hp { position: relative; width: 38px; height: 5px; background: #3a1726; }
+.dz-pt.op .dz-pm-hp { width: 26px; }
+.dz-pm-hp i { position: absolute; left: 0; top: 0; bottom: 0; background: #39d361; }
+.dz-pt.op .dz-pm-hp i { background: #ff5b5b; }
+.dz-pm-n { font-size: 11px; line-height: 1; text-shadow: 1px 1px 0 #000; }
+.bu.swap-out .bu-pv { animation: swapOut .33s steps(4) forwards; }
+.bu.swap-in .bu-pv { animation: swapIn .45s steps(5) both; }
+@keyframes swapOut { to { transform: scale(.1, .2); filter: brightness(4) saturate(0); opacity: 0; } }
+@keyframes swapIn { from { transform: scale(.1, .2); filter: brightness(4) saturate(0); } 60% { transform: scale(1.12, .9); filter: brightness(2); } }
+@media (max-width: 600px) { .dz-pm-art { width: 30px; height: 30px; } .dz-pm-hp { width: 28px; } .dz-pt.op .dz-pm-art { width: 22px; height: 22px; } .dz-pt.op .dz-pm-hp { width: 20px; } }
+
+/* ----- 펫 상세: 대결 능력치 ----- */
+.pd-ds { display: grid; gap: 3px; margin-top: 8px; padding: 6px 8px; background: #fff; box-shadow: inset 0 0 0 2px #dfe6f3; }
+.pd-ds-r { display: grid; grid-template-columns: 44px 1fr 40px; align-items: center; gap: 6px; font-size: 13px; color: var(--muted, #6a7594); }
+.pd-ds-r i { position: relative; height: 9px; background: #e9eef7; box-shadow: inset 0 0 0 1px #cfd8ea; }
+.pd-ds-r i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--dc, #39d361); }
+.pd-ds-r em { font-style: normal; font-size: 15px; text-align: right; color: var(--ink, #2a3150); }
+.pd-ds-r.ds-hp { --dc: #39d361; } .pd-ds-r.ds-atk { --dc: #ff6b4a; } .pd-ds-r.ds-def { --dc: #4a90ff; } .pd-ds-r.ds-spd { --dc: #ffc23d; }
+.pd-ds-r.hi span { color: #e8801c; }

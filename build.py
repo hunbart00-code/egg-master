@@ -283,7 +283,7 @@ def _head(im):
     xs = _np.nonzero(band.any(0))[0]
     return [round((xs.min() + xs.max() + 1) / 2 / a.shape[1], 4), round(top / a.shape[0], 4), a.shape[1]]
 from PIL import Image as _I
-for sub in ['pets', 'evo']:
+for sub in ['pets', 'evo', 'face']:
     for f in sorted((asset_dir / sub).glob('*.png')):
         h = _head(_I.open(f))
         if h: head[f'{sub}/{f.stem}'] = h

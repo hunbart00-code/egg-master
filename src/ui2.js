@@ -646,7 +646,7 @@
     const hat = uid && S().deco.hat[uid];
     return `<div class="bu ${side === 'a' ? 'ally' : 'foe'} ${boss ? 'boss' : ''} el-${u.el}" id="bu-${side}${i}" style="left:${x}%;bottom:${pos[1]}%;--sc:${pos[2]};z-index:${100 - pos[1]};--d:${(i * 0.37).toFixed(2)}s">
       <span class="bu-hud"><span class="bu-hp"><i class="lag"></i><i class="cur"></i></span><span class="bu-tag">${elIco(u.el, 14)}<b>${u.label != null ? esc(u.label) : fmt(u.atk)}</b></span></span>
-      <span class="bu-body"><span class="bu-pv">${pv(u, boss ? 150 : 96, { anim: true, hat })}</span></span><span class="bu-sh"></span></div>`;
+      <span class="bu-body"><span class="bu-pv">${pv(u, boss ? 150 : 96, { anim: true, hat, face: !boss })}</span></span><span class="bu-sh"></span></div>`;
   }
   // 결투장 안쪽(배경·펫·이펙트 층) — 배틀 창과 경기장 대결이 함께 씀
   const fieldInner = (B, bg) => `<div class="bt-world" id="btWorld" style="--bg:url(${bg || ''})">
@@ -861,7 +861,7 @@
       if (crit) pxRing(ct.x, ct.y, el, big ? 26 : 16, 2);
       shake(big ? 11 : crit ? 7 : weak ? 3.5 : 2, crit ? 320 : 200);
       if (crit) flash(big ? (CT.ELEMENTS[el] || CT.ELEMENTS.none).color : '#ffffff', big ? 300 : 160, big ? 0.4 : 0.3);
-      const tag = ev.crit ? ['tg-crit', '치명타!'] : weak ? ['tg-weak', '약점!'] : ev.eff < 0.99 ? ['tg-res', '반감'] : null;
+      const tag = ev.tag || (ev.crit ? ['tg-crit', '치명타!'] : weak ? ['tg-weak', '약점!'] : ev.eff < 0.99 ? ['tg-res', '반감'] : null);
       dmgPop(t, fmt(ev.dmg), (crit ? 'crit ' : '') + (big ? 'big ' : '') + (as === 'f' ? 'foe' : ''), tag);
       SFX.play(crit ? 'crit' : 'hit');
       BT.pend[ts][ti] = Math.max(0, BT.pend[ts][ti] - ev.dmg);
@@ -895,7 +895,7 @@
   }
   // 경기장 대결(ui3.js)이 배틀 연출을 그대로 쓰도록 공개
   window.BTFX = {
-    fieldInner, arenaBg: k => asset('arena/' + k) || asset('arena/arena'),
+    fieldInner, unitHTML, arenaBg: k => asset('arena/' + k) || asset('arena/arena'),
     begin(B) { clearTimeout(BT.iv); BT.B = B; BT.speed = 1; BT.busy = false; BT.disp = { a: B.ally.map(u => u.hp), f: B.foe.map(u => u.hp) }; BT.pend = { a: B.ally.map(() => 0), f: B.foe.map(() => 0) }; fitField(); hpPaint(true); },
     strike(side, ai, ti, ev, opt) { if (!BT.B) return 0; addPend(side === 'a' ? 'f' : 'a', ti, ev.dmg); return strike(side, ai, ti, ev, opt || {}); },
     fit: () => fitField(), shake, flash, burst: pxBurst, star: pxStar, sync: () => hpPaint('sync'),
@@ -1378,23 +1378,6 @@
     if (S() && S().settings.skin) applySkin(S().settings.skin); else if (S()) S().settings.skin = applySkin(skin0);
     CT.online = Auth.hasCloud();
 
-  /* ---------- 스킨 4종(설정에서 고름, 기기에 기억 + 학생 기록에도) ---------- */
-  const SKINS = [[1, '하늘', '#cfe9ff', '#e09a12'], [2, '민트', '#d3f4e7', '#ff6b5c'], [3, '햇살', '#ffeccd', '#f07d1a'], [4, '라벤더', '#ece0ff', '#c98d1e']];
-  function applySkin(k) {
-    k = [1, 2, 3, 4].includes(+k) ? +k : 1;
-    const b = document.body; b.classList.remove('sk1', 'sk2', 'sk3', 'sk4'); b.classList.add('sk', 'sk' + k);
-    try { localStorage.setItem('eggMaster_skin', String(k)); } catch (e) { /* 저장 못 해도 괜찮음 */ }
-    return k;
-  }
-  let skin0 = 1; try { skin0 = +localStorage.getItem('eggMaster_skin') || 1; } catch (e) { skin0 = 1; }
-  applySkin(skin0);
-  const skinRow = () => `<div class="skin-row"><span class="skin-lbl">스킨</span>${SKINS.map(([k, n, c1, c2]) => `<button class="skin-btn ${document.body.classList.contains('sk' + k) ? 'on' : ''}" data-act="skin" data-v="${k}"><i style="background:linear-gradient(135deg, ${c1} 55%, ${c2} 55%)"></i>${n}</button>`).join('')}</div>`;
-  ACT.skin = el => {
-    const k = applySkin(el.dataset.v);
-    if (S()) { S().settings.skin = k; X.save(); }
-    const row = $('.skin-row'); if (row) row.outerHTML = skinRow();
-    SFX.play('coin');
-  };
     CT.ensure(S());
     goldNext(); UI.furnSig = ''; UI.matesAt = 0; UI.mates = null;
     misBadge();

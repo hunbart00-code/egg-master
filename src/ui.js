@@ -42,7 +42,9 @@ function renderPetVisual(pet, opt = {}) {
   const sk = evoImg ? evo : pet.petId;
   const sheet = opt.walker && typeof SPRITE_COLS !== 'undefined' && SPRITE_COLS[sk] ? asset('walk/' + sk) : null;
   // 2·3단계 움직임 띠: 무대(walker)에서는 칸을 JS가 넘기고, opt.anim이면 CSS로 저절로 돌아감
-  const am = evo && (opt.walker || opt.anim) && typeof ANIM_META !== 'undefined' && ANIM_META[evo] && asset('anim/' + evo) ? ANIM_META[evo] : null;
+  // 대결: 오른쪽을 보는 옆모습(face/) — 상대는 CSS로 뒤집어서 서로 마주 봄
+  const faceKey = opt.face && !opt.shadow && asset('face/' + pet.petId + '_' + atier) ? 'face/' + pet.petId + '_' + atier : null;
+  const am = !faceKey && evo && (opt.walker || opt.anim) && typeof ANIM_META !== 'undefined' && ANIM_META[evo] && asset('anim/' + evo) ? ANIM_META[evo] : null;
   // 도트 왕관(우주 최강): 그림마다 머리 꼭대기 자리에, 펫과 같은 점 크기로
   const hatSrc = opt.hat && !opt.shadow ? asset('deco/' + opt.hat) : null;
   const hatAt = key => { if (!hatSrc) return ''; const h = (typeof HEAD !== 'undefined' && HEAD[key]) || [0.5, 0.12, 64]; return `<span class="pv-hat" style="left:${(h[0] * 100).toFixed(2)}%;top:${(h[1] * 100).toFixed(2)}%;width:${(24 / h[2] * 100 * 1.1).toFixed(2)}%;background-image:url(${hatSrc})"></span>`; };
@@ -62,7 +64,7 @@ function renderPetVisual(pet, opt = {}) {
     (tr.id === 'cosmos' && !opt.shadow ? '<span class="pv-cosmos"></span>' : '') +
     `<span class="pv-aura"></span>` +
     (deco && !opt.shadow ? `<span class="pv-wing w${pet.tier.slice(1)} l"></span><span class="pv-wing w${pet.tier.slice(1)} r"></span>` : '') +
-    `<span class="pv-body"><span class="pv-main">${animHTML ? animHTML : sheet ? `<span class="pv-sheet" style="background-image:url(${sheet});background-size:${SPRITE_COLS[sk] * 100}% 300%"></span>${crownAt('walk/' + sk)}` : sprite ? `<img class="pv-img" src="${sprite}" alt="" draggable="false">${crownAt(evoImg ? 'evo/' + evo : 'pets/' + pet.petId)}` : `<span class="pv-emo" style="${hue}">${def.emoji}</span>`}</span>${idleHTML}${sideHTML}</span>` +
+    `<span class="pv-body"><span class="pv-main">${faceKey ? `<img class="pv-img pv-face" src="${asset(faceKey)}" alt="" draggable="false">${crownAt(faceKey)}` : animHTML ? animHTML : sheet ? `<span class="pv-sheet" style="background-image:url(${sheet});background-size:${SPRITE_COLS[sk] * 100}% 300%"></span>${crownAt('walk/' + sk)}` : sprite ? `<img class="pv-img" src="${sprite}" alt="" draggable="false">${crownAt(evoImg ? 'evo/' + evo : 'pets/' + pet.petId)}` : `<span class="pv-emo" style="${hue}">${def.emoji}</span>`}</span>${idleHTML}${sideHTML}</span>` +
     (deco && pet.tier === 'e3' && !opt.shadow && !tr.crown ? '<span class="pv-crown3"></span>' : '') +
     '' +
     `</span></span>`;
@@ -1211,6 +1213,12 @@ function renderPetVisual(pet, opt = {}) {
     h += `<div class="card"><h3>펫 고르기</h3><p class="note">장착 중인 펫이 먼저 보여요</p><div class="mini-grid">${list.map(x => `<button class="mini g-${x.grade} ${elc(x.petId)} ${x.uid === p.uid ? 'on' : ''}" data-act="pickEnchant" data-uid="${x.uid}" title="${esc(petName(x))}">${renderPetVisual(x, { size: 26 })}</button>`).join('')}</div></div>`;
     return h;
   }
+  // 경기장 대결 능력치 막대(HP·공격·방어·속도)
+  function duelBars(p) {
+    if (typeof CT === 'undefined' || !CT.duelStats) return '';
+    const st = CT.duelStats(p.petId, p.tier || 'e1', p.trait), MAX = { hp: 420, atk: 170, def: 170, spd: 170 };
+    return `<div class="pd-ds">${CT.DS_KEYS.map(k => `<div class="pd-ds-r ds-${k}${st.hi === k ? ' hi' : ''}"><span>${CT.DS_NAME[k]}</span><i><b style="width:${Math.min(100, st[k] / MAX[k] * 100).toFixed(0)}%"></b></i><em>${st[k]}</em></div>`).join('')}</div>`;
+  }
   function openPet(uid) {
     const p = EM.getPet(S, uid);
     if (!p) { closeModal(); return; }
@@ -1223,6 +1231,7 @@ function renderPetVisual(pet, opt = {}) {
       <h2>${esc(petName(p))}</h2><div class="badges">${gradeBadge(p.grade)}${tierBadge(p.tier)}${elChip(p.petId)}<span class="chip">${origin}</span>${p.locked ? '<span class="chip">⭐ 최애</span>' : ''}</div>
       <div class="pd-trait"><span style="font-size:26px">${tIco(tr, 32)}</span><b style="font-weight:400;font-size:18px">${tr.name}</b><span class="note keep">${tr.desc}</span></div>
       <div class="pd-stats"><div>코인 수익<b>${fmt(EM.petCps(p) * b.coinMult)}/초</b></div><div>전투력<b>${fmt(EM.petAtk(p) * b.atkMult)}</b></div></div>
+      ${duelBars(p)}
       ${evoChain(p, 34)}
       ${nt ? `<button class="btn btn-orange evo-btn" data-act="evolve" data-uid="${uid}" data-cost="${ec}" data-gems="${EM.gemCost('evo', nt)}" ${S.coins >= ec && S.gems >= EM.gemCost('evo', nt) ? '' : 'disabled'}>✨ ${TIER_BY[nt].name}로 진화 ${COIN_S} ${fmt(ec)} ${GEM_S} ${EM.gemCost('evo', nt)} · ${Math.round(EM.evoChance(S, p, UI.useDust).rate * 100)}%</button>`
         : EM.fuseNext(p.tier) ? (() => { const n = S.inventory.filter(q => q.petId === p.petId && q.tier === p.tier).length; return `<button class="btn btn-purple evo-btn" data-act="fuse" data-pid="${p.petId}" data-tier="${p.tier}" data-gems="${EM.gemCost('fuse', EM.fuseNext(p.tier))}" ${n >= CONFIG.FUSE_NEED ? '' : 'data-lock="1" disabled'}>${TIER_BY[EM.fuseNext(p.tier)].name} 합성 (${n}/${CONFIG.FUSE_NEED}) ${GEM_S} ${EM.gemCost('fuse', EM.fuseNext(p.tier))}</button>`; })()

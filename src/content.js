@@ -36,6 +36,35 @@ const CT = (() => {
   }
   const beats = a => Object.keys(ELEMENTS).filter(d => elMult(a, d) > 1.01 && a !== 'time');
 
+  /* ---------------- 경기장 대결 능력치 (포켓몬처럼 종마다 다름) ---------------- */
+  // 종: 기본 60씩, 하나는 장점(+22) 하나는 약점(-14) + 조금씩 다름 · 등급·진화·월드·특성이 곱해짐
+  const DS_GRADE = { common: 1, rare: 1.12, epic: 1.25, legendary: 1.4, mythic: 1.58 };
+  const DS_TIER = { e1: 1, e2: 1.2, e3: 1.42, e4: 1.6, e5: 1.8 };
+  const DS_TRAIT = { swift: [1, 1, 1, 1.3], sturdy: [1.1, 1, 1.25, 1], giant: [1.25, 1.12, 1, 0.9], cosmos: [1.15, 1.15, 1.15, 1.15], berserk: [1, 1.08, 1, 1] };
+  const DS_KEYS = ['hp', 'atk', 'def', 'spd'], DS_NAME = { hp: 'HP', atk: '공격', def: '방어', spd: '속도' };
+  function duelBase(petId) {
+    let h = 2166136261; for (const ch of String(petId)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const b = [60, 60, 60, 60], hi = Math.floor(rnd() * 4); let lo = Math.floor(rnd() * 3); if (lo >= hi) lo += 1;
+    b[hi] += 22; b[lo] -= 14; for (let i = 0; i < 4; i++) b[i] += Math.round((rnd() - 0.5) * 12);
+    return { b, hi: DS_KEYS[hi], lo: DS_KEYS[lo] };
+  }
+  function duelStats(petId, tier = 'e1', trait = '') {
+    const def = PET_BY[petId] || {}, w = def.world || 1, base = duelBase(petId);
+    const m = (DS_GRADE[def.grade] || 1) * (DS_TIER[tier] || 1) * (w === 0 ? 1.1 : 1 + (w - 1) * 0.015);
+    const k = Math.pow(m, 0.62), t = DS_TRAIT[trait] || [1, 1, 1, 1];
+    const v = base.b.map((x, i) => x * k * t[i]);
+    const o = { hp: Math.round(v[0] * 1.7), atk: Math.round(v[1]), def: Math.round(v[2]), spd: Math.round(v[3]), crit: trait === 'berserk' ? 0.25 : trait === 'cosmos' ? 0.12 : 0.05, hi: base.hi, lo: base.lo, el: elOf(petId) };
+    o.sum = o.hp + o.atk + o.def + o.spd;
+    return o;
+  }
+  // 한 번 공격: 42 × √(공격/방어) × 상성 × 빠른 공격 1.2 × 치명타 1.6
+  function duelDmg(A, T, fast, crit) {
+    const eff = elMult(A.el, T.el);
+    return { dmg: Math.max(1, Math.round(42 * Math.sqrt(A.atk / Math.max(1, T.def)) * eff * (fast ? 1.2 : 1) * (crit ? 1.6 : 1))), eff, crit: !!crit, fast: !!fast };
+  }
+  const duelFastMs = st => Math.round(1500 + st.spd * 25);   // 이 시간 안에 맞히면 빠른 공격
+
   /* ---------------- 날짜 ---------------- */
   const dayKey = (now = Date.now()) => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function weekKey(now = Date.now()) {               // 월요일 시작 주
@@ -66,6 +95,7 @@ const CT = (() => {
     // 사라진 펫 정리
     const uids = new Set(s.inventory.map(p => p.uid));
     s.bt.team = s.bt.team.filter(u => uids.has(u)).slice(0, TEAM_MAX);
+    if (Array.isArray(s.bt.plazaParty)) s.bt.plazaParty = s.bt.plazaParty.filter(u => uids.has(u)).slice(0, 3);
     for (const u of Object.keys(s.deco.hat)) if (!uids.has(u)) delete s.deco.hat[u];
     rollMissions(s);
     return s;
@@ -439,7 +469,7 @@ const CT = (() => {
 
   return {
     online: false,
-    ELEMENTS, WORLD_EL, elOf, elMult, beats, CYCLE,
+    ELEMENTS, WORLD_EL, elOf, elMult, beats, CYCLE, duelStats, duelDmg, duelFastMs, DS_NAME, DS_KEYS,
     dayKey, weekKey, ensure,
     DAILY, WEEKLY, DAILY_ALL, WEEKLY_ALL, missionView, claimMission, claimable, rollMissions,
     ACH, achList, claimAch, setTitle, titleName,
