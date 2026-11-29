@@ -39,7 +39,7 @@ with sync_playwright() as p:
     total = 0
     for k in (1, 2, 3, 4):
         pg.evaluate(f"() => {{ document.body.classList.remove('sk1','sk2','sk3','sk4'); document.body.classList.add('sk{k}'); }}")
-        for scr, subs in [('home', [None]), ('quiz', [None]), ('shop', [None]), ('pets', ['bag', 'evolve', 'grind', 'enchant']), ('battle', ['stage', 'tower', 'arena', 'boss']), ('dex', [None]), ('friends', [None]), ('exp', [None]), ('deco', [None]), ('relic', ['pull', 'dex']), ('rebirth', [None]), ('missions', [None])]:
+        for scr, subs in [('home', [None]), ('elem', [None]), ('quiz', [None]), ('shop', [None]), ('pets', ['bag', 'evolve', 'grind', 'enchant']), ('battle', ['stage', 'tower', 'arena', 'boss']), ('dex', [None]), ('friends', [None]), ('exp', [None]), ('deco', [None]), ('relic', ['pull', 'dex']), ('rebirth', [None]), ('missions', [None])]:
             for sub in subs:
                 pg.evaluate(f"() => UIX.setScreen('{scr}'{', ' + repr(sub) if sub else ''})"); pg.wait_for_timeout(120)
                 if scr == 'pets' and sub:

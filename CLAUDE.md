@@ -214,3 +214,5 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - **속성이 보이는 펫 사진 칸**: 제미나이 한 장(5×2칸) → `assets/elbg/{fire,water,grass,earth,ice,electric,light,dark,time,none}.png`(CSS `--e-*`).
   ui.js `elc(펫ID)` = `el-<속성>` 클래스, `elBadge(펫ID)` = 구석 속성 아이콘, `elChip` = 펫 상세의 '○ 속성' 칩.
   바탕이 들어가는 곳: 가방 카드(`.pc-art`)·펫 상세(`.pd-vis`)·도감 칸·부화 결과(`.rv-art`)·100연차 칸·마법 부여소 고르기·진화 단계 줄·배틀 팀 칸·팀 편성/탐험 고르기. 등급은 테두리 색 그대로.
+- **속성표(상성) 화면**: 위 막대 미션 버튼 옆 `.el-btn`(data-act `elOpen`) → `setScreen('elem')`, ui2.js `SUB.elem`.
+  고리(물→불→얼음→풀→땅→전기) SVG 화살표 + 빛⇄어둠 · 시간→모두 카드. 속성을 누르면(`UI.elSel`) 이겨요/약해요/조심 줄과 고리 색이 바뀜. 배경 `assets/scene/elem.png`(속성 신전, 제미나이).

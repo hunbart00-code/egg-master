@@ -623,7 +623,7 @@ function renderPetVisual(pet, opt = {}) {
   /* ---------------- 화면 바꾸기 ----------------
      홈 = 놀이터(+양옆 기능 버튼) / 나머지 = 화면 전체가 그 메뉴(놀이터는 숨김)
      dock(아래 메뉴): home quiz shop battle pets dex friends · 홈 버튼으로 가는 화면: exp deco relic rebirth missions */
-  const SCREEN_TITLE = { exp: ['icons/backpack', '🎒', '탐험'], deco: ['icons/deco', '🎀', '꾸미기'], relic: ['ui/urn', '🏺', '유물'], rebirth: ['icons/rebirth', '🔥', '환생'], missions: ['icons/mission', '📜', '미션'] };
+  const SCREEN_TITLE = { exp: ['icons/backpack', '🎒', '탐험'], deco: ['icons/deco', '🎀', '꾸미기'], relic: ['ui/urn', '🏺', '유물'], rebirth: ['icons/rebirth', '🔥', '환생'], missions: ['icons/mission', '📜', '미션'], elem: ['', '🔮', '속성표'] };
   function setScreen(tab, sub) {
     if (!tab) return;
     $('.main').classList.remove('big');
@@ -1439,6 +1439,7 @@ function renderPetVisual(pet, opt = {}) {
     exp: () => screenHead('exp') + (SUB.exp ? SUB.exp() : ''),
     deco: () => screenHead('deco') + (SUB.deco ? SUB.deco() : ''),
     missions: () => screenHead('missions') + (SUB.missions ? SUB.missions() : ''),
+    elem: () => screenHead('elem') + (SUB.elem ? SUB.elem() : ''),
   };
 
   /* ---------------- 설정 / 시작 / 방치 ---------------- */

@@ -226,6 +226,42 @@
     return h + '</div></div>';
   }
   SUB.missions = () => misHTML();
+
+  /* =========================================================
+     속성표(상성): 6속성 고리 + 빛↔어둠 + 시간 + 무. 속성을 누르면 이기는·약한 상대가 빛남
+     ========================================================= */
+  SUB.elem = () => {
+    const s = S(), E = CT.ELEMENTS, C = CT.CYCLE;
+    let sel = UI.elSel;
+    if (!E[sel]) { const p = EM.equippedPets(s)[0]; sel = p ? CT.elOf(p.petId) : 'water'; UI.elSel = sel; }
+    const win = Object.keys(E).filter(d => d !== sel && CT.elMult(sel, d) > 1.01);
+    const lose = Object.keys(E).filter(d => d !== sel && CT.elMult(sel, d) < 0.99);
+    const care = Object.keys(E).filter(d => d !== sel && CT.elMult(d, sel) > 1.01 && d !== 'time');
+    const st = el => (el === sel ? 'sel' : win.includes(el) ? 'win' : lose.includes(el) || care.includes(el) ? 'lose' : '');
+    const row = (cls, lbl, list) => `<div class="elx-row ${cls}"><b>${lbl}</b><span>${list.length ? list.map(d => `<i>${elIco(d, 22)}${E[d].name}</i>`).join('') : '<i class="none">없음</i>'}</span></div>`;
+    const node = (el, cls = '') => `<button class="elx-n el-${el} ${st(el)} ${cls}" data-act="elPick" data-el="${el}"><span class="elx-art">${elIco(el, 30)}</span><b>${E[el].name}</b></button>`;
+    // 고리: 위(물)부터 시계 방향, 화살표 = 다음에게 강함
+    const R = 118, cx = 160, cy = 160, ang = k => (-90 + k * 60) * Math.PI / 180;
+    const arcs = C.map((el, k) => {
+      const a0 = ang(k) + 0.36, a1 = ang(k + 1) - 0.4;
+      const on = el === sel || (C[(k + 1) % C.length] === sel);
+      return `<path class="${el === sel ? 'hot' : C[(k + 1) % C.length] === sel ? 'cold' : ''}" d="M${(cx + R * Math.cos(a0)).toFixed(1)} ${(cy + R * Math.sin(a0)).toFixed(1)} A${R} ${R} 0 0 1 ${(cx + R * Math.cos(a1)).toFixed(1)} ${(cy + R * Math.sin(a1)).toFixed(1)}" marker-end="url(#elxArr${on ? (el === sel ? 'H' : 'C') : ''})"/>`;
+    }).join('');
+    let h = `<div class="elx"><div class="elx-main"><div class="elx-ring"><svg viewBox="0 0 320 320" aria-hidden="true"><defs>
+      ${[['', '#b08a5a'], ['H', '#2fb35f'], ['C', '#ff5b5b']].map(([k, c]) => `<marker id="elxArr${k}" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto"><path d="M2 2 L14 8 L2 14 L5 8 Z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></marker>`).join('')}</defs>${arcs}</svg>
+      ${C.map((el, k) => `<span class="elx-pos" style="left:${((cx + R * Math.cos(ang(k))) / 320 * 100).toFixed(2)}%;top:${((cy + R * Math.sin(ang(k))) / 320 * 100).toFixed(2)}%">${node(el)}</span>`).join('')}
+      <span class="elx-mid"><b>➜</b> 강해요</span></div>
+      <div class="elx-side">@@INFO@@
+        <div class="elx-card"><div class="elx-pair">${node('light')}<span class="elx-dual">⇄</span>${node('dark')}</div><span class="elx-cap">서로 강해요</span></div>
+        <div class="elx-card"><div class="elx-pair">${node('time')}<span class="elx-dual">➜</span><span class="elx-all">모두</span></div><span class="elx-cap">조금 강해요 ×${CT.TIME_EDGE || 1.2}</span></div>
+        <div class="elx-card"><div class="elx-pair">${node('none')}</div><span class="elx-cap">스페셜 · 보통</span></div>
+      </div></div>`;
+    const info = `<div class="elx-info el-${sel}"><div class="elx-who"><span class="elx-art big">${elIco(sel, 40)}</span><b>${E[sel].name}</b></div>
+      <div class="elx-rows">${row('win', '이겨요 ×1.5', win)}${row('lose', '약해요 ×0.7', lose)}${row('care', '조심!', care)}</div></div>`;
+    return h.replace('@@INFO@@', info) + '</div>';
+  };
+  ACT.elOpen = () => { if (UI.tab === 'elem') X.renderPanel(); else X.setScreen('elem'); };
+  ACT.elPick = el => { UI.elSel = el.dataset.el; SFX.play('coin'); X.renderPanel(); };
   const misOpen = () => { if (UI.tab === 'missions') X.renderPanel(); else X.setScreen('missions'); };
   ACT.misOpen = () => { UI.misTab = UI.misTab || (misCount('d') ? 'd' : misCount('w') ? 'w' : misCount('a') ? 'a' : 'd'); misOpen(); };
   ACT.misTab = el => { UI.misTab = el.dataset.v; misOpen(); };
