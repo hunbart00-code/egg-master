@@ -241,7 +241,7 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 시험: 콘솔에서 `EggMaster.testEvo('w4_06', 'e1', 'e2', false)`(마지막 true = 실패 연출).
 
 ## 경기장(광장) — 쯔꾸르식 맵 + 친구 퀴즈 대결 (2026-11-29)
-- **맵**: `python3 tools/make_plaza.py` → `assets/plaza/map.png`(48×27칸, 칸 32px, 16px로 그려 2배) + `src/plaza_map.js`(`PLAZA_MAP` 충돌 칸 rows '#'·출발 자리 spawn·대결 자리 pads).
+- **맵**: 배치·충돌은 `python3 tools/make_plaza.py` → `src/plaza_map.js`. 그림 `assets/plaza/map.png`는 그 배치 그림을 제미나이에 붙여 넣고 "같은 배치로 쯔꾸르풍으로 다시 그려 줘"로 받은 것(원본 `assets/_gemini/plaza_v1.png`, 768×432로 줄여 64색 → 2배). 겹쳐 보기 `python3 tools/plaza_check.py`(48×27칸, 칸 32px)(`PLAZA_MAP` 충돌 칸 rows '#'·출발 자리 spawn·대결 자리 pads).
   배치: 가운데 모래 경기장(울타리, 문 4곳) · 양옆 관중석 · 위 전광판 건물 · 아래 입구 · 분수·꽃밭·가로등·나무 테두리. 배틀 카드 그림 `assets/mode/plaza.png`(맵 가운데를 자름).
 - **화면**: `src/ui3.js` — 배틀 메뉴 맨 앞 '경기장' 카드(`data-act="plazaOpen"`) → 전체 화면 `#plaza`(캔버스, 화면 배율 1.5/1.25/1).
   캐릭터 = 내 배틀 팀 첫 펫(오른쪽 위 버튼으로 바꿈, `s.bt.plazaPet`). 1단계는 걷기 시트(4방향), 2·3단계는 움직임 띠.
