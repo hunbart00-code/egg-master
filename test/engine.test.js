@@ -342,7 +342,7 @@ t('content: missions · expedition · battle · tower · deco', () => {
   CT.ensure(s);
   // 미션: 진행도는 받은 뒤 늘어난 만큼, 다 하면 받기
   const v0 = CT.missionView(s); assert.strictEqual(v0.daily.length, 3); assert.strictEqual(v0.weekly.length, 3);
-  const m = s.mis.d[0]; const def = CT.DAILY.find(d => d.id === m.id);
+  const vd = v0.daily.find(x => !x.done) || v0.daily[0], m = s.mis.d.find(x => x.id === vd.id); const def = CT.DAILY.find(d => d.id === m.id);   // 날짜에 따라 이미 끝난 미션이 뽑힐 수 있어 안 끝난 것으로
   assert.strictEqual(CT.claimMission(s, m.id).ok, false);
   const g0 = s.gems; m.base -= m.goal; // 목표만큼 했다고 침
   const r = CT.claimMission(s, m.id); assert.ok(r.ok); assert.ok(s.gems >= g0 || def.r.gems === undefined);
