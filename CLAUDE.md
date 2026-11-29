@@ -141,7 +141,7 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   - 무대: 날기·헤엄·둥둥·해파리는 늘 움직이고, 걷는 종류는 걸을 때만 프레임 재생(`ALWAYS_ANIM`). 펫 상세·진화 카드는 CSS로 자동 재생(`opt.anim`).
   - 프롬프트: MOVE 종류별 동작 + evo_v2.json 설명 + "Special parts keep animating"(블랙홀 회전·파도·불꽃).
 - **알 깨기**: 픽셀랩 16프레임 시트 → `python3 tools/import_egg_fx.py <시트> <월드>` → `assets/eggfx/w{n}.png`(금 가기 직전~끝). pixelEgg가 '펑' 때 이 프레임을 12fps로 재생.
-- **진화 컷신**: `evoCutscene()` — 캔버스 124px 높이, 데이터 빛줄기·고리 → 하얀 실루엣이 빙글빙글(옛↔새) → 섬광 → 새 모습+이름. 터치로 넘김.
+- **진화 컷신**: `evoCutscene()` — v3(3D 도트, 아래 'v8 진화 연출' 참고). 터치로 넘김.
 - **등급 배율**: 기본 수익 = 월드 최저 × 0.45 × (1·3·9·27·81) × (1~1.1). 예전 펫은 normalize에서 statVer 2로 다시 계산.
 - **연차**: 코인 알 1·10·100연차 기본 제공(동시 부화 업그레이드 삭제, 산 토큰 환불). 100연차는 bulkReveal.
 - 픽셀랩 주의: "Smoothed pixel art detected" 창이 뜨면 'Use anyway'를 눌러야 생성됨. 계정 동시 3개, 나머지는 줄 서서 자동 처리.
@@ -228,3 +228,14 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   필살기(퀴즈 정답) `skillFx`: 어두워짐 + 속성색 사선 띠 컷인(큰 펫 + '필살기!') → 힘 모으기 → 적 모두에게 큰 공격 → 회복.
   턴 진행은 애니메이션 길이에 맞춰 다음 턴(`loop`), 속도 ×1·×2·×3. 끝: 리본 배너(승리/패배), 보상·버튼은 아래 퀴즈 칸에.
 - 검사: `python3 test/ui5_modals.py 1366 657`(배틀 포함) · 배틀만 따로 찍기는 셸에서 stGo 버튼을 만들어 누르면 됨(예: 월드 2 스테이지 7).
+
+## v8 진화 연출 (2026-11-29) — 3D 도트(디지몬식)
+- `evoCutscene()`(ui.js): 낮은 해상도 캔버스(가로 320, 폰 세로 180)에 점 단위로 직접 그려 화면에 키움.
+  ① 진화 받침 원판(`assets/evofx/plat.png`, 위에서 본 제미나이 그림)을 모드7로 눕혀 빙글 + 하늘 빛살 + 빛 고리, 펫이 하얗게 빛남
+  ② 데이터 터널(`assets/evofx/tunnel.png` 128×128, 제미나이 무늬를 원통 벽에 입힘, 거울 반복) 속에서 홀로그램 실루엣(어두운 몸+청록 격자)이 3D로 빙글빙글 —
+     반 바퀴마다 옛↔새 모습, 점점 빨라짐 + 3D 데이터 고리 3개 + 무지개 데이터 점 구슬(피보나치 구)이 모여 껍질 + 빛기둥
+  ③ 하얀 섬광 + 점들이 화면 앞으로 터짐 + 바닥 충격파(`HOOK.evoFlash` 소리)
+  ④ 원판 위 새 모습: 하얀 몸에 스캔선이 위→아래로 지나가며 색 + 반짝이(`evofx/spark`) + 단계 이름·새 이름
+  실패: 지지직(가로 띠 밀기)·점이 떨어짐·보라 연기(`evofx/smoke`) → 어두운 원판 위 옛 모습. 빠른 연출(fastHatch)은 0.55배 시간.
+- 예전 연출 그림(circle·vortex·burst)은 `assets/_old_evofx/`(빌드 제외). `evofx/room`은 무한의 탑 카드 배경에 아직 씀.
+- 시험: 콘솔에서 `EggMaster.testEvo('w4_06', 'e1', 'e2', false)`(마지막 true = 실패 연출).
