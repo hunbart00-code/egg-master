@@ -489,7 +489,7 @@
   }
   function weakTo(el) { return Object.keys(CT.ELEMENTS).filter(a => a !== 'time' && CT.elMult(a, el) > 1.01); }
   // 배틀 = 모드 고르기(그림 카드 4장) → 모드 화면(◀로 돌아옴)
-  const BT_MODES = { stage: ['스테이지', 'icons/swords', '⚔️'], tower: ['무한의 탑', 'icons/tower', '🗼'], arena: ['아레나', 'icons/medal', '🏅'], boss: ['반 보스', '', '👹'], group: ['모둠 대항전', '', '🚩'] };
+  const BT_MODES = { plaza: ['경기장', 'icons/swords', '⚔️'], stage: ['스테이지', 'icons/swords', '⚔️'], tower: ['무한의 탑', 'icons/tower', '🗼'], arena: ['아레나', 'icons/medal', '🏅'], boss: ['반 보스', '', '👹'], group: ['모둠 대항전', '', '🚩'] };
   function battleHub(s, B, gw) {
     const maxW = s.unlockedWorld; let sw = maxW; for (let i = 1; i <= maxW; i++) if ((s.bt.stage[i] || 0) < CT.STAGE_N) { sw = i; break; }
     const t = CT.towerState(s), nx = planNext();
@@ -499,17 +499,18 @@
       arena: arenaOn() ? `오늘 보상 ${CT.arenaLeft(s)}/${CT.ARENA.perDay}` : '꺼져 있어요',
       boss: B.st === 'live' ? '지금 나타났어요!' : nx ? `다음 ${nx.label}` : '아직 없어요',
       group: gw ? (gw.st === 'live' ? '진행 중!' : '끝') : '',
+      plaza: (() => { const z = s.bt.plaza; const n = z && z.day === CT.dayKey() ? z.n : 0; return `오늘 보상 ${Math.max(0, 10 - n)}/10`; })(),
     };
-    const alert = { boss: B.st === 'live', group: gw && gw.st === 'live', arena: arenaOn() && CT.arenaLeft(s) > 0, tower: false, stage: false };
-    const modes = ['stage', 'tower', 'arena', 'boss'].concat(gw ? ['group'] : []);
+    const alert = { boss: B.st === 'live', group: gw && gw.st === 'live', arena: arenaOn() && CT.arenaLeft(s) > 0, tower: false, stage: false, plaza: false };
+    const modes = ['plaza', 'stage', 'tower', 'arena', 'boss'].concat(gw ? ['group'] : []);
     let h = `<div class="ptitle"><h2>${ico('tabs/battle', '⚔️', 32)} 배틀</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} ${fmt(s.trophies || 0)}</span></div>`;
-    h += `<div class="bt-hub n${modes.length}">${modes.map(m => `<button class="bh-card bh-${m} ${alert[m] ? 'alert' : ''}" data-act="seg" data-k="btSub" data-v="${m}"><span class="bh-art"></span>
+    h += `<div class="bt-hub n${modes.length}">${modes.map(m => `<button class="bh-card bh-${m} ${alert[m] ? 'alert' : ''}" ${m === 'plaza' ? 'data-act="plazaOpen"' : `data-act="seg" data-k="btSub" data-v="${m}"`}><span class="bh-art"></span>
       <span class="bh-name">${BT_MODES[m][1] ? ico(BT_MODES[m][1], BT_MODES[m][2], 22) : BT_MODES[m][2]} ${BT_MODES[m][0]}</span><span class="bh-st">${st[m]}</span>${alert[m] ? '<i class="bh-dot">!</i>' : ''}</button>`).join('')}</div>`;
     return h + teamCard(s);
   }
   SUB.battle = () => {
     const s = S(), sub = UI.btSub, B = X.bossState(), gw = gwState();
-    if (!sub || !BT_MODES[sub] || (sub === 'group' && !gw)) { UI.btSub = null; return battleHub(s, B, gw); }
+    if (!sub || !BT_MODES[sub] || sub === 'plaza' || (sub === 'group' && !gw)) { UI.btSub = null; return battleHub(s, B, gw); }
     const [name, ic, emo] = BT_MODES[sub];
     let h = `<div class="ptitle"><button class="back-btn" data-act="seg" data-k="btSub" data-v="">◀</button><h2>${ic ? ico(ic, emo, 30) : emo} ${name}</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} ${fmt(s.trophies || 0)}</span></div>`;
     if (sub === 'tower') h += viewTower(s);
@@ -644,9 +645,17 @@
     const x = side === 'a' ? pos[0] : 100 - pos[0];   // 처음 자리(곧 fitField가 받침대 위로 옮김)
     const hat = uid && S().deco.hat[uid];
     return `<div class="bu ${side === 'a' ? 'ally' : 'foe'} ${boss ? 'boss' : ''} el-${u.el}" id="bu-${side}${i}" style="left:${x}%;bottom:${pos[1]}%;--sc:${pos[2]};z-index:${100 - pos[1]};--d:${(i * 0.37).toFixed(2)}s">
-      <span class="bu-hud"><span class="bu-hp"><i class="lag"></i><i class="cur"></i></span><span class="bu-tag">${elIco(u.el, 14)}<b>${fmt(u.atk)}</b></span></span>
+      <span class="bu-hud"><span class="bu-hp"><i class="lag"></i><i class="cur"></i></span><span class="bu-tag">${elIco(u.el, 14)}<b>${u.label != null ? esc(u.label) : fmt(u.atk)}</b></span></span>
       <span class="bu-body"><span class="bu-pv">${pv(u, boss ? 150 : 96, { anim: true, hat })}</span></span><span class="bu-sh"></span></div>`;
   }
+  // 결투장 안쪽(배경·펫·이펙트 층) — 배틀 창과 경기장 대결이 함께 씀
+  const fieldInner = (B, bg) => `<div class="bt-world" id="btWorld" style="--bg:url(${bg || ''})">
+          ${B.ally.map((u, i) => unitHTML(u, 'a', i, B.ally.length, B.uids && B.uids[i])).join('')}
+          ${B.foe.map((u, i) => unitHTML(u, 'f', i, B.foe.length)).join('')}
+          <div class="bt-fx" id="btFx"></div><canvas class="bt-cv" id="btCv"></canvas>
+        </div>
+        <div class="bt-flash" id="btFlash"></div><div class="bt-cut" id="btCut"></div>
+        <div class="bt-banner show vs" id="btBanner"><i>V</i><i>S</i></div>`;
   function battleTitle(B) {
     const m = B.meta;
     return B.kind === 'stage' ? `${ico('icons/swords', '⚔️', 20)} ${esc(WORLDS[m.w - 1].name)} ${m.n === CT.STAGE_N ? '보스' : m.n}` : B.kind === 'tower' ? `${ico('icons/tower', '🗼', 20)} 무한의 탑 ${m.f}층` : `${ico('icons/medal', '🏅', 20)} ${esc(m.name)}`;
@@ -664,13 +673,7 @@
     X.openModal(`<div class="bt" id="btRoot">
       <div class="bt-top"><b>${battleTitle(B)}</b><span class="bt-turn" id="btTurn"></span><button class="bt-spd" data-act="btSpeed">▶×${BT.speed}</button></div>
       <div class="bt-field intro" id="btField">
-        <div class="bt-world" id="btWorld" style="--bg:url(${bg || ''})">
-          ${B.ally.map((u, i) => unitHTML(u, 'a', i, B.ally.length, B.uids[i])).join('')}
-          ${B.foe.map((u, i) => unitHTML(u, 'f', i, B.foe.length)).join('')}
-          <div class="bt-fx" id="btFx"></div><canvas class="bt-cv" id="btCv"></canvas>
-        </div>
-        <div class="bt-flash" id="btFlash"></div><div class="bt-cut" id="btCut"></div>
-        <div class="bt-banner show vs" id="btBanner"><i>V</i><i>S</i></div>
+        ${fieldInner(B, bg)}
       </div>
       ${kind === 'arena' ? '<div class="bt-auto">⚡ 자동 전투</div>' : '<div class="bt-quiz" id="btQuiz"></div>'}
     </div>`, { cls: 'bt-modal', name: 'battle' });
@@ -890,6 +893,14 @@
     if (evs.length) end = (evs.length - 1) * gap + sp(520);
     return end;
   }
+  // 경기장 대결(ui3.js)이 배틀 연출을 그대로 쓰도록 공개
+  window.BTFX = {
+    fieldInner, arenaBg: k => asset('arena/' + k) || asset('arena/arena'),
+    begin(B) { clearTimeout(BT.iv); BT.B = B; BT.speed = 1; BT.busy = false; BT.disp = { a: B.ally.map(u => u.hp), f: B.foe.map(u => u.hp) }; BT.pend = { a: B.ally.map(() => 0), f: B.foe.map(() => 0) }; fitField(); hpPaint(true); },
+    strike(side, ai, ti, ev, opt) { if (!BT.B) return 0; addPend(side === 'a' ? 'f' : 'a', ti, ev.dmg); return strike(side, ai, ti, ev, opt || {}); },
+    fit: () => fitField(), shake, flash, burst: pxBurst, star: pxStar, sync: () => hpPaint('sync'),
+    end() { BT.B = null; },
+  };
   /* 퀴즈 = 필살기 */
   function qPaint(fb) {
     const box = $('#btQuiz'), B = BT.B; if (!box || !B) return;

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "plaza": {
+      "$cls": {
+        ".read": "auth != null && $cls.length <= 40",
+        "p": {
+          "$no": {
+            ".write": "auth != null && $no.length <= 3",
+            ".validate": "!newData.exists() || (newData.hasChildren(['n', 'q']) && newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('q').isString() && newData.child('q').val().length <= 24)"
+          }
+        },
+        "i": {
+          "$to": {
+            "$from": {
+              ".write": "auth != null",
+              ".validate": "!newData.exists() || newData.hasChildren(['st'])"
+            }
+          }
+        },
+        "d": {
+          "$id": {
+            ".write": "auth != null && $id.length <= 40"
+          }
+        }
+      }
+    }
+  }
+}

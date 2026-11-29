@@ -239,3 +239,19 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   실패: 지지직(가로 띠 밀기)·점이 떨어짐·보라 연기(`evofx/smoke`) → 어두운 원판 위 옛 모습. 빠른 연출(fastHatch)은 0.55배 시간.
 - 예전 연출 그림(circle·vortex·burst)은 `assets/_old_evofx/`(빌드 제외). `evofx/room`은 무한의 탑 카드 배경에 아직 씀.
 - 시험: 콘솔에서 `EggMaster.testEvo('w4_06', 'e1', 'e2', false)`(마지막 true = 실패 연출).
+
+## 경기장(광장) — 쯔꾸르식 맵 + 친구 퀴즈 대결 (2026-11-29)
+- **맵**: `python3 tools/make_plaza.py` → `assets/plaza/map.png`(48×27칸, 칸 32px, 16px로 그려 2배) + `src/plaza_map.js`(`PLAZA_MAP` 충돌 칸 rows '#'·출발 자리 spawn·대결 자리 pads).
+  배치: 가운데 모래 경기장(울타리, 문 4곳) · 양옆 관중석 · 위 전광판 건물 · 아래 입구 · 분수·꽃밭·가로등·나무 테두리. 배틀 카드 그림 `assets/mode/plaza.png`(맵 가운데를 자름).
+- **화면**: `src/ui3.js` — 배틀 메뉴 맨 앞 '경기장' 카드(`data-act="plazaOpen"`) → 전체 화면 `#plaza`(캔버스, 화면 배율 1.5/1.25/1).
+  캐릭터 = 내 배틀 팀 첫 펫(오른쪽 위 버튼으로 바꿈, `s.bt.plazaPet`). 1단계는 걷기 시트(4방향), 2·3단계는 움직임 띠.
+  이동: 방향키·WASD(칸 단위, 190ms/칸) · 화면 누르기(길찾기) · 폰은 십자 버튼. 친구가 2칸 안이면 머리 위 '⚔ 대결' 버튼 · 스페이스/엔터.
+  감정 표현 6개(말풍선). 자유 채팅은 없음(초등학생 안전).
+- **대결(퀴즈 속도 대결)**: 신청(12초) → 받기/거절(10초) → 받은 사람이 문제 16개를 골라 `d/{id}`에 올리고 둘 다 같은 순서로 풂.
+  맞히면 내 펫이 공격(피해 20 × 속성 상성, 3.5초 안에 맞히면 ×1.25 치명타), 틀리면 1.5초 쉼. 체력 100이 먼저 0이 되거나 90초 뒤 체력 많은 쪽 승리.
+  공격 기록은 키(서버 순서)로 다시 계산해 두 화면 결과가 같음. 연출은 v7 배틀 그대로(ui2.js가 `window.BTFX`로 공개).
+  보상(하루 10번): 이김 보석 5·트로피 5 / 짐 1 / 비김 2 / 로봇에게 이김 2. 기록 `s.bt.plaza{day,n,w}`.
+- **연결**: Firebase Realtime Database(싱가포르, `CONFIG.FIREBASE.databaseURL`, 규칙 `firebase/database.rules.json` — 콘솔 '규칙'에 붙여 넣고 게시).
+  `plaza/{학급}/p/{번호}` = {n 이름, p 펫, t 단계, q "x,y,방향"(0.28초에 한 번까지), s 대결중, e 감정} · onDisconnect로 나가면 지워짐 · 20초마다 다시 씀.
+  `i/{받는번호}/{보낸번호}` 대결 신청 · `d/{대결}` {a, b, q 문제, h 공격 기록}. 연결 안 되면 '연습' 모드(로봇 5마리 + 연습 로봇).
+- 시험: 주소 뒤 `?bc=1` → 같은 브라우저 탭끼리 연결(BroadcastChannel). `python3 /tmp/pz_test.py` 같은 두 페이지 시험으로 신청·수락·대결·결과 확인.

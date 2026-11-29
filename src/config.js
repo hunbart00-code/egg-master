@@ -17,6 +17,7 @@ const CONFIG = {
     storageBucket: 'egg-master-eb78e.firebasestorage.app',
     messagingSenderId: '1035474803547',
     appId: '1:1035474803547:web:f4745e909be6fcbd99187e',
+    databaseURL: 'https://egg-master-eb78e-default-rtdb.asia-southeast1.firebasedatabase.app',   // 경기장 실시간 연결(Realtime Database, 싱가포르)
   },
 
   START_COINS: 300,             // 처음 시작 코인 (숲속 알 3개)

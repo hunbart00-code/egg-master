@@ -1059,3 +1059,67 @@ body.sk .elx-n.sel { z-index: 3; position: relative; }
 #btRoot .bt-res .btn { min-width: 96px; font-size: 16px; }
 body.sk .evo-stats b { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; font-size: 16px !important; line-height: 1.25; }
 body.sk .evo-stats b span { white-space: nowrap; }
+
+/* ===================== 경기장(광장) — 쯔꾸르식 맵 ===================== */
+body.sk .bt-hub.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+body.sk .bh-plaza .bh-art { background-image: var(--m-plaza); }
+@media (max-width: 900px) { body.sk .bt-hub.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { body.sk .bt-hub.n6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pz { position: fixed; inset: 0; z-index: 900; overflow: hidden; background: #2d6a3c; user-select: none; -webkit-user-select: none; touch-action: none; font-family: var(--font); }
+.pz canvas#pzCv { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; }
+.pz-tags { position: absolute; inset: 0; pointer-events: none; }
+.pz-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.pz-tag b { position: absolute; left: 0; bottom: 2px; transform: translateX(-50%); padding: 1px 6px; font-size: 13px; font-weight: 700; line-height: 1.25; color: #fff; white-space: nowrap; background: rgba(24, 28, 60, .62); text-shadow: 1px 1px 0 #000; }
+.pz-tag.me b { background: rgba(232, 128, 20, .88); }
+.pz-tag.bot b { background: rgba(70, 90, 130, .7); }
+.pz-tag.duel b { background: rgba(210, 50, 70, .88); }
+.pz-bub { position: absolute; left: 0; bottom: 24px; transform: translateX(-50%) scale(.3); opacity: 0; padding: 2px 6px; font-size: 22px; line-height: 1.1; background: #fff; box-shadow: 0 0 0 2px #2a3150, 0 3px 0 2px #2a3150; transition: transform .15s steps(3), opacity .15s steps(3); }
+.pz-bub.on { transform: translateX(-50%) scale(1); opacity: 1; }
+.pz-vs { position: absolute; left: 0; top: 0; display: none; margin: -62px 0 0 -44px; z-index: 2; width: 88px; height: 34px; border: 0; font: inherit; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer;
+  background: #ff6b3d; box-shadow: inset 0 -4px 0 #c8441c, 0 0 0 2px #fff, 0 0 0 4px #7a2410; text-shadow: 1px 1px 0 #7a2410; animation: pzVs .8s steps(2) infinite; }
+.pz-vs.on { display: block; }
+@keyframes pzVs { 50% { translate: 0 -3px; } }
+.pz-top { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.pz-top > * { pointer-events: auto; }
+.pz-btn { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border: 0; font: inherit; font-size: 18px; color: var(--ink, #2a3150); cursor: pointer; background: #fff; box-shadow: inset 0 -4px 0 #cfd8ea, 0 0 0 2px #2a3150; }
+.pz-btn.pz-pet { margin-left: auto; width: 56px; height: 56px; }
+.pz-title { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 18px; color: #fff; background: rgba(24, 28, 60, .62); text-shadow: 1px 1px 0 #000; }
+.pz-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 15px; color: #fff; background: rgba(24, 28, 60, .62); }
+.pz-dot { display: inline-block; width: 10px; height: 10px; background: #46e07a; box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); }
+.pz-dot.off { background: #ffb43d; }
+.pz-emo { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }
+.pz-emo button { width: 44px; height: 44px; border: 0; font-size: 22px; line-height: 1; cursor: pointer; background: #fff; box-shadow: inset 0 -4px 0 #cfd8ea, 0 0 0 2px #2a3150; }
+.pz-emo button:active { transform: translateY(2px); }
+.pz-pad { position: absolute; right: 16px; bottom: 16px; display: none; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 4px; }
+.pz-pad button { border: 0; font-size: 20px; color: #2a3150; background: rgba(255, 255, 255, .85); box-shadow: inset 0 -4px 0 #cfd8ea, 0 0 0 2px #2a3150; touch-action: none; }
+.pz-pad [data-d="2"] { grid-area: 1 / 2; } .pz-pad [data-d="3"] { grid-area: 2 / 1; } .pz-pad .mid { grid-area: 2 / 2; background: #ff6b3d; color: #fff; box-shadow: inset 0 -4px 0 #c8441c, 0 0 0 2px #7a2410; }
+.pz-pad [data-d="1"] { grid-area: 2 / 3; } .pz-pad [data-d="0"] { grid-area: 3 / 2; }
+@media (pointer: coarse), (max-width: 700px) { .pz-pad { display: grid; } }
+.pz-pop { position: absolute; left: 50%; top: 72px; transform: translateX(-50%) translateY(-12px); display: none; min-width: 280px; max-width: 92vw; padding: 14px 18px; text-align: center; color: var(--ink, #2a3150); background: #fff; box-shadow: 0 0 0 3px #2a3150, 0 6px 0 3px #2a3150; }
+.pz-pop.on { display: grid; gap: 10px; justify-items: center; animation: pzPop .2s steps(3) both; }
+@keyframes pzPop { from { transform: translateX(-50%) translateY(-30px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+.pz-pop.inv { box-shadow: 0 0 0 3px #ff6b3d, 0 6px 0 3px #c8441c; }
+.pz-pq { font-size: 18px; } .pz-pq b { color: #e8541c; }
+.pz-acts { display: flex; gap: 10px; } .pz-acts .btn { min-width: 100px; }
+.pz-inv-art { display: grid; place-items: center; width: 84px; height: 84px; background: #eaf4ff; box-shadow: inset 0 0 0 2px #cfd8ea; }
+.pz-wait { display: flex; gap: 6px; } .pz-wait i { width: 10px; height: 10px; background: #ff6b3d; animation: pzWait .9s steps(3) infinite; } .pz-wait i:nth-child(2) { animation-delay: .3s; } .pz-wait i:nth-child(3) { animation-delay: .6s; }
+@keyframes pzWait { 50% { opacity: .2; } }
+.pz-duel { position: absolute; inset: 0; z-index: 5; display: none; place-items: center; padding: 10px; background: rgba(20, 24, 52, .55); }
+.pz-duel.on { display: grid; }
+.dz { display: grid; gap: 8px; width: min(1140px, 100%); max-height: 100%; padding: 10px; background: #f6fbff; box-shadow: 0 0 0 3px #2a3150, 0 8px 0 3px #2a3150; overflow: auto; }
+.dz-top { display: flex; align-items: center; gap: 12px; }
+.dz-n { flex: 1; min-width: 0; padding: 4px 10px; font-size: 17px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dz-n.me { background: #e8801c; } .dz-n.op { background: #d23b52; text-align: right; }
+.dz-time { position: relative; display: grid; place-items: center; width: 160px; height: 26px; background: #2a3150; }
+.dz-time i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(#ffe48a, #ffb43d); }
+.dz-time b { position: relative; font-size: 16px; color: #2a3150; }
+.dz #btField { height: clamp(220px, calc(100vh - 340px), 430px); }
+.dz .bt-quiz { min-height: 0; }
+.dz .bt-res { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; padding: 12px; }
+.dz .bt-res .btr-got { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--ink, #2a3150); }
+.dz .bt-res .modal-acts { margin: 0; }
+@media (max-width: 600px) {
+  .pz-title { display: none; } .pz-emo { bottom: auto; top: 64px; } .pz-emo button { width: 38px; height: 38px; font-size: 19px; }
+  .dz #btField { height: clamp(200px, 66vw, 300px); } .dz-time { width: 90px; }
+}
+@media (orientation: landscape) and (max-height: 620px) { .dz #btField { height: clamp(150px, calc(100vh - 230px), 300px); } }

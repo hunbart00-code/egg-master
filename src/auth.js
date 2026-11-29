@@ -94,7 +94,7 @@ const Auth = (() => {
           const auM = await import(base + 'firebase-auth.js');
           await auM.signInAnonymously(auM.getAuth(app));
         } catch (e) { /* 익명 로그인이 꺼져 있어도 진행 */ }
-        cloud = { db: fsM.getFirestore(app), fs: fsM };
+        cloud = { db: fsM.getFirestore(app), fs: fsM, app, base };
         cloudState = 'on'; cloudErr = ''; failAt = 0;
         return cloud;
       })().catch(e => { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); failAt = Date.now(); return null; })
