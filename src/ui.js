@@ -1966,6 +1966,14 @@ function renderPetVisual(pet, opt = {}) {
     tTab: el => { UI.tTab = el.dataset.v; renderTeacher(); },
     tPlay: () => { const u = Auth.teacherPlay(); if (!u) return; $('#teacherRoot') && $('#teacherRoot').remove(); startGame(); },
     tBack: async () => { save(); closeModal(true); await Auth.logout(); S = null; Stage.ents.forEach(e => e.el.remove()); Stage.ents.clear(); $('#panel').innerHTML = ''; openTeacherDash(); },
+    tReload: async () => {
+      const t = Auth.teacher; if (!t) return;
+      if (!UI.tReloadArm) { UI.tReloadArm = setTimeout(() => { UI.tReloadArm = 0; renderTeacher(); }, 4000); renderTeacher(); return; }
+      clearTimeout(UI.tReloadArm); UI.tReloadArm = 0;
+      const ok = await Auth.classPatch(t.cls, { reloadAt: Date.now() });
+      toast(ok ? '학생들 화면을 모두 새로고침했어요' : '온라인 연결이 안 돼서 못 보냈어요', ok ? 'good' : 'bad');
+      renderTeacher();
+    },
     tLogout: () => { Auth.teacherLogout(); const r = $('#teacherRoot'); if (r) r.remove(); showLogin(); },
     tRoster: async () => {
       const lines = ($('#rosterBox').value || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -2065,6 +2073,24 @@ function renderPetVisual(pet, opt = {}) {
 
   /* ---------------- 시작 ---------------- */
   // 깃허브 페이지: 새 버전이 올라왔으면(브라우저가 옛 파일을 들고 있으면) 저장하고 새 주소로 다시 열기
+  /* 선생님 '모두 새로고침': 학급 문서의 reloadAt 이 처음 본 값과 달라지면 저장하고 새로고침(기기 시계와 상관없음) */
+  function watchReload(u) {
+    if (UI.classUn) { UI.classUn(); UI.classUn = null; }
+    if (!u || u.teacherPlay || !u.cls) return;
+    let base;
+    UI.classUn = Auth.watchClass(u.cls, d => {
+      const v = d.reloadAt || 0;
+      if (base === undefined) { base = v; return; }
+      if (v && v !== base) forceReload('선생님이 새로고침해요');
+    });
+  }
+  function forceReload(msg) {
+    if (UI.reloading) return; UI.reloading = true;
+    if (msg) toast(msg, 'good');
+    let done = false; const go = () => { if (done) return; done = true; location.reload(); };
+    try { if (S) save(); Promise.resolve(Auth.flush && Auth.flush()).catch(() => {}).finally(() => setTimeout(go, 400)); } catch (e) { /* 무시 */ }
+    setTimeout(go, 3000);
+  }
   function checkUpdate() {
     if (!/^https?:$/.test(location.protocol) || typeof BUILD_ID === 'undefined') return;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
@@ -2077,6 +2103,7 @@ function renderPetVisual(pet, opt = {}) {
   function init() {
     checkUpdate();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+    setInterval(checkUpdate, 90 * 1000);   // 새 버전이 올라오면 켜 둔 화면도 1분 반쯤 안에 저절로 새로고침
     try { localStorage.setItem('__egg_test', '1'); localStorage.removeItem('__egg_test'); } catch (e) { storageOK = false; }
     BANK = loadBank();
 
@@ -2431,6 +2458,7 @@ function renderPetVisual(pet, opt = {}) {
     document.body.classList.remove('logged-out');
     Stage.world = 0; Stage.ents.forEach(e => e.el.remove()); Stage.ents.clear();
     UI.quizFx = null; UI.teacher = false;
+    watchReload(u);
     setScreen('home');
     syncStage();
     updateHud();
@@ -2534,7 +2562,7 @@ function renderPetVisual(pet, opt = {}) {
     const TABS = [['students', '👥', '학생 현황'], ['roster', '📝', '학생 등록'], ['quiz', '❓', '퀴즈 문제'], ['boss', '⚔️', '보스'], ['play', '🎲', '함께 하기'], ['settings', '⚙️', '학급 설정']];
     const head = `<div class="tdash-head"><div class="ptitle"><h2>${ico('icons/book', '🧑‍🏫', 22)} 교사 화면</h2></div>
         <div class="tdash-who"><b>${esc(t.cls)}</b><span>${esc(t.name)}${t.master ? ' · 관리자 비밀번호로 들어옴' : ''}</span></div>
-        <div class="tdash-acts"><button class="btn btn-orange sm" data-act="tPlay">🎮 게임 해 보기</button><button class="btn btn-gray sm" data-act="tLogout">로그아웃</button></div></div>
+        <div class="tdash-acts"><button class="btn ${UI.tReloadArm ? 'btn-red' : 'btn-blue'} sm" data-act="tReload">${UI.tReloadArm ? '한 번 더 누르면 새로고침' : '🔄 모두 새로고침'}</button><button class="btn btn-orange sm" data-act="tPlay">🎮 게임 해 보기</button><button class="btn btn-gray sm" data-act="tLogout">로그아웃</button></div></div>
       <div class="seg tdash-tabs">${TABS.map(([k, e, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="tTab" data-v="${k}"><span class="te">${e}</span>${l}</button>`).join('')}</div>`;
     let body = '';
     if (tab === 'students') {

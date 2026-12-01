@@ -191,7 +191,7 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   예전 어두운 v4 틀(PIXUI)은 `PIXUI_ON = False`로 끔.
 - **돈 단위**: `EM.fmt` = 만·억·조·경·해… (1만 미만은 1,234처럼 쉼표).
 - **보석(퀴즈 정답 +3)이 꼭 드는 곳** — `CONFIG.GEM_COST`, `EM.gemCost(kind, x)`:
-  알 한 번 깔 때 1개 1 · 10개 1 · 100개 3 / 월드 **처음** 열 때 10~150(`EM.unlockGems`, 환생 뒤 다시 열 땐 코인만) / 진화 1·2 / 합성 5·12 / 칸 늘리기 20·40·80 / 특성 바꾸기 1·3.
+  알 **1개마다 1**(10개 = 10 · 100개 = 100, 12/1 사용자 요청. sim3 보통 W10 26h → 40h) / 월드 **처음** 열 때 10~150(`EM.unlockGems`, 환생 뒤 다시 열 땐 코인만) / 진화 1·2 / 합성 5·12 / 칸 늘리기 20·40·80 / 특성 바꾸기 1·3.
   화면 버튼은 코인·보석을 함께 보여 주고 `data-cost`·`data-gems`로 둘 다 모자라면 꺼짐. sim3 결과: 보통 W10 24.7h · 천천히 50h · 빠름 16h.
   시험: `GEM_COST='{"egg":{"1":1,"10":1,"100":3}}' node tools/sim3.js normal`
 - **미스터리 알 부화 연출**: `showHatch`가 `ctx.kind === 'mystery'`이면 `eggs/mystery`·`eggfx/mystery`를 씀(예전엔 숲 알이 나옴).
@@ -273,3 +273,8 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 폰: 십자 버튼(아래)·감정 버튼(위)에 캐릭터가 가리지 않게 카메라가 맵 밖까지 조금 더 따라감(`P.padTop/padBot`). 대결 중에는 십자·감정·채팅 숨김(`#plaza.dueling`), 상대 펫 3마리 칸은 폰에서 아래 오른쪽.
 - 새 버전 자동 다시 열기(`checkUpdate`)는 창·진화 연출·경기장·배틀 중에는 미루고, 경기장을 나갈 때 다시 확인(`UIX.checkUpdate`).
 - 시험: 주소 뒤 `?bc=1` → 같은 브라우저 탭끼리 연결(BroadcastChannel). `python3 test/plaza_test.py`(두 페이지 신청·수락·대결·결과) · `test/plaza_duel3.py 가로 세로`(로봇 대결·교체) · `test/plaza_chat.py`(채팅) · `node tools/duel_table.js`(능력치 표).
+
+## 선생님 '모두 새로고침' · 자동 새 버전 확인 (12/1)
+- 교사 화면 위 [🔄 모두 새로고침](두 번 누름) → `Auth.classPatch(학급, {reloadAt})`. 학생은 로그인 때 `Auth.watchClass`(학급 문서 onSnapshot)로 보고,
+  처음 본 reloadAt 과 달라지면 저장(`save`·`Auth.flush`) 후 새로고침(`forceReload`, 기기 시계와 무관). 선생님 '게임 해 보기'는 제외.
+- `checkUpdate`(version.json)는 시작·화면 다시 볼 때 + **90초마다**. 창·연출·경기장·배틀 중이면 다음 확인 때로 미룸.

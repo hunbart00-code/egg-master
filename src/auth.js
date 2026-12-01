@@ -122,6 +122,16 @@ const Auth = (() => {
     try { const snap = await c.fs.getDoc(classRef(c, cls)); return { data: snap.exists() ? snap.data() : null }; }
     catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return { err: true }; }
   }
+  /** 학급 문서가 바뀔 때마다 cb(data) — 선생님의 '모두 새로고침' 신호 등. 돌려준 함수를 부르면 그만 봄 */
+  function watchClass(cls, cb) {
+    let stop = false, un = null;
+    (async () => {
+      const c = await connect(); if (!c || stop) return;
+      try { un = c.fs.onSnapshot(classRef(c, cleanCls(cls)), snap => { if (!stop) cb(snap.exists() ? snap.data() : {}); }, () => {}); } catch (e) { /* 무시 */ }
+      if (stop && un) un();
+    })();
+    return () => { stop = true; if (un) un(); };
+  }
   async function cloudClassSet(cls, data) {
     const c = await connect(); if (!c) return false;
     try { await c.fs.setDoc(classRef(c, cls), data, { merge: true }); return true; }
@@ -463,7 +473,7 @@ const Auth = (() => {
     get teacher() { return teacher; },
     teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
     getBoss, setBoss, raidHit, classData, classPatch, cheer, myCheers, classmates, get classCache() { return classCache; },
-    bulkCreate, changePin, localSummary, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
+    bulkCreate, changePin, localSummary, watchClass, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
     get cloudState() { return fbConfig() ? cloudState : 'off'; },
     get cloudErr() { return cloudErr; },
     hasCloud: () => !!fbConfig(),
