@@ -115,8 +115,11 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   - 그림: `assets/evo/<펫ID>_e2.png`·`_e3.png`(정면, 카드용), 걷기 시트는 `assets/walk/<펫ID>_e2.png`(+ SPRITE_COLS 키 `<펫ID>_e2`).
     **진화 그림이 없으면** 1단계 그림에 임시 장식(색 바꿈·빛·날개 `fx/wing2`·`fx/wing3`, 왕관 `fx/crown3`)을 씌워 보여 줌.
   - PixelLab 설명문: `tools/evo_prompts.json`(132개). 컴퓨터가 연결되면 이걸로 진화 그림을 뽑아 위 경로에 넣으면 자동 교체.
-- **문제 은행(12/1 바뀜)**: 지금은 **영어 기초만** — `tools/qbank_alpha.py`(알파벳을 막 익히는 아이용) → `python3 tools/make_questions.py` → `src/questions.js`(630문제).
+- **문제 은행(12/1 바뀜)**: 지금은 **영어 기초만** — `tools/qbank_alpha.py`(알파벳을 막 익히는 아이용) → `python3 tools/make_questions.py` → `src/questions.js`.
   `g`는 학년이 아니라 단계: 1 알파벳(대·소문자 짝, 앞·뒤·빈칸 글자, 읽는 소리, 대·소문자 구별) · 2 첫 낱말(그림 낱말 첫 글자·빈칸, 그림↔낱말, 대문자로 쓰기). `QLEVEL`이 이름, `SUBJECTS = ['영어']`.
+  + 3~5학년 교과서 낱말(`qbank_english.py`의 WORDS, 과거형 제외)을 단계 13·14·15로 조금 섞음(787문제). 그림 문제는 `CONFUSE` 묶음끼리 오답으로 안 냄(우유↔컵, 새↔오리 …).
+  학급 퀴즈 설정은 `v: QV(2)`가 붙은 것만 단계 선택을 따름(예전 3·4·5학년 선택이 새 단계를 막지 않게). 칠판 문제의 영어 글자는 `EnLetters`(Arial 굵게, 영문자만) 글꼴.
+  검사: 위 '다음/앞 글자·대소문자·짝·빈칸·첫 글자' 정답을 다시 계산해 맞는지 보는 스크립트로 0건 확인.
   보기가 글자·그림 하나면 `.choices.big`(크게, 보통 글꼴), 짧은 영어 낱말이면 `.mid`. 예전 3~5학년 영어·수학·사회·과학 은행(`qbank_english/math/social/science.py`)은 파일만 남김.
 - **학급 퀴즈 설정**: 교사 화면 [퀴즈 문제]에서 학년·과목 칩을 고르면 바로 저장(`Auth.saveClassQcfg`, localStorage `eggMaster_qcfg_{학급}`, 온라인 `classes/{학급}.qcfg`).
   직접 넣은 문제는 '섞어서' 또는 '이 문제만'. 학생은 로그인할 때 `Auth.loadClassQcfg`로 받아 `buildBank()`.

@@ -7,7 +7,7 @@ import random
 ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 abc = ABC.lower()
 NAME = dict(zip(ABC, ['에이', '비', '씨', '디', '이', '에프', '쥐', '에이치', '아이', '제이', '케이', '엘', '엠',
-                      '엔', '오', '피', '큐', '알', '에스', '티', '유', '브이', '더블유', '엑스', '와이', '지(제트)']))
+                      '엔', '오', '피', '큐', '알', '에스', '티', '유', '브이', '더블유', '엑스', '와이', '지']))
 # 헷갈리기 쉬운 글자(오답에 섞어요)
 LOOK = {
     'a': 'eod', 'b': 'dpq', 'c': 'eoa', 'd': 'bpq', 'e': 'cao', 'f': 'tjk', 'g': 'qpy', 'h': 'nkb', 'i': 'jtr',
@@ -35,12 +35,20 @@ WORDS = [
     ('ring', '반지', '💍'), ('robot', '로봇', '🤖'), ('sun', '해', '☀️'), ('star', '별', '⭐'), ('snake', '뱀', '🐍'),
     ('sock', '양말', '🧦'), ('tiger', '호랑이', '🐯'), ('tree', '나무', '🌳'), ('train', '기차', '🚆'), ('tomato', '토마토', '🍅'),
     ('umbrella', '우산', '☂️'), ('van', '승합차', '🚐'), ('violin', '바이올린', '🎻'), ('water', '물', '💧'),
-    ('watch', '손목시계', '⌚'), ('fox', '여우', '🦊'), ('box', '상자', '📦'), ('yo-yo', '요요', '🪀'), ('yellow', '노란색', '🟡'),
-    ('zebra', '얼룩말', '🦓'), ('zoo', '동물원', '🦒'), ('egg', '달걀', '🥚'), ('ox', '황소', '🐂'), ('six', '6', '6️⃣'),
+    ('watch', '손목시계', '⌚'), ('box', '상자', '📦'), ('yo-yo', '요요', '🪀'), ('zebra', '얼룩말', '🦓'),
 ]
+# 그림이 서로 헷갈리는 낱말끼리는 오답 보기로 함께 내지 않아요(우유 ↔ 컵, 새 ↔ 오리, 소녀 ↔ 여왕 …)
+CONFUSE = [{'cup', 'milk', 'juice', 'water'}, {'cat', 'tiger', 'lion'}, {'bird', 'duck', 'owl'}, {'car', 'van', 'bus', 'train', 'jet'},
+           {'girl', 'queen', 'king'}, {'hat', 'king'}, {'horse', 'zebra', 'goat'}, {'rain', 'umbrella', 'water'}, {'house', 'door'},
+           {'lemon', 'banana', 'orange', 'sun', 'star'}, {'apple', 'tomato'}, {'net', 'ball'}, {'flower', 'tree'}, {'dog', 'fox'}]
+
+
+def clash(a, b):
+    return any(a in g and b in g for g in CONFUSE)
+
 # 가운데 글자 빈칸(세 글자 낱말)
 CVC = ['cat', 'dog', 'pig', 'sun', 'bus', 'hat', 'cup', 'pen', 'box', 'fox', 'bag', 'net', 'leg', 'jet', 'nut', 'van',
-       'cow', 'six', 'ant', 'egg', 'owl', 'zoo', 'key', 'car']
+       'cow', 'ant', 'egg', 'owl', 'key', 'car']
 
 
 SAME = set('COSVWXZUPKJY')   # 대문자·소문자 모양이 거의 같은 글자(구별 문제에서 뺌)
@@ -84,9 +92,10 @@ def build(rng):
             if len(wrong) == 3: break
         add(1, '대문자와 소문자 짝이 맞는 것은?', L + l, *wrong, f'{L}의 소문자는 {l}')
         # 읽는 소리
-        others = pick(L, list(LOOK_UP[L]) + list(ABC))
+        GZ = {'G': ('Z',), 'Z': ('G',)}.get(L, ())
+        others = pick(L, list(LOOK_UP[L]) + list(ABC), avoid=GZ)
         add(1, f"소리가 '{NAME[L]}'인 글자는?", L, *others, f'{L} = {NAME[L]}')
-        on = pick(NAME[L], [NAME[x] for x in LOOK_UP[L]] + list(NAME.values()))
+        on = pick(NAME[L], [NAME[x] for x in LOOK_UP[L]] + list(NAME.values()), avoid=tuple(NAME[x] for x in GZ))
         add(1, f'{L} 읽는 소리는?', NAME[L], *on, f'{L} = {NAME[L]}')
         # 다음 · 앞
         if i < 25:
@@ -123,15 +132,16 @@ def build(rng):
         add(2, f'{pic} {en} — 첫 글자는?', f, *pick(f, list(LOOK[f]) + list(abc)), f'{en}의 첫 글자: {f}({NAME[f.upper()]})')
         add(2, f'{pic} {ko} — 첫 글자는?  □{en[1:]}', f, *pick(f, list(LOOK[f]) + list(abc)), en)
         # 그림 → 낱말 (첫 글자가 다른 낱말로)
-        ow = [w for w in words if w[0][0] != f]
+        ow = [w for w in words if w[0][0] != f and not clash(w[0], en)]
         ds = rng.sample(ow, 3)
         add(2, f'{pic} {ko}{josa(ko)} 영어로 하면?', en, *[d[0] for d in ds], f'{pic} {en}')
-        ds2 = rng.sample([w for w in words if w[0] != en and w[2] != pic], 3)
+        ds2 = rng.sample([w for w in words if w[0] != en and w[2] != pic and not clash(w[0], en)], 3)
         add(2, f'{en} — 어떤 그림일까요?', pic, *[d[2] for d in ds2], f'{en} = {pic} {ko}')
     for en in CVC:
         w = next(x for x in words if x[0] == en)
         mid = en[1]
         add(2, f'{w[2]} {en[0]} □ {en[2]} — □에 들어갈 글자는?', mid, *pick(mid, list(LOOK[mid]) + list(abc)), en)
         up = en.upper()
-        add(2, f'{w[2]} {en} — 대문자로 쓰면?', up, *[x for x in [up[0] + up[1:].lower(), en[0] + up[1:], up[::-1] if up[::-1] != up else up[:2] + 'X'] ][:3], f'{en} → {up}')
+        bad = up[0] + LOOK_UP[up[1]][0] + up[2:]
+        add(2, f'{w[2]} {en} — 대문자로 쓰면?', up, up[0] + up[1:].lower(), en[0] + up[1:], bad, f'{en} → {up}')
     return out

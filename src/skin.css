@@ -434,6 +434,9 @@ body.sk .qz .choice > span { min-width: 0; word-break: keep-all; overflow-wrap: 
 /* 알파벳·그림 보기: 글자 하나를 크고 또렷하게(도트 글꼴 말고 보통 글꼴) */
 body.sk .qz .choices.big .choice > span { font: 700 clamp(30px, 3.4vw, 46px)/1 Arial, Arimo, "Helvetica Neue", sans-serif !important; letter-spacing: .04em; }
 body.sk .qz .choices.big .choice { justify-content: flex-start; }
+/* 칠판 문제 글: 영어 글자는 또렷한 보통 글꼴(l·I, b·d 구별), 한글은 원래 글꼴 */
+@font-face { font-family: 'EnLetters'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Arimo Bold'), local('Arimo-Bold'), local('Liberation Sans Bold'), local('Helvetica Neue Bold'); font-weight: 400 900; unicode-range: U+0041-005A, U+0061-007A; }
+body.sk .qz-board .q-text { font-family: 'EnLetters', var(--font) !important; }
 body.sk .qz .choices.mid .choice > span { font: 700 clamp(22px, 2.4vw, 32px)/1.1 Arial, Arimo, "Helvetica Neue", sans-serif !important; letter-spacing: .02em; }
 body.sk .qz .choice:hover:not(:disabled) { transform: translateY(-3px); filter: brightness(1.06) !important; }
 body.sk .qz .choice:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 0 0 3px var(--ccd), 0 2px 0 3px var(--ccd) !important; }

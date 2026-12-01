@@ -85,13 +85,14 @@ function renderPetVisual(pet, opt = {}) {
   const SUBJ_ICON = { '영어': '🔤', '수학': '➗', '사회': '🏛️', '과학': '🔬' };
   const qlv = g => (typeof QLEVEL !== 'undefined' && QLEVEL[g]) || g + '학년';
   const QDEF = () => ({ grades: GRADES_Q.slice(), subjects: SUBJECTS.slice(), custom: [], mode: 'mix' });
+  const QV = 2;   // 문제 은행 판(12/1 영어 기초 + 3~5학년 낱말). 예전 판에서 고른 단계는 무시
   function normQcfg(c) {
     const d = QDEF(); c = c || {};
-    const grades = Array.isArray(c.grades) ? c.grades.map(Number).filter(g => GRADES_Q.includes(g)) : d.grades;
+    const grades = Array.isArray(c.grades) && c.v === QV ? c.grades.map(Number).filter(g => GRADES_Q.includes(g)) : d.grades;
     const subjects = Array.isArray(c.subjects) ? c.subjects.filter(x => SUBJECTS.includes(x)) : d.subjects;
     let custom = [];
     try { custom = Array.isArray(c.custom) ? EM.parseQuestions(JSON.stringify(c.custom)) : []; } catch (e) { custom = []; }
-    return { grades: grades.length ? grades : d.grades, subjects: subjects.length ? subjects : d.subjects, custom, mode: c.mode === 'only' ? 'only' : 'mix' };
+    return { v: QV, grades: grades.length ? grades : d.grades, subjects: subjects.length ? subjects : d.subjects, custom, mode: c.mode === 'only' ? 'only' : 'mix' };
   }
   const baseQs = c => DEFAULT_QUESTIONS.filter(q => c.grades.includes(q.g) && c.subjects.includes(q.s));
   const onlyCustom = c => c.mode === 'only' && c.custom.length >= 4;
@@ -2522,7 +2523,7 @@ function renderPetVisual(pet, opt = {}) {
     UI.qcState = 'saving'; renderTeacher();
     clearTimeout(UI.qcTimer);
     UI.qcTimer = setTimeout(() => {
-      Auth.saveClassQcfg(t.cls, { grades: c.grades, subjects: c.subjects, custom: c.custom, mode: c.mode })
+      Auth.saveClassQcfg(t.cls, { v: QV, grades: c.grades, subjects: c.subjects, custom: c.custom, mode: c.mode })
         .then(ok => { UI.qcState = ok === false ? 'error' : 'saved'; if (UI.tTab === 'quiz') renderTeacher(); })
         .catch(() => { UI.qcState = 'error'; if (UI.tTab === 'quiz') renderTeacher(); });
     }, 500);
