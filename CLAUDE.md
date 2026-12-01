@@ -115,8 +115,9 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   - 그림: `assets/evo/<펫ID>_e2.png`·`_e3.png`(정면, 카드용), 걷기 시트는 `assets/walk/<펫ID>_e2.png`(+ SPRITE_COLS 키 `<펫ID>_e2`).
     **진화 그림이 없으면** 1단계 그림에 임시 장식(색 바꿈·빛·날개 `fx/wing2`·`fx/wing3`, 왕관 `fx/crown3`)을 씌워 보여 줌.
   - PixelLab 설명문: `tools/evo_prompts.json`(132개). 컴퓨터가 연결되면 이걸로 진화 그림을 뽑아 위 경로에 넣으면 자동 교체.
-- **문제 은행**: `tools/qbank_*.py`(영어·수학·사회·과학, 3~5학년) → `python3 tools/make_questions.py` → `src/questions.js`(812문제).
-  수학 계산 문제는 생성기가 정답을 직접 계산하므로 틀릴 일이 없다. 문제마다 `g`(학년).
+- **문제 은행(12/1 바뀜)**: 지금은 **영어 기초만** — `tools/qbank_alpha.py`(알파벳을 막 익히는 아이용) → `python3 tools/make_questions.py` → `src/questions.js`(630문제).
+  `g`는 학년이 아니라 단계: 1 알파벳(대·소문자 짝, 앞·뒤·빈칸 글자, 읽는 소리, 대·소문자 구별) · 2 첫 낱말(그림 낱말 첫 글자·빈칸, 그림↔낱말, 대문자로 쓰기). `QLEVEL`이 이름, `SUBJECTS = ['영어']`.
+  보기가 글자·그림 하나면 `.choices.big`(크게, 보통 글꼴), 짧은 영어 낱말이면 `.mid`. 예전 3~5학년 영어·수학·사회·과학 은행(`qbank_english/math/social/science.py`)은 파일만 남김.
 - **학급 퀴즈 설정**: 교사 화면 [퀴즈 문제]에서 학년·과목 칩을 고르면 바로 저장(`Auth.saveClassQcfg`, localStorage `eggMaster_qcfg_{학급}`, 온라인 `classes/{학급}.qcfg`).
   직접 넣은 문제는 '섞어서' 또는 '이 문제만'. 학생은 로그인할 때 `Auth.loadClassQcfg`로 받아 `buildBank()`.
 - **분수 표시**: ui.js `mtext()` — `3/4`는 위아래 분수, `2 1/3`은 대분수. 문제·보기·해설·교사 미리 보기에 적용.

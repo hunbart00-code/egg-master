@@ -431,6 +431,10 @@ body.sk .qz .choice { --cc: #ff6f6f; --ccd: #c94545; display: flex !important; a
 body.sk .qz .choice.c2 { --cc: #4f9dff; --ccd: #2a69c8; } body.sk .qz .choice.c3 { --cc: #36bf72; --ccd: #1f8c4c; } body.sk .qz .choice.c4 { --cc: #ffb12e; --ccd: #cc7a0e; }
 body.sk .qz .choice b { flex: none; display: grid !important; place-items: center; width: 40px; height: 40px; background: #fff !important; color: var(--ccd) !important; text-shadow: none !important; font-size: 20px; box-shadow: 0 3px 0 rgba(0,0,0,.15) !important; border-radius: 50% !important; }
 body.sk .qz .choice > span { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+/* 알파벳·그림 보기: 글자 하나를 크고 또렷하게(도트 글꼴 말고 보통 글꼴) */
+body.sk .qz .choices.big .choice > span { font: 700 clamp(30px, 3.4vw, 46px)/1 Arial, Arimo, "Helvetica Neue", sans-serif !important; letter-spacing: .04em; }
+body.sk .qz .choices.big .choice { justify-content: flex-start; }
+body.sk .qz .choices.mid .choice > span { font: 700 clamp(22px, 2.4vw, 32px)/1.1 Arial, Arimo, "Helvetica Neue", sans-serif !important; letter-spacing: .02em; }
 body.sk .qz .choice:hover:not(:disabled) { transform: translateY(-3px); filter: brightness(1.06) !important; }
 body.sk .qz .choice:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 0 0 3px var(--ccd), 0 2px 0 3px var(--ccd) !important; }
 body.sk .qz .choice.right { box-shadow: 0 0 0 3px #fff, 0 0 0 7px #2fb35f, 0 0 18px 8px rgba(80,220,120,.55) !important; filter: none !important; }

@@ -83,6 +83,7 @@ function renderPetVisual(pet, opt = {}) {
   let S = null;
   /* 학급 퀴즈 설정 → 문제 은행 */
   const SUBJ_ICON = { '영어': '🔤', '수학': '➗', '사회': '🏛️', '과학': '🔬' };
+  const qlv = g => (typeof QLEVEL !== 'undefined' && QLEVEL[g]) || g + '학년';
   const QDEF = () => ({ grades: GRADES_Q.slice(), subjects: SUBJECTS.slice(), custom: [], mode: 'mix' });
   function normQcfg(c) {
     const d = QDEF(); c = c || {};
@@ -685,11 +686,13 @@ function renderPetVisual(pet, opt = {}) {
     const fever = EM.isFever(S);
     // 칠판(문제) + 색깔 답 4개 + 아래 다음 월드 길
     let h = `<div class="qz ${fx ? (fx.correct ? 'is-ok' : 'is-no') : ''}"><div class="qz-top">
-      <span class="qz-subj">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${q.g}학년` : ''}</span>
+      <span class="qz-subj">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${qlv(q.g)}` : ''}</span>
       <span class="qz-combo ${fever ? 'fever' : ''}">${ico('icons/fever', '🔥', 20)}${pips(S.combo % CONFIG.FEVER_COMBO, fever)}<b>${S.combo}</b></span></div>`;
     h += `<div class="qz-board"><p class="q-text">${mtext(q.q)}</p>${fx ? `<div class="qz-stamp ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S}+${fx.gems}` : '땡!'}</div>` : ''}</div>`;
     const longC = q.c.some(c => String(c).replace(/\d+\/\d+/g, '').length > 12);
-    h += `<div class="choices ${longC ? 'long' : ''}">`;
+    const bigC = q.c.every(c => [...String(c).replace(/[\uFE0F\u20E3]/g, '')].length <= 3);   // 글자 하나·그림 하나는 크게
+    const midC = !bigC && /^[\x20-\x7E]+$/.test(q.c.join('')) && q.c.every(c => String(c).length <= 10);   // 짧은 영어 낱말
+    h += `<div class="choices ${longC ? 'long' : ''} ${bigC ? 'big' : midC ? 'mid' : ''}">`;
     order.forEach((ci, k) => {
       let cls = 'c' + (k + 1);
       if (fx) cls += ' ' + (ci === q.a ? 'right' : (ci === fx.choice ? 'wrong' : 'dim'));
@@ -2508,7 +2511,7 @@ function renderPetVisual(pet, opt = {}) {
   function qcToggle(key, v) {
     const c = UI.qc || (UI.qc = normQcfg(null));
     const arr = c[key]; const k = arr.indexOf(v);
-    if (k >= 0) { if (arr.length === 1) return toast(key === 'grades' ? '학년은 하나 이상 골라야 해요' : '과목은 하나 이상 골라야 해요', 'bad'); arr.splice(k, 1); }
+    if (k >= 0) { if (arr.length === 1) return toast(key === 'grades' ? '단계는 하나 이상 골라야 해요' : '과목은 하나 이상 골라야 해요', 'bad'); arr.splice(k, 1); }
     else { arr.push(v); arr.sort((a, b) => (key === 'grades' ? a - b : SUBJECTS.indexOf(a) - SUBJECTS.indexOf(b))); }
     qcPersist();
   }
@@ -2573,12 +2576,12 @@ function renderPetVisual(pet, opt = {}) {
       const state = { saving: '⏳ 저장하는 중…', saved: Auth.hasCloud() ? '✅ 저장됨 · 🌐 반 학생 모두에게 적용돼요' : '✅ 저장됨 · 이 기기에서 하는 학생에게 적용돼요', error: '🟠 온라인 저장 실패 — 이 기기에는 적용됐어요' }[UI.qcState] || (Auth.hasCloud() ? '고르면 바로 저장돼요 · 🌐 반 전체 적용' : '고르면 바로 저장돼요');
       body = `<div class="tq-grid">
         <div class="card tq-pick"><h3>📚 문제 고르기 <span class="note">준비된 문제 ${DEFAULT_QUESTIONS.length}개</span></h3>
-          <div class="tq-row"><span class="tq-lab">학년</span><div class="tq-chips">${GRADES_Q.map(g => `<button class="fchip ${c.grades.includes(g) ? 'on' : ''}" data-act="qcGrade" data-v="${g}">${g}학년<small>${cntG(g)}</small></button>`).join('')}</div></div>
+          <div class="tq-row"><span class="tq-lab">단계</span><div class="tq-chips">${GRADES_Q.map(g => `<button class="fchip ${c.grades.includes(g) ? 'on' : ''}" data-act="qcGrade" data-v="${g}">${qlv(g)}<small>${cntG(g)}</small></button>`).join('')}</div></div>
           <div class="tq-row"><span class="tq-lab">과목</span><div class="tq-chips">${SUBJECTS.map(x => `<button class="fchip ${c.subjects.includes(x) ? 'on' : ''}" data-act="qcSubj" data-v="${x}">${SUBJ_ICON[x]} ${x}<small>${cntS(x)}</small></button>`).join('')}</div></div>
           <div class="tq-sum"><span>지금 나오는 문제</span><b>${bank.length}</b><span class="note">${onlyCustom(c) ? '직접 넣은 문제만' : c.custom.length ? `기본 ${base} + 직접 ${c.custom.length}` : '기본 문제'}</span></div>
           <p class="note tq-state">${state}</p></div>
         <div class="card tq-prev"><div class="row-between"><h3>👀 미리 보기</h3><button class="btn btn-gray sm" data-act="qcPrev">🔄 다른 문제</button></div>
-          ${pv.map(q => `<div class="tq-q"><div class="tq-qh"><span class="chip">${SUBJ_ICON[q.s] || '✏️'} ${esc(q.s)}${q.g ? ' · ' + q.g + '학년' : ''}</span></div><p>${mtext(q.q)}</p><div class="tq-cs">${q.c.map((x, k) => `<span class="${k === q.a ? 'ok' : ''}">${mtext(x)}</span>`).join('')}</div></div>`).join('')}</div>
+          ${pv.map(q => `<div class="tq-q"><div class="tq-qh"><span class="chip">${SUBJ_ICON[q.s] || '✏️'} ${esc(q.s)}${q.g ? ' · ' + qlv(q.g) : ''}</span></div><p>${mtext(q.q)}</p><div class="tq-cs">${q.c.map((x, k) => `<span class="${k === q.a ? 'ok' : ''}">${mtext(x)}</span>`).join('')}</div></div>`).join('')}</div>
         <details class="card tq-custom" ${c.custom.length ? 'open' : ''}><summary>✏️ 우리 반 문제 직접 넣기 <span class="note">${c.custom.length ? c.custom.length + '문제 들어 있음' : '선택'}</span></summary>
           <p class="note">한 줄에 한 문제 → <b>과목|문제|보기1|보기2|보기3|보기4|정답번호(1~4)|해설</b> · 분수는 <b>3/4</b>, 대분수는 <b>2 1/3</b>처럼 쓰면 위아래 분수로 보여요.</p>
           <div class="field"><textarea id="qBox" placeholder="수학|3/4 + 1/4 는?|1|2/4|4/8|3/4|1|분자끼리 더해요&#10;사회|조선을 세운 사람은?|이성계|왕건|세종|정조|1">${esc(bankToText(c.custom))}</textarea></div>
