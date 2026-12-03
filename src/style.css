@@ -877,7 +877,7 @@ body.logged-out #app { filter: blur(3px) brightness(.6); pointer-events: none; }
 .tdash-stats small { color: var(--muted); }
 .tdash-stats b { font-size: 26px; color: #fff; text-shadow: 0 2px 0 #0b0d14; }
 .ttable { display: grid; gap: 4px; }
-.tt-h, .tt-r { display: grid; grid-template-columns: 44px minmax(90px, 1.4fr) 56px 56px 50px 78px minmax(150px, auto); align-items: center; gap: 6px; padding: 6px 10px; }
+.tt-h, .tt-r { display: grid; grid-template-columns: 44px minmax(90px, 1.4fr) 56px 56px 50px 96px minmax(150px, auto); align-items: center; gap: 6px; padding: 6px 10px; }
 .tt-h { color: var(--muted); font-size: 12px; }
 .tt-r { background: #1f2432; box-shadow: inset 0 2px 0 #2c3346, 0 0 0 2px #0b0d14; }
 .tt-r > b { color: #ffe28a; font-size: 18px; }
@@ -889,7 +889,7 @@ body.logged-out #app { filter: blur(3px) brightness(.6); pointer-events: none; }
 .roster-res .ok { color: #8ff0b0; } .roster-res .exists { color: var(--muted); } .roster-res .bad { color: #ffb4a8; }
 .tpw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: center; }
 @media (max-width: 700px) {
-  .tt-h, .tt-r { grid-template-columns: 34px minmax(70px, 1fr) 46px 64px; }
+  .tt-h, .tt-r { grid-template-columns: 34px minmax(70px, 1fr) 46px 84px; }
   .tt-btn { grid-column: 1 / -1; justify-content: flex-end; }
   .tt-h span:last-child { display: none; }
   .tt-h span:nth-child(4), .tt-h span:nth-child(5), .tt-r > span:nth-child(4), .tt-r > span:nth-child(5) { display: none; }
@@ -1881,3 +1881,18 @@ body { background: #0b0d16 !important; }
   .tt-r > span { white-space: nowrap; font-size: 13px; }
 }
 .sd .note.keep { margin: 0; font-size: 13px; }
+
+/* 교사 상세: 접속·저장 상태 (12/3) */
+.sd-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.sd-info > div { display: grid; gap: 1px; padding: 6px 8px; min-width: 0; background: #fff8e6; box-shadow: inset 0 0 0 2px #f3d48a; }
+.sd-info small { font-size: 12px; opacity: .7; }
+.sd-info b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-info span { font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-warn { padding: 6px 10px; font-size: 13px; background: #fff1f1; color: #b02a2a; box-shadow: inset 0 0 0 2px #ffc9c9; overflow-wrap: anywhere; }
+.sd-warn small { display: block; opacity: .75; font-size: 11px; }
+.sd-log { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; }
+.sd-log b { margin-right: 2px; font-size: 13px; }
+.sd-log span { padding: 2px 8px; background: rgba(61, 123, 216, .08); box-shadow: inset 0 0 0 1px rgba(61, 123, 216, .2); white-space: nowrap; }
+.tt-seen { white-space: nowrap; font-size: 13px; }
+.tt-seen.bad { color: #ff8a7a; }
+@media (max-width: 760px) { .sd-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

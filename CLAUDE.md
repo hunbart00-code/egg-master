@@ -301,3 +301,13 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   저장 요약 `summary`에 `ans`(푼 문제)·`hat`(부화) 추가. 교사 표는 정답 수가 많은 요약을 씀.
 - 검사: `python3 test/sync_test.py`(가짜 Firestore를 파이썬에 두고 브라우저 두 개 = 기기 두 대, 9건).
 - 주의: 교사 상세 창 같은 모달 안 `.note`는 전역 규칙으로 숨겨지니 `.note.keep`을 씀.
+
+## 온라인 저장이 11/29부터 통째로 실패하던 문제 (12/3 밤, 진짜 원인)
+- 11/29 13:26(e653c3c) 저장 요약에 `show: CT.showcase(S)`를 넣었는데 `eq`·`bt`가 **배열 안의 배열** → Firestore가 거절(`Nested arrays are not supported`).
+  펫이 1마리라도 있는 학생은 그 뒤 온라인 저장이 전부 실패 → 교사 화면·친구 목록은 11/29 기록에 멈춰 있었음(학생 크롬북 안 기록은 그대로).
+  새 버전으로 한 번 로그인하면 이 기기 기록이 더 많이 푼 쪽이라 그대로 올라감.
+- 고침: auth.js `safeSummary()`(JSON 한 번 거쳐 undefined 제거, `show`는 글자로) · `readSummary()`(cloudList에서 되돌림).
+  **Firestore에 쓰는 값에 배열 속 배열·undefined를 넣지 말 것.** `test/sync_test.py`의 가짜 Firestore가 둘 다 거절함(펫을 1마리 부화시킨 뒤 검사).
+- 저장이 실패하면 학생 기기가 작은 `saveErr{t,m,dev,v}`만 따로 씀(5분에 한 번) → 교사 표 최근 접속 칸 ⚠️, 상세 창 빨간 줄.
+- 학생 문서 새 칸: `seen`(최근 접속) · `logins`[{t,d,v}](최근 15번 로그인, 로그인할 때 씀) · `dev`(크롬북/윈도우/…) · `v`(BUILD_ID).
+  교사 표 '최근 접속' = 오늘/어제 시:분 · 상세 창 위 `sdInfo()` = 최근 접속·온라인 저장·마지막 기기(최신/예전 버전)·처음 가입·접속 기록 칩.

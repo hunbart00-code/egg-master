@@ -141,6 +141,25 @@ const Auth = (() => {
     return r;
   }
   function docRef(c, cls, no) { return c.fs.doc(c.db, 'classes', cls, 'students', String(no)); }
+  /* Firestore 는 '배열 안의 배열'과 undefined 를 못 받음 → 저장 전체가 실패했었음(11/29~12/3).
+     요약의 친구용 모습(show: eq·bt 가 배열의 배열)은 글자로 바꿔 넣고, 읽을 때 되돌림 */
+  function safeSummary(sm) {
+    if (!sm) return null;
+    let o; try { o = JSON.parse(JSON.stringify(sm)); } catch (e) { return null; }
+    if (o.show && typeof o.show !== 'string') o.show = JSON.stringify(o.show);
+    return o;
+  }
+  function readSummary(sm) {
+    if (!sm || typeof sm !== 'object') return null;
+    if (typeof sm.show === 'string') { try { sm = Object.assign({}, sm, { show: JSON.parse(sm.show) }); } catch (e) { sm = Object.assign({}, sm, { show: null }); } }
+    return sm;
+  }
+  const devName = () => {
+    const u = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /CrOS/.test(u) ? '크롬북' : /Android/.test(u) ? '안드로이드' : /iPhone|iPad|iPod/.test(u) ? '아이폰·아이패드' : /Windows/.test(u) ? '윈도우' : /Mac/.test(u) ? '맥' : '기타';
+  };
+  const verId = () => (typeof BUILD_ID !== 'undefined' ? BUILD_ID : 'dev');
+  let errNoteAt = 0;
   async function cloudGet(cls, no) {
     const c = await connect(); if (!c) return { off: true };
     try { const snap = await c.fs.getDoc(docRef(c, cls, no)); return { data: snap.exists() ? snap.data() : null }; }
@@ -149,7 +168,15 @@ const Auth = (() => {
   async function cloudSet(cls, no, data) {
     const c = await connect(); if (!c) return false;
     try { await c.fs.setDoc(docRef(c, cls, no), data, { merge: true }); cloudState = 'on'; return true; }
-    catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return false; }
+    catch (e) {
+      cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120);
+      // 기록 저장이 막히면 선생님이 볼 수 있게 작은 오류 표시만 따로 씀(5분에 한 번)
+      if (data && data.save && Date.now() - errNoteAt > 5 * 60 * 1000) {
+        errNoteAt = Date.now();
+        try { await c.fs.setDoc(docRef(c, cls, no), { saveErr: { t: Date.now(), m: cloudErr, dev: devName(), v: verId() } }, { merge: true }); } catch (e2) { /* 무시 */ }
+      }
+      return false;
+    }
   }
   function classRef(c, cls) { return c.fs.doc(c.db, 'classes', cls); }
   async function cloudClassGet(cls) {
@@ -176,7 +203,7 @@ const Auth = (() => {
     const c = await connect(); if (!c) return null;
     try {
       const snap = await c.fs.getDocs(c.fs.collection(c.db, 'classes', cls, 'students'));
-      const out = []; snap.forEach(d => { const v = d.data(); out.push({ cls, no: +d.id, name: v.name, last: v.savedAt || 0, summary: v.summary || null }); });
+      const out = []; snap.forEach(d => { const v = d.data(); out.push({ cls, no: +d.id, name: v.name, last: Math.max(v.savedAt || 0, v.seen || 0), savedAt: v.savedAt || 0, seen: v.seen || 0, summary: readSummary(v.summary), saveErr: v.saveErr || null }); });
       return out.sort((a, b) => a.no - b.no);
     } catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return null; }
   }
@@ -201,6 +228,7 @@ const Auth = (() => {
     if (useOld && hasOldSave()) { ls.setRaw(saveKey(cls, no), ls.raw(OLD_SAVE_KEY)); ls.del(OLD_SAVE_KEY); }
     user = { cls, no, name, cloud: online };
     startSession();
+    if (online) noteLogin(cls, no, []);
     ls.set(LAST_KEY, { cls, no, name });
     return { ok: true, user, fresh: !(useOld) };
   }
@@ -237,10 +265,17 @@ const Auth = (() => {
     }
     user = { cls, no, name: acc.name, cloud: !!remote };
     startSession(); needCheck = unread;
+    if (remote) noteLogin(cls, no, remote.logins);
     ls.set(LAST_KEY, { cls, no, name: acc.name });
     return { ok: true, user };
   }
 
+  // 접속 기록(최근 15번): 선생님이 언제·어느 기기로 들어왔는지 봄
+  function noteLogin(cls, no, old) {
+    const list = (Array.isArray(old) ? old.filter(x => x && typeof x === 'object') : []).slice(-14);
+    list.push({ t: Date.now(), d: devName(), v: verId() });
+    cloudSet(cls, no, { seen: Date.now(), logins: list, dev: devName(), v: verId() }).catch(() => {});
+  }
   async function logout() { await flush(); user = null; pending = null; mySess = null; lost = false; }
 
   /* ---------- 기록 저장 ---------- */
@@ -249,7 +284,7 @@ const Auth = (() => {
     if (!user || !sessOk()) return false;
     const ok = ls.setRaw(saveKey(user.cls, user.no), str);
     if (fbConfig() && !user.teacherPlay) {
-      pending = { save: str, savedAt: Date.now(), name: user.name, summary: summary || null };
+      pending = { save: str, savedAt: Date.now(), seen: Date.now(), name: user.name, summary: safeSummary(summary), dev: devName(), v: verId(), saveErr: null };
       if (Date.now() - lastCloud > CLOUD_EVERY) flush();
     }
     return ok;
@@ -516,8 +551,10 @@ const Auth = (() => {
     cls = cleanCls(cls);
     let best = null;
     try { const raw = ls.raw(saveKey(cls, no)); if (raw) { const st = JSON.parse(raw); best = { st, last: st.lastActiveAt || 0, from: 'local' }; } } catch (e) { /* 무시 */ }
+    let meta = null;
     if (fbConfig()) {
       const r = await cloudGet(cls, no);
+      if (r && r.data) { const v = r.data; meta = { savedAt: v.savedAt || 0, seen: v.seen || 0, logins: Array.isArray(v.logins) ? v.logins : [], dev: v.dev || '', v: v.v || '', saveErr: v.saveErr || null, createdAt: v.createdAt || 0, online: true }; }
       if (r && r.data && r.data.save) {
         try {
           const st = JSON.parse(r.data.save); const last = r.data.savedAt || st.lastActiveAt || 0;
@@ -527,6 +564,8 @@ const Auth = (() => {
         } catch (e) { /* 무시 */ }
       }
     }
+    if (best) best.meta = meta;
+    else if (meta) best = { st: null, last: meta.seen || 0, from: 'none', meta };
     return best;
   }
 

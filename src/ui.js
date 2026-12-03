@@ -2552,11 +2552,38 @@ function renderPetVisual(pet, opt = {}) {
     openModal(`<div class="sd"><h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note keep">⏳ 불러오는 중…</p></div>`, { cls: 'sd-modal', name: 'stu' });
     const r = await Auth.studentState(t.cls, no);
     if (UI.modal !== 'stu' || !UI.sd || UI.sd.no !== no) return;
-    if (!r) { const m = $('#modalBg .sd'); if (m) m.innerHTML = `<h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note keep">아직 게임 기록이 없어요.</p>`; return; }
-    let st; try { st = EM.normalize(r.st); } catch (e) { st = null; }
-    if (!st) return;
-    UI.sd.st = st; UI.sd.last = r.last; UI.sd.from = r.from;
+    const m0 = $('#modalBg .sd');
+    if (!r) { if (m0) m0.innerHTML = `<h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note keep">아직 게임 기록이 없어요.</p>`; return; }
+    let st = null; try { st = r.st ? EM.normalize(r.st) : null; } catch (e) { st = null; }
+    UI.sd.meta = r.meta || null; UI.sd.last = r.last; UI.sd.from = r.from;
+    if (!st) { if (m0) m0.innerHTML = `<h2>${esc(no + '번 ' + (name || ''))}</h2>${sdInfo(null)}<p class="note keep">아직 게임 기록이 없어요.</p>`; return; }
+    UI.sd.st = st;
     paintStudentDetail();
+  }
+  const stamp = t => {
+    if (!t) return '-';
+    const x = new Date(t), now = new Date(), hm = `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
+    const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    return t >= d0 ? `오늘 ${hm}` : t >= d0 - 86400000 ? `어제 ${hm}` : `${x.getMonth() + 1}/${x.getDate()} ${hm}`;
+  };
+  // 접속·저장 상태(최근 접속 · 온라인 저장 · 기기 · 접속 기록 · 저장 오류)
+  function sdInfo(st) {
+    const d = UI.sd || {}, mt = d.meta || {};
+    const seen = Math.max(mt.seen || 0, mt.savedAt || 0, (st && st.lastActiveAt) || 0, d.from === 'local' ? d.last || 0 : 0);
+    const logins = (mt.logins || []).slice().reverse().slice(0, 12);
+    const err = mt.saveErr && (!mt.savedAt || mt.saveErr.t > mt.savedAt) ? mt.saveErr : null;
+    const stale = mt.savedAt && logins.length && logins[0].t - mt.savedAt > 10 * 60 * 1000;
+    const verOk = !mt.v || typeof BUILD_ID === 'undefined' || mt.v === BUILD_ID;
+    const cell = (k, v, sub) => `<div><small>${k}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    return `<div class="sd-info">
+        ${cell('최근 접속', stamp(seen), seen ? ago(seen) : '')}
+        ${cell('온라인 저장', mt.online ? stamp(mt.savedAt) : '없음', d.from === 'local' ? '이 기기 기록을 보는 중' : (mt.savedAt ? ago(mt.savedAt) : ''))}
+        ${cell('마지막 기기', esc(mt.dev || (logins[0] && logins[0].d) || '-'), mt.v ? (verOk ? '최신 버전' : '예전 버전') : '')}
+        ${cell('처음 가입', mt.createdAt ? stamp(mt.createdAt) : '-', '')}
+      </div>
+      ${err ? `<div class="sd-warn">⚠️ ${stamp(err.t)} ${esc(err.dev || '')}에서 온라인 저장이 안 됐어요 <small>${esc(String(err.m || '').slice(0, 80))}</small></div>` : ''}
+      ${!err && stale ? `<div class="sd-warn">⚠️ ${stamp(logins[0].t)}에 접속했는데 그 뒤 온라인 저장이 없어요. 그 기기에서 저장이 막혔을 수 있어요</div>` : ''}
+      ${logins.length ? `<div class="sd-log"><b>접속 기록</b>${logins.map(x => `<span>${stamp(x.t)} · ${esc(x.d || '')}</span>`).join('')}</div>` : ''}`;
   }
   function paintStudentDetail() {
     const m = $('#modalBg .sd'), d = UI.sd; if (!m || !d || !d.st) return;
@@ -2570,7 +2597,8 @@ function renderPetVisual(pet, opt = {}) {
     const wrongCnt = {}; log.forEach(x => { if (!x[4]) wrongCnt[x[1]] = (wrongCnt[x[1]] || 0) + 1; });
     const top = Object.entries(wrongCnt).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const recent = log.slice(0, 20), rOk = recent.filter(x => x[4]).length;
-    m.innerHTML = `<div class="sd-head"><h2>${esc(d.no + '번 ' + (d.name || s.name || ''))}</h2><span class="note keep">${d.from === 'local' ? '이 기기 저장' : '온라인 저장'} ${when(d.last || s.lastActiveAt)} (${ago(d.last || s.lastActiveAt)})</span></div>
+    m.innerHTML = `<div class="sd-head"><h2>${esc(d.no + '번 ' + (d.name || s.name || ''))}</h2></div>
+      ${sdInfo(s)}
       <div class="sd-kv">
         ${kv('누적 정답', fmt(s.totalSolved))}${kv('푼 문제', fmt(s.totalAnswered))}${kv('정답률', rate + '%')}${kv('최근 20문제', recent.length ? `${rOk}/${recent.length}` : '-')}${kv('최고 연속', s.bestCombo)}
         ${kv('월드', s.unlockedWorld)}${kv('코인', fmt(s.coins))}${kv('보석', fmt(s.gems))}${kv('트로피', fmt(s.trophies || 0))}${kv('환생', s.rebirthCount || 0)}
@@ -2620,15 +2648,15 @@ function renderPetVisual(pet, opt = {}) {
       const draw = (online, note) => {
         const rows = new Map();
         local.forEach(a => rows.set(a.no, Object.assign({}, a, { last: Math.max(a.last || 0, (a.sum && a.sum.last) || 0) })));
-        (online || []).forEach(a => { const r = rows.get(a.no) || { no: a.no, name: a.name }; r.online = true; const so = x => (x && x.solved) || 0; if (a.summary && (!r.sum || so(a.summary) > so(r.sum) || (so(a.summary) === so(r.sum) && (a.last || 0) > (r.last || 0)))) r.sum = a.summary; r.last = Math.max(r.last || 0, a.last || 0); rows.set(a.no, r); });
+        (online || []).forEach(a => { const r = rows.get(a.no) || { no: a.no, name: a.name }; r.online = true; const so = x => (x && x.solved) || 0; if (a.saveErr && (!a.savedAt || a.saveErr.t > a.savedAt)) r.err = 1; if (a.summary && (!r.sum || so(a.summary) > so(r.sum) || (so(a.summary) === so(r.sum) && (a.last || 0) > (r.last || 0)))) r.sum = a.summary; r.last = Math.max(r.last || 0, a.last || 0); rows.set(a.no, r); });
         const list = [...rows.values()].sort((a, b) => a.no - b.no);
         const today = list.filter(a => a.last && Date.now() - a.last < 86400000).length;
         const avg = list.length ? Math.round(list.reduce((n, a) => n + ((a.sum && a.sum.solved) || 0), 0) / list.length) : 0;
         return `<div class="tdash-stats"><div class="card"><small>학생</small><b>${list.length}명</b></div><div class="card"><small>오늘 접속</small><b>${today}명</b></div><div class="card"><small>평균 정답</small><b>${avg}개</b></div></div>
           ${note ? `<p class="note">${note}</p>` : ''}
           ${list.length ? '' : `<div class="card tdash-empty"><b>👋 아직 등록된 학생이 없어요</b><span>번호와 이름만 붙여넣으면 반 전체 계정이 한 번에 만들어져요.</span><button class="btn" data-act="tTab" data-v="roster">📝 학생 등록하러 가기</button></div>`}
-          <div class="ttable" ${list.length ? '' : 'hidden'}><div class="tt-h"><span>번호</span><span>이름</span><span>정답</span><span>도감</span><span>월드</span><span>최근</span><span></span></div>
-          ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><button class="tt-nm" data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${esc(a.name || '')}<small>${a.here ? '💾' : ''}${a.online ? '🟢' : ''}</small><i>보기 ›</i></button><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span><span>${ago(a.last)}</span>
+          <div class="ttable" ${list.length ? '' : 'hidden'}><div class="tt-h"><span>번호</span><span>이름</span><span>정답</span><span>도감</span><span>월드</span><span>최근 접속</span><span></span></div>
+          ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><button class="tt-nm" data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${esc(a.name || '')}<small>${a.here ? '💾' : ''}${a.online ? '🟢' : ''}</small><i>보기 ›</i></button><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span><span class="tt-seen${a.err ? ' bad' : ''}" title="${a.last ? esc(ago(a.last)) : ''}">${a.err ? '⚠️' : ''}${stamp(a.last)}</span>
             <span class="tt-btn"><button class="btn btn-white sm" data-act="accReset" data-cls="${esc(t.cls)}" data-no="${a.no}">0000으로</button>${a.here ? `<button class="btn btn-red sm" data-act="accDel" data-key="${esc(t.cls + '|' + a.no)}" data-cls="${esc(t.cls)}" data-no="${a.no}">지우기</button>` : ''}</span></div>`).join('') : ''}</div>
           <p class="note">이름을 누르면 능력치·푼 문제를 볼 수 있어요. 💾 이 기기 · 🟢 온라인. 비밀번호를 잊은 학생은 [0000으로].</p>`;
       };

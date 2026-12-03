@@ -18,8 +18,14 @@ export const doc = (db, ...p) => ({ path: p.join('/') });
 export const collection = (db, ...p) => ({ path: p.join('/') });
 export const increment = n => ({ __inc: n });
 const snap = d => ({ exists: () => d != null, data: () => d });
+// 진짜 Firestore 처럼: 배열 안의 배열 · undefined 는 거절
+function check(v, inArr) {
+  if (v === undefined) throw new Error('Unsupported field value: undefined');
+  if (Array.isArray(v)) { if (inArr) throw new Error('Nested arrays are not supported'); v.forEach(x => check(x, true)); }
+  else if (v && typeof v === 'object' && !('__inc' in v)) Object.values(v).forEach(x => check(x, false));
+}
 export const getDoc = async r => snap(await call('get', r.path));
-export const setDoc = async (r, d, o) => { await call('set', r.path, d, !!(o && o.merge)); };
+export const setDoc = async (r, d, o) => { check(d, false); await call('set', r.path, d, !!(o && o.merge)); };
 export const updateDoc = async (r, d) => { await call('set', r.path, d, true); };
 export const getDocs = async c => { const l = await call('list', c.path); return { forEach: f => l.forEach(([id, d]) => f({ id, data: () => d })) }; };
 export const onSnapshot = (r, cb) => { getDoc(r).then(cb).catch(() => {}); return () => {}; };
@@ -66,6 +72,8 @@ def page(ctx, errs):
 
 def login(pg):
     assert pg.evaluate("EggMaster.testLogin(5)"); pg.wait_for_timeout(500)
+    # 펫이 있어야 친구용 모습(배열 안의 배열)이 생김 — 예전엔 이것 때문에 온라인 저장이 늘 실패
+    pg.evaluate("(() => { const s = EggMaster.state; if (!s.inventory.length) { s.gems += 50; s.coins += 1e6; EM.hatch(s, 1, 1); } })()")
     pg.click('[data-tab="quiz"]'); pg.wait_for_timeout(500)
 
 def answer(pg, n):
@@ -112,6 +120,10 @@ with sync_playwright() as p:
     A.evaluate("(() => { const k = 'eggMaster_save_테스트반_5'; const s = JSON.parse(localStorage.getItem(k)); s.lastActiveAt = Date.now() + 9e6; localStorage.setItem(k, JSON.stringify(s)); })()")
     login(A)
     check(ans(A) == 9, f'로그인 때 시각보다 진행도로 고름 → {ans(A)}')
+    d = STORE.get(KEY, {})
+    check(isinstance(d.get('summary', {}).get('show'), str) and len(d.get('logins', [])) >= 3, f"요약·접속 기록 저장 (접속 {len(d.get('logins', []))}번, 기기 {d.get('dev')})")
+    mates = A.evaluate("Auth.cloudList('테스트반').then(l => l.map(x => x.summary && x.summary.show && Array.isArray(x.summary.show.eq)))")
+    check(mates == [True], f'친구 목록에서 모습 되살림 {mates}')
     check(not errs, f'페이지 오류 {errs[:3]}')
     b.close()
 print('결과:', '모두 통과' if ok else '실패 있음')
