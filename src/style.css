@@ -1880,3 +1880,4 @@ body { background: #0b0d16 !important; }
   .tpw { grid-template-columns: 1fr !important; }
   .tt-r > span { white-space: nowrap; font-size: 13px; }
 }
+.sd .note.keep { margin: 0; font-size: 13px; }

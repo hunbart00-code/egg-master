@@ -131,8 +131,8 @@ function renderPetVisual(pet, opt = {}) {
 
   /* ---------------- 저장 ---------------- */
   function save() {
-    if (!S || !Auth.user) return;
-    const summary = { coins: S.coins, dex: S.unlockedDex.length, solved: S.totalSolved, world: S.unlockedWorld, power: Math.round(EM.totalPower ? EM.totalPower(S) : 0), show: CT.showcase(S) };
+    if (!S || !Auth.user || Auth.lost) return;
+    const summary = { coins: S.coins, dex: S.unlockedDex.length, solved: S.totalSolved, ans: S.totalAnswered, hat: (S.stats && S.stats.hatched) || 0, world: S.unlockedWorld, power: Math.round(EM.totalPower ? EM.totalPower(S) : 0), show: CT.showcase(S) };
     if (!Auth.saveRaw(EM.serialize(S), summary)) storageOK = false;
   }
   function loadSave() {
@@ -2146,6 +2146,12 @@ function renderPetVisual(pet, opt = {}) {
     });
     ro.observe($('#stage'));
     document.addEventListener('visibilitychange', () => { if (!S) return; if (document.hidden) { save(); Auth.flush(); } else { EM.tick(S); updateHud(); } });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(k => document.addEventListener(k, () => Auth.touch(), { capture: true, passive: true }));
+    Auth.onLost = why => {
+      if (UI.reloading) return; UI.reloading = true;
+      toast(why === 'tab' ? '다른 창에서 들어왔어요' : '다른 기기 기록으로 바꿔요', 'bad', 3000);
+      setTimeout(() => location.reload(), 1600);
+    };
     window.addEventListener('pagehide', () => { save(); Auth.flush(); });
     EM.on((type, d) => {
       if (type === 'feed') tickerPush(d.msg);
@@ -2543,17 +2549,18 @@ function renderPetVisual(pet, opt = {}) {
   async function openStudentDetail(no, name) {
     const t = Auth.teacher; if (!t) return;
     UI.sd = { no, name, wrong: false, st: null };
-    openModal(`<div class="sd"><h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note">⏳ 불러오는 중…</p></div>`, { cls: 'sd-modal', name: 'stu' });
+    openModal(`<div class="sd"><h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note keep">⏳ 불러오는 중…</p></div>`, { cls: 'sd-modal', name: 'stu' });
     const r = await Auth.studentState(t.cls, no);
     if (UI.modal !== 'stu' || !UI.sd || UI.sd.no !== no) return;
-    if (!r) { const m = $('#modalBg .sd'); if (m) m.innerHTML = `<h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note">아직 게임 기록이 없어요.</p>`; return; }
+    if (!r) { const m = $('#modalBg .sd'); if (m) m.innerHTML = `<h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note keep">아직 게임 기록이 없어요.</p>`; return; }
     let st; try { st = EM.normalize(r.st); } catch (e) { st = null; }
     if (!st) return;
-    UI.sd.st = st; UI.sd.last = r.last;
+    UI.sd.st = st; UI.sd.last = r.last; UI.sd.from = r.from;
     paintStudentDetail();
   }
   function paintStudentDetail() {
     const m = $('#modalBg .sd'), d = UI.sd; if (!m || !d || !d.st) return;
+    const when = ms => { const x = new Date(ms); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
     const s = d.st, rate = s.totalAnswered ? Math.round(s.totalSolved / s.totalAnswered * 100) : 0;
     const pets = s.inventory.slice().map(p => ({ p, ds: CT.duelStats(p.petId, p.tier, p.trait) })).sort((a, b) => b.ds.sum - a.ds.sum).slice(0, 6);
     const bt = s.bt || {};
@@ -2562,9 +2569,8 @@ function renderPetVisual(pet, opt = {}) {
     const shown = d.wrong ? log.filter(x => !x[4]) : log;
     const wrongCnt = {}; log.forEach(x => { if (!x[4]) wrongCnt[x[1]] = (wrongCnt[x[1]] || 0) + 1; });
     const top = Object.entries(wrongCnt).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const when = ms => { const x = new Date(ms); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
     const recent = log.slice(0, 20), rOk = recent.filter(x => x[4]).length;
-    m.innerHTML = `<div class="sd-head"><h2>${esc(d.no + '번 ' + (d.name || s.name || ''))}</h2><span class="note">최근 접속 ${ago(d.last || s.lastActiveAt)}${s.title && CT.titleName ? ' · ' + esc(CT.titleName(s.title) || '') : ''}</span></div>
+    m.innerHTML = `<div class="sd-head"><h2>${esc(d.no + '번 ' + (d.name || s.name || ''))}</h2><span class="note keep">${d.from === 'local' ? '이 기기 저장' : '온라인 저장'} ${when(d.last || s.lastActiveAt)} (${ago(d.last || s.lastActiveAt)})</span></div>
       <div class="sd-kv">
         ${kv('누적 정답', fmt(s.totalSolved))}${kv('푼 문제', fmt(s.totalAnswered))}${kv('정답률', rate + '%')}${kv('최근 20문제', recent.length ? `${rOk}/${recent.length}` : '-')}${kv('최고 연속', s.bestCombo)}
         ${kv('월드', s.unlockedWorld)}${kv('코인', fmt(s.coins))}${kv('보석', fmt(s.gems))}${kv('트로피', fmt(s.trophies || 0))}${kv('환생', s.rebirthCount || 0)}
@@ -2573,12 +2579,12 @@ function renderPetVisual(pet, opt = {}) {
       <h3>🐾 강한 펫 (대결 능력치)</h3>
       <div class="sd-pets">${pets.length ? pets.map(({ p, ds }) => `<div class="sd-pet ${elc(p.petId)}">${renderPetVisual(p, { size: 46, max: 1 })}
         <div class="sd-pi"><b>${esc(evoName(p.petId, p.tier))}</b><span>${GRADE_BY[p.grade] ? GRADE_BY[p.grade].name : ''} · ${TIER_BY[p.tier] ? TIER_BY[p.tier].name : ''}</span>
-        <span class="sd-st"><i>체력 ${ds.hp}</i><i>공격 ${ds.atk}</i><i>방어 ${ds.def}</i><i>속도 ${ds.spd}</i></span></div></div>`).join('') : '<p class="note">펫이 없어요</p>'}</div>
-      <div class="sd-qh"><h3>📝 푼 문제 <small>최근 ${log.length}개</small></h3><div class="sd-seg"><button class="${d.wrong ? '' : 'on'}" data-act="sdWrong" data-v="0">전체</button><button class="${d.wrong ? 'on' : ''}" data-act="sdWrong" data-v="1">틀린 것만</button></div></div>
+        <span class="sd-st"><i>체력 ${ds.hp}</i><i>공격 ${ds.atk}</i><i>방어 ${ds.def}</i><i>속도 ${ds.spd}</i></span></div></div>`).join('') : '<p class="note keep">펫이 없어요</p>'}</div>
+      <div class="sd-qh"><h3>📝 문제 기록 <small>${log.length ? `${when(log[log.length - 1][0])}부터 ${log.length}개` : ''} · 12/3 업데이트 뒤부터 기록, 최근 ${EM.QLOG_MAX || 300}개까지</small></h3><div class="sd-seg"><button class="${d.wrong ? '' : 'on'}" data-act="sdWrong" data-v="0">전체</button><button class="${d.wrong ? 'on' : ''}" data-act="sdWrong" data-v="1">틀린 것만</button></div></div>
       ${top.length ? `<div class="sd-top"><b>자주 틀린 문제</b>${top.map(([q, n]) => `<span>${esc(q.replace(/\n/g, ' '))} <i>${n}번</i></span>`).join('')}</div>` : ''}
       <div class="sd-qs">${shown.length ? shown.map(x => `<div class="sd-q ${x[4] ? 'ok' : 'no'}"><span class="sd-t">${when(x[0])}${x[5] === 'd' ? '<em>대결</em>' : ''}</span><span class="sd-m">${x[4] ? '⭕' : '❌'}</span>
           <span class="sd-qq">${mtext(String(x[1]).replace(/\n/g, ' '))}</span><span class="sd-a">${x[4] ? esc(x[3]) : `<s>${esc(x[2])}</s> → ${esc(x[3])}`}</span></div>`).join('')
-        : `<p class="note">${log.length ? '틀린 문제가 없어요 👍' : '아직 기록이 없어요. 오늘부터 푼 문제가 여기에 쌓여요.'}</p>`}</div>`;
+        : `<p class="note keep">${log.length ? '틀린 문제가 없어요 👍' : '아직 기록이 없어요. 오늘부터 푼 문제가 여기에 쌓여요.'}</p>`}</div>`;
   }
   const ago = t => { if (!t) return '-'; const d = (Date.now() - t) / 1000; return d < 90 ? '방금' : d < 3600 ? `${Math.round(d / 60)}분 전` : d < 86400 ? `${Math.round(d / 3600)}시간 전` : `${Math.round(d / 86400)}일 전`; };
   function qcToggle(key, v) {
@@ -2614,7 +2620,7 @@ function renderPetVisual(pet, opt = {}) {
       const draw = (online, note) => {
         const rows = new Map();
         local.forEach(a => rows.set(a.no, Object.assign({}, a, { last: Math.max(a.last || 0, (a.sum && a.sum.last) || 0) })));
-        (online || []).forEach(a => { const r = rows.get(a.no) || { no: a.no, name: a.name }; r.online = true; if (a.summary && (!r.sum || (a.last || 0) > (r.last || 0))) r.sum = a.summary; r.last = Math.max(r.last || 0, a.last || 0); rows.set(a.no, r); });
+        (online || []).forEach(a => { const r = rows.get(a.no) || { no: a.no, name: a.name }; r.online = true; const so = x => (x && x.solved) || 0; if (a.summary && (!r.sum || so(a.summary) > so(r.sum) || (so(a.summary) === so(r.sum) && (a.last || 0) > (r.last || 0)))) r.sum = a.summary; r.last = Math.max(r.last || 0, a.last || 0); rows.set(a.no, r); });
         const list = [...rows.values()].sort((a, b) => a.no - b.no);
         const today = list.filter(a => a.last && Date.now() - a.last < 86400000).length;
         const avg = list.length ? Math.round(list.reduce((n, a) => n + ((a.sum && a.sum.solved) || 0), 0) / list.length) : 0;

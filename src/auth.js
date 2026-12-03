@@ -21,6 +21,41 @@ const Auth = (() => {
   let cloudState = 'off';                         // off | connecting | on | error
   let cloudErr = '';
   let pending = null, lastCloud = 0, flushing = false;
+  /* 여러 기기·여러 탭 지키기 (12/3)
+     - 손대지 않고 켜 둔 기기는 온라인에 쓰지 않음(예전 기록으로 덮어쓰기 방지)
+     - 3분 넘게 쉬었다가 다시 만지거나, 로그인 때 온라인을 못 읽었으면 쓰기 전에 온라인을 한 번 읽어
+       다른 기기에서 더 많이 풀었으면 그 기록으로 바꿈
+     - 같은 기기 다른 탭에서 같은 번호로 들어오면 예전 탭은 저장을 멈춤 */
+  const IDLE_CHECK = 3 * 60 * 1000;
+  const SESS_KEY = (cls, no) => `eggMaster_sess_${cls}_${no}`;
+  let lastInput = 0, needCheck = false, mySess = null, lost = false, onLost = null;
+  function touch() {
+    const now = Date.now();
+    if (user && lastInput && now - lastInput > IDLE_CHECK) needCheck = true;
+    lastInput = now;
+  }
+  // 진행도: 푼 문제 수가 먼저, 같으면 부화 수
+  function progOf(st) { return st ? [st.totalAnswered || 0, (st.stats && st.stats.hatched) || 0] : [-1, -1]; }
+  function progOfRaw(raw) { try { return raw ? progOf(JSON.parse(raw)) : [-1, -1]; } catch (e) { return [-1, -1]; } }
+  const ahead = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+  function startSession() {
+    lost = false; needCheck = false; lastCloud = 0; pending = null;
+    mySess = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    if (user) ls.set(SESS_KEY(user.cls, user.no), mySess);
+  }
+  function sessOk() {
+    if (!user || lost) return !lost;
+    const cur = ls.get(SESS_KEY(user.cls, user.no), null);
+    if (cur && mySess && cur !== mySess) { lose('tab'); return false; }
+    return true;
+  }
+  function lose(why) {
+    if (lost) return; lost = true; pending = null;
+    try { onLost && onLost(why); } catch (e) { /* 무시 */ }
+  }
+  try {
+    addEventListener('storage', e => { if (user && mySess && e.key === SESS_KEY(user.cls, user.no) && e.newValue && JSON.parse(e.newValue) !== mySess) lose('tab'); });
+  } catch (e) { /* 무시 */ }
 
   /* ---------- 작은 도구 ---------- */
   const ls = {
@@ -165,6 +200,7 @@ const Auth = (() => {
     putAccount(a);
     if (useOld && hasOldSave()) { ls.setRaw(saveKey(cls, no), ls.raw(OLD_SAVE_KEY)); ls.del(OLD_SAVE_KEY); }
     user = { cls, no, name, cloud: online };
+    startSession();
     ls.set(LAST_KEY, { cls, no, name });
     return { ok: true, user, fresh: !(useOld) };
   }
@@ -176,36 +212,41 @@ const Auth = (() => {
     if (!/^\d{4}$/.test(pin)) return { ok: false, reason: 'pin' };
     const h = await hashPin(cls, no, pin);
     let acc = accounts()[keyOf(cls, no)];
-    let remote = null;
+    let remote = null, unread = false;
     if (fbConfig()) {
       const r = await cloudGet(cls, no);
       if (r.data) remote = r.data;
+      else if (r.off || r.err) unread = true;        // 온라인을 못 읽음 → 첫 온라인 저장 전에 다시 확인
     }
     if (remote) {                                   // 온라인 계정이 있으면 그 비밀번호가 기준
       if (remote.pin !== h) return { ok: false, reason: 'wrong' };
       acc = { cls, no, name: remote.name || (acc && acc.name) || `${no}번`, pin: h, created: remote.createdAt || Date.now(), last: Date.now() };
       putAccount(acc);
-      // 온라인 기록이 이 기기 것보다 새로우면 가져오기
+      // 온라인 기록이 더 많이 했으면 가져오기(켜 두기만 한 기기는 시각만 새것이라 시각보다 진행도로 고름)
       const localRaw = ls.raw(saveKey(cls, no));
       let localAt = 0;
       try { localAt = localRaw ? (JSON.parse(localRaw).lastActiveAt || 0) : 0; } catch (e) { localAt = 0; }
-      if (remote.save && (remote.savedAt || 0) > localAt) ls.setRaw(saveKey(cls, no), remote.save);
+      if (remote.save) {
+        const rp = progOfRaw(remote.save), lp = progOfRaw(localRaw);
+        if (ahead(rp, lp) || (!ahead(lp, rp) && (remote.savedAt || 0) > localAt)) ls.setRaw(saveKey(cls, no), remote.save);
+      }
     } else {
       if (!acc) return { ok: false, reason: 'none' };
       if (acc.pin !== h) return { ok: false, reason: 'wrong' };
       acc.last = Date.now(); putAccount(acc);
     }
     user = { cls, no, name: acc.name, cloud: !!remote };
+    startSession(); needCheck = unread;
     ls.set(LAST_KEY, { cls, no, name: acc.name });
     return { ok: true, user };
   }
 
-  async function logout() { await flush(); user = null; pending = null; }
+  async function logout() { await flush(); user = null; pending = null; mySess = null; lost = false; }
 
   /* ---------- 기록 저장 ---------- */
   function loadRaw() { return user ? ls.raw(saveKey(user.cls, user.no)) : null; }
   function saveRaw(str, summary) {
-    if (!user) return false;
+    if (!user || !sessOk()) return false;
     const ok = ls.setRaw(saveKey(user.cls, user.no), str);
     if (fbConfig() && !user.teacherPlay) {
       pending = { save: str, savedAt: Date.now(), name: user.name, summary: summary || null };
@@ -214,12 +255,25 @@ const Auth = (() => {
     return ok;
   }
   async function flush() {
-    if (!user || !pending || flushing) return;
+    if (!user || !pending || flushing || lost) return;
+    if (lastCloud && lastInput <= lastCloud) return;      // 그 뒤로 아무도 안 만짐 → 쓰지 않음
     flushing = true;
     const data = pending; pending = null;
-    const ok = await cloudSet(user.cls, user.no, data);
-    if (ok) { lastCloud = Date.now(); user.cloud = true; } else if (!pending) pending = data;
-    flushing = false;
+    const u = user;
+    try {
+      if (needCheck) {                                    // 다른 기기에서 더 했는지 먼저 확인
+        const r = await cloudGet(u.cls, u.no);
+        if (r.off || r.err) { if (!pending) pending = data; return; }
+        needCheck = false;
+        if (r.data && r.data.save && ahead(progOfRaw(r.data.save), progOfRaw(data.save))) {
+          if (user === u) { ls.setRaw(saveKey(u.cls, u.no), r.data.save); lose('device'); }
+          return;
+        }
+      }
+      if (user !== u || lost) return;
+      const ok = await cloudSet(u.cls, u.no, data);
+      if (ok) { lastCloud = Date.now(); u.cloud = true; } else if (!pending) pending = data;
+    } finally { flushing = false; }
   }
   function rename(name) {
     if (!user) return;
@@ -323,6 +377,7 @@ const Auth = (() => {
     const cls = teacher.cls;
     if (!accounts()[keyOf(cls, TEST_NO)]) putAccount({ cls, no: TEST_NO, name: teacher.name, pin: '-', created: Date.now(), last: Date.now(), test: true });
     user = { cls, no: TEST_NO, name: teacher.name, cloud: false, teacherPlay: true };
+    startSession();
     return user;
   }
   /* 학급 퀴즈 문제: 선생님이 저장하면 온라인으로 학급 전체에 나눔 */
@@ -464,7 +519,12 @@ const Auth = (() => {
     if (fbConfig()) {
       const r = await cloudGet(cls, no);
       if (r && r.data && r.data.save) {
-        try { const st = JSON.parse(r.data.save); const last = r.data.savedAt || st.lastActiveAt || 0; if (!best || last >= best.last) best = { st, last, from: 'cloud' }; } catch (e) { /* 무시 */ }
+        try {
+          const st = JSON.parse(r.data.save); const last = r.data.savedAt || st.lastActiveAt || 0;
+          const cp = progOf(st), lp = best ? progOf(best.st) : [-1, -1];
+          if (!best || ahead(cp, lp) || (!ahead(lp, cp) && last >= best.last)) best = { st, last, from: 'cloud', localLast: best ? best.last : 0 };
+          else best.cloudLast = last;
+        } catch (e) { /* 무시 */ }
       }
     }
     return best;
@@ -484,6 +544,7 @@ const Auth = (() => {
 
   return {
     get user() { return user; },
+    touch, set onLost(f) { onLost = f; }, get lost() { return lost; },
     get teacher() { return teacher; },
     teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
     getBoss, setBoss, raidHit, classData, classPatch, cheer, myCheers, classmates, get classCache() { return classCache; },

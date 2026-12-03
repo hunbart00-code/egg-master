@@ -393,9 +393,9 @@ t('question log: answers are recorded for the teacher, capped', () => {
   const q = { s: '영어', g: 20, q: 'What □ is it?\n(몇 시니?) — □에 들어갈 낱말은?', c: ['time', 'name', 'day', 'color'], a: 0 };
   EM.logQ(s, q, 2, false, 'q', now);
   assert.strictEqual(JSON.stringify(s.qlog[0].slice(1)), JSON.stringify([q.q, 'day', 'time', 0, 'q']));
-  for (let i = 0; i < 200; i++) EM.logQ(s, q, 0, true, 'd', now + i);
-  assert.strictEqual(s.qlog.length, 150); assert.strictEqual(s.qlog[149][4], 1);
-  const back = EM.deserialize(EM.serialize(s)); assert.strictEqual(back.qlog.length, 150);
+  for (let i = 0; i < 400; i++) EM.logQ(s, q, 0, true, 'd', now + i);
+  assert.strictEqual(s.qlog.length, EM.QLOG_MAX); assert.strictEqual(s.qlog[EM.QLOG_MAX - 1][4], 1);
+  const back = EM.deserialize(EM.serialize(s)); assert.strictEqual(back.qlog.length, EM.QLOG_MAX);
   const s2 = EM.normalize({ name: 'old' }); assert.ok(Array.isArray(s2.qlog));
 });
 console.log(`통과(추가 포함) ${pass}개`);

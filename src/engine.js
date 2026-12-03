@@ -683,7 +683,7 @@ const EM = (() => {
     ensureQuiz(s, bank);
     return { q: bank[s.quiz.cur], order: s.quiz.order.slice() };
   }
-  const QLOG_MAX = 150;
+  const QLOG_MAX = 300;
   function logQ(s, q, choice, correct, where = 'q', now = Date.now()) {
     if (!q) return;
     if (!Array.isArray(s.qlog)) s.qlog = [];
@@ -892,7 +892,7 @@ const EM = (() => {
   return {
     on: f => listeners.push(f), setRng: f => { rng = f; },
     fmt, fmtTime, fmtPct,
-    newState, normalize, serialize, deserialize, exportCode, importCode,
+    newState, normalize, serialize, deserialize, exportCode, importCode, QLOG_MAX,
     getBonuses, relicValue, relicNeed, relicCount, relicDexSteps, isFever, isLuck,
     logQ, petDef, petCps, petAtk, petScale, petIncome, getPet, slotCount, equippedPets, rawCps, cps, idleCps, totalPower,
     tick, applyOffline, tapPet, addCoins,

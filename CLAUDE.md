@@ -285,8 +285,19 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   모든 낱말에 한글 읽는 소리 `PRON`([앤트]처럼 문제에 붙임, 외래어처럼 소리가 곧 뜻이면 `loan()`으로 숨김). '읽는 소리는?'·'소리가 [ ]인 낱말은?' 문제 있음.
   문장 문제는 `\n`으로 두 줄 — `mtext()`가 `<br>`로 바꾸고 칠판은 `<p class="q-text"><span>…</span></p>`. 같은 문제 글은 앞의 것만 남김(cold·cook).
   학급 퀴즈 설정 판 `QV = 3`(예전 판에서 고른 단계는 무시).
-- **푼 문제 기록**: `s.qlog` = `[시각, 문제, 고른 답, 정답, 맞음1/0, 'q'퀴즈|'d'대결]`, 최근 150개(`EM.logQ`). 퀴즈 `answer()`와 경기장 대결 `dzAns`에서 기록.
-- **교사 학생 상세**: [학생 현황] 이름 단추(`data-act="tStu"`) → `openStudentDetail` → `Auth.studentState(학급, 번호)`(이 기기 저장과 온라인 저장 중 새것) →
+- **푼 문제 기록**: `s.qlog` = `[시각, 문제, 고른 답, 정답, 맞음1/0, 'q'퀴즈|'d'대결]`, 최근 300개(`EM.QLOG_MAX`, `EM.logQ`). 12/3 15:40 배포 전에 푼 문제는 기록이 없음. 퀴즈 `answer()`와 경기장 대결 `dzAns`에서 기록.
+- **교사 학생 상세**: [학생 현황] 이름 단추(`data-act="tStu"`) → `openStudentDetail` → `Auth.studentState(학급, 번호)`(이 기기 저장과 온라인 저장 중 더 많이 푼 것, 같으면 새것) →
   능력치 15칸 · 대결 능력치 높은 펫 6 · 자주 틀린 문제 5 · 푼 문제 목록(전체/틀린 것만 `sdWrong`). CSS `.sd-*`.
 - 검사: `python3 test/teacher_audit.py 1366 657 접두어`(학생 19명 기록을 넣고 탭 6개 + 상세 창, 접힌 칸도 펼쳐서 글자 넘침 검사 — 상세 창을 스크롤한 뒤 위로 숨은 글 2건은 정상)
   · `python3 test/sent_shot.py`(문장·발음 문제 칠판) · `node test/engine.test.js`(21개).
+
+## 여러 기기·여러 탭 저장 지키기 (12/3 밤)
+- 문제: 켜 두기만 한 기기(학교 크롬북에 로그인한 채 둔 화면 등)가 1분마다 예전 기록을 온라인에 써서, 다른 기기에서 푼 기록을 덮어씀.
+  로그인 때도 '시각'으로 골라서 켜 두기만 한 기기의 예전 기록이 이김. 같은 기기 두 탭도 서로 덮어씀. (예전 빌드로 `test/sync_test.py`를 돌리면 6건 실패)
+- auth.js: `Auth.touch()`(ui.js가 pointerdown·keydown·touchstart 때 부름) — 마지막 온라인 저장 뒤로 아무 입력이 없으면 `flush()`가 쓰지 않음.
+  3분 넘게 손을 안 댔다가 다시 만지거나, 로그인 때 온라인을 못 읽었으면(`needCheck`) 쓰기 전에 온라인을 읽어 진행도(`totalAnswered`, 같으면 `stats.hatched`)가 더 많으면
+  그 기록을 이 기기에 넣고 `Auth.onLost('device')` → 다시 열림. 로그인·선생님 상세도 시각이 아니라 진행도로 고름(`progOf`·`ahead`).
+  같은 기기: 로그인마다 `eggMaster_sess_{학급}_{번호}`에 세션 값 → 다른 탭이 바꾸면(storage 이벤트) 예전 탭은 저장을 멈추고 `onLost('tab')` → 다시 열림.
+  저장 요약 `summary`에 `ans`(푼 문제)·`hat`(부화) 추가. 교사 표는 정답 수가 많은 요약을 씀.
+- 검사: `python3 test/sync_test.py`(가짜 Firestore를 파이썬에 두고 브라우저 두 개 = 기기 두 대, 9건).
+- 주의: 교사 상세 창 같은 모달 안 `.note`는 전역 규칙으로 숨겨지니 `.note.keep`을 씀.
