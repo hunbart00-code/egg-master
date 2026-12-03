@@ -124,7 +124,7 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - **학급 퀴즈 설정**: 교사 화면 [퀴즈 문제]에서 학년·과목 칩을 고르면 바로 저장(`Auth.saveClassQcfg`, localStorage `eggMaster_qcfg_{학급}`, 온라인 `classes/{학급}.qcfg`).
   직접 넣은 문제는 '섞어서' 또는 '이 문제만'. 학생은 로그인할 때 `Auth.loadClassQcfg`로 받아 `buildBank()`.
 - **분수 표시**: ui.js `mtext()` — `3/4`는 위아래 분수, `2 1/3`은 대분수. 문제·보기·해설·교사 미리 보기에 적용.
-- 검사: `node test/engine.test.js`(15개) · `python3 test/teacher_flow.py` · `python3 test/evo_shot.py`(진화 화면) · `python3 test/frac_shot.py`(분수) · `python3 test/teacher_shots.py`(교사 화면 4탭) · `python3 test/audit.py 접두어`.
+- 검사: `node test/engine.test.js`(21개) · `python3 test/teacher_flow.py` · `python3 test/evo_shot.py`(진화 화면) · `python3 test/frac_shot.py`(분수) · `python3 test/teacher_shots.py`(교사 화면 4탭) · `python3 test/audit.py 접두어`.
 
 ### 진화 그림 만드는 법 (PixelLab, 2026-11-28)
 - PixelLab 웹 Creator → Create image(Pro), 참고 그림 2장(펫A·펫B 1단계 정면 = 캐릭터 south 회전 그림), 스타일 그림 128×128(A,A,B,B 2x2),
@@ -278,3 +278,15 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 교사 화면 위 [🔄 모두 새로고침](두 번 누름) → `Auth.classPatch(학급, {reloadAt})`. 학생은 로그인 때 `Auth.watchClass`(학급 문서 onSnapshot)로 보고,
   처음 본 reloadAt 과 달라지면 저장(`save`·`Auth.flush`) 후 새로고침(`forceReload`, 기기 시계와 무관). 선생님 '게임 해 보기'는 제외.
 - `checkUpdate`(version.json)는 시작·화면 다시 볼 때 + **90초마다**. 창·연출·경기장·배틀 중이면 다음 확인 때로 미룸.
+
+## 문제 은행 v3 · 선생님 학생 상세 · 교사 화면 검사 (12/3)
+- **문제 은행**: `tools/qbank_words.py`(천재 함순애 5학년 기준) → `python3 tools/make_questions.py` → `src/questions.js`(913문제).
+  단계 `GRADES_Q = [2, 13, 14, 15, 20]` — 2 그림 낱말 · 13/14/15 3·4·5학년 낱말 · 20 문장(5-1 Lesson 1~4 표현 포함). 알파벳·첫 글자·대문자 문제는 뺌(정답이 보이는 문제 금지).
+  모든 낱말에 한글 읽는 소리 `PRON`([앤트]처럼 문제에 붙임, 외래어처럼 소리가 곧 뜻이면 `loan()`으로 숨김). '읽는 소리는?'·'소리가 [ ]인 낱말은?' 문제 있음.
+  문장 문제는 `\n`으로 두 줄 — `mtext()`가 `<br>`로 바꾸고 칠판은 `<p class="q-text"><span>…</span></p>`. 같은 문제 글은 앞의 것만 남김(cold·cook).
+  학급 퀴즈 설정 판 `QV = 3`(예전 판에서 고른 단계는 무시).
+- **푼 문제 기록**: `s.qlog` = `[시각, 문제, 고른 답, 정답, 맞음1/0, 'q'퀴즈|'d'대결]`, 최근 150개(`EM.logQ`). 퀴즈 `answer()`와 경기장 대결 `dzAns`에서 기록.
+- **교사 학생 상세**: [학생 현황] 이름 단추(`data-act="tStu"`) → `openStudentDetail` → `Auth.studentState(학급, 번호)`(이 기기 저장과 온라인 저장 중 새것) →
+  능력치 15칸 · 대결 능력치 높은 펫 6 · 자주 틀린 문제 5 · 푼 문제 목록(전체/틀린 것만 `sdWrong`). CSS `.sd-*`.
+- 검사: `python3 test/teacher_audit.py 1366 657 접두어`(학생 19명 기록을 넣고 탭 6개 + 상세 창, 접힌 칸도 펼쳐서 글자 넘침 검사 — 상세 창을 스크롤한 뒤 위로 숨은 글 2건은 정상)
+  · `python3 test/sent_shot.py`(문장·발음 문제 칠판) · `node test/engine.test.js`(21개).

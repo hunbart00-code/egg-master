@@ -39,8 +39,8 @@ with sync_playwright() as p:
     # 4. 퀴즈 문제
     pg.click('[data-act=tTab][data-v=quiz]'); pg.wait_for_timeout(200)
     n0 = pg.inner_text('.tq-sum b')
-    pg.click('[data-act=qcGrade][data-v="3"]'); pg.wait_for_timeout(700)
-    check(pg.inner_text('.tq-sum b') != n0 and pg.locator('[data-act=qcGrade][data-v="3"].on').count() == 0, f'3학년 끄기: {n0} → {pg.inner_text(".tq-sum b")}')
+    pg.click('[data-act=qcGrade][data-v="20"]'); pg.wait_for_timeout(700)
+    check(pg.inner_text('.tq-sum b') != n0 and pg.locator('[data-act=qcGrade][data-v="20"].on').count() == 0, f'문장 끄기: {n0} → {pg.inner_text(".tq-sum b")}')
     pg.click('.tq-custom summary'); pg.wait_for_timeout(150)
     pg.fill('#qBox', '\n'.join([f'수학|{i}+1은?|{i}|{i+1}|{i+2}|{i+3}|2|' for i in range(1, 7)]))
     pg.check('input[name=qmode][value=only]'); pg.wait_for_timeout(100)

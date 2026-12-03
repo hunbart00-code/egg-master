@@ -636,7 +636,8 @@
     D.busy = true;
     $$('#dzQuiz button').forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
     // 대결에서 푼 문제도 정답 수(월드 관문·미션·업적)에 들어가고, 맞히면 보석 1개(퀴즈 탭보다 적게)
-    const sv = S(); if (sv) { sv.totalAnswered += 1; if (ok) { sv.totalSolved += 1; sv.gems += DUEL.gemPer; D.gemGot = (D.gemGot || 0) + DUEL.gemPer; } }
+    const sv = S(); if (sv) { EM.logQ(sv, q, i, ok, 'd'); }
+    if (sv) { sv.totalAnswered += 1; if (ok) { sv.totalSolved += 1; sv.gems += DUEL.gemPer; D.gemGot = (D.gemGot || 0) + DUEL.gemPer; } }
     if (ok) {
       const st = replay(), cur = D.T[D.side][st[D.side].cur].st;
       const h = { s: D.side, q: D.qi, f: Date.now() - D.shown < CT.duelFastMs(cur) ? 1 : 0, c: R() < cur.crit ? 1 : 0 };

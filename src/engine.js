@@ -65,6 +65,7 @@ const EM = (() => {
       stats: { hatched: 0, fused: 0, evolved: 0, evoFailed: 0, ground: 0, sold: 0, rerolls: 0, relicPulls: 0, lifetimeEarned: 0, runEarned: 0,
                tokenBase: 0, tokensEarned: 0, maxWorld: 1 },
       feed: [], uidSeq: 0, bossClaimed: [],
+      qlog: [],   // 푼 문제 기록(선생님이 봄): [시각, 문제, 고른 답, 정답, 맞음 1/0, 어디서 'q'퀴즈·'d'대결]
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -682,6 +683,13 @@ const EM = (() => {
     ensureQuiz(s, bank);
     return { q: bank[s.quiz.cur], order: s.quiz.order.slice() };
   }
+  const QLOG_MAX = 150;
+  function logQ(s, q, choice, correct, where = 'q', now = Date.now()) {
+    if (!q) return;
+    if (!Array.isArray(s.qlog)) s.qlog = [];
+    s.qlog.push([now, String(q.q).slice(0, 90), String(q.c[choice] ?? '').slice(0, 40), String(q.c[q.a] ?? '').slice(0, 40), correct ? 1 : 0, where]);
+    if (s.qlog.length > QLOG_MAX) s.qlog.splice(0, s.qlog.length - QLOG_MAX);
+  }
   function answer(s, bank, choice, now = Date.now()) {
     ensureQuiz(s, bank);
     if (now < s.cooldownUntil) return { ok: false, reason: 'cooldown' };
@@ -689,6 +697,7 @@ const EM = (() => {
     const correct = choice === q.a;
     const res = { ok: true, correct, q, order: s.quiz.order.slice(), choice };
     s.totalAnswered += 1;
+    logQ(s, q, choice, correct, 'q', now);
     if (correct) {
       s.totalSolved += 1;
       s.combo += 1;
@@ -885,7 +894,7 @@ const EM = (() => {
     fmt, fmtTime, fmtPct,
     newState, normalize, serialize, deserialize, exportCode, importCode,
     getBonuses, relicValue, relicNeed, relicCount, relicDexSteps, isFever, isLuck,
-    petDef, petCps, petAtk, petScale, petIncome, getPet, slotCount, equippedPets, rawCps, cps, idleCps, totalPower,
+    logQ, petDef, petCps, petAtk, petScale, petIncome, getPet, slotCount, equippedPets, rawCps, cps, idleCps, totalPower,
     tick, applyOffline, tapPet, addCoins,
     unlockFee, worldStatus, unlockWorld,
     gradeTable, pityMinRank, hatchOptions, hatch, hatchMystery, buyLuck, sellValue,

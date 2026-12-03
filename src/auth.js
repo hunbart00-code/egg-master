@@ -456,6 +456,20 @@ const Auth = (() => {
     });
   }
 
+  /** 선생님: 학생 한 명의 전체 기록(온라인이 더 새것이면 온라인) → { st, last, from } */
+  async function studentState(cls, no) {
+    cls = cleanCls(cls);
+    let best = null;
+    try { const raw = ls.raw(saveKey(cls, no)); if (raw) { const st = JSON.parse(raw); best = { st, last: st.lastActiveAt || 0, from: 'local' }; } } catch (e) { /* 무시 */ }
+    if (fbConfig()) {
+      const r = await cloudGet(cls, no);
+      if (r && r.data && r.data.save) {
+        try { const st = JSON.parse(r.data.save); const last = r.data.savedAt || st.lastActiveAt || 0; if (!best || last >= best.last) best = { st, last, from: 'cloud' }; } catch (e) { /* 무시 */ }
+      }
+    }
+    return best;
+  }
+
   /* ---------- 교사 도구 ---------- */
   async function resetPin(cls, no, pin = '0000') {
     const h = await hashPin(cls, no, pin);
@@ -473,7 +487,7 @@ const Auth = (() => {
     get teacher() { return teacher; },
     teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
     getBoss, setBoss, raidHit, classData, classPatch, cheer, myCheers, classmates, get classCache() { return classCache; },
-    bulkCreate, changePin, localSummary, watchClass, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
+    bulkCreate, changePin, localSummary, watchClass, studentState, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
     get cloudState() { return fbConfig() ? cloudState : 'off'; },
     get cloudErr() { return cloudErr; },
     hasCloud: () => !!fbConfig(),

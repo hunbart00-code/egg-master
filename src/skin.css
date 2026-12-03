@@ -1209,3 +1209,8 @@ button.dz-pm:not(:disabled):hover { background: rgba(40, 52, 100, .8); }
 /* 대결 중에는 걷기·감정 버튼 숨김, 폰에서는 상대 펫 3마리를 아래 오른쪽으로(상대 펫과 겹치지 않게) */
 #plaza.dueling .pz-pad, #plaza.dueling .pz-emo, #plaza.dueling .pz-say { display: none !important; }
 @media (max-width: 600px) { .dz-pt.op { top: auto; bottom: 6px; } }
+/* 교사 탭: 좁은 화면에서는 두 줄 */
+@media (max-width: 600px) {
+  body.sk .seg.tdash-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 4px !important; padding: 0 4px !important; }
+  body.sk .seg.tdash-tabs button { min-width: 0; width: 100%; height: 44px; padding: 10px 4px 2px !important; font-size: 12px !important; }
+}

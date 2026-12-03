@@ -85,7 +85,7 @@ function renderPetVisual(pet, opt = {}) {
   const SUBJ_ICON = { '영어': '🔤', '수학': '➗', '사회': '🏛️', '과학': '🔬' };
   const qlv = g => (typeof QLEVEL !== 'undefined' && QLEVEL[g]) || g + '학년';
   const QDEF = () => ({ grades: GRADES_Q.slice(), subjects: SUBJECTS.slice(), custom: [], mode: 'mix' });
-  const QV = 2;   // 문제 은행 판(12/1 영어 기초 + 3~5학년 낱말). 예전 판에서 고른 단계는 무시
+  const QV = 3;   // 문제 은행 판(12/1 영어 기초 + 3~5학년 낱말). 예전 판에서 고른 단계는 무시
   function normQcfg(c) {
     const d = QDEF(); c = c || {};
     const grades = Array.isArray(c.grades) && c.v === QV ? c.grades.map(Number).filter(g => GRADES_Q.includes(g)) : d.grades;
@@ -159,7 +159,8 @@ function renderPetVisual(pet, opt = {}) {
   function mtext(str) {
     return esc(str)
       .replace(/(^|[^\d\/.,])(\d{1,3}) (\d{1,3})\/(\d{1,3})(?![\d\/])/g, (m, pre, w, n, d) => `${pre}<span class="mixed">${w}${FR(n, d)}</span>`)
-      .replace(/(^|[^\d\/.,<])(\d{1,3})\/(\d{1,3})(?![\d\/])/g, (m, pre, n, d) => pre + FR(n, d));
+      .replace(/(^|[^\d\/.,<])(\d{1,3})\/(\d{1,3})(?![\d\/])/g, (m, pre, n, d) => pre + FR(n, d))
+      .replace(/\n/g, '<br>');
   }
 
   /* ---------------- 작은 조각들 ---------------- */
@@ -689,7 +690,7 @@ function renderPetVisual(pet, opt = {}) {
     let h = `<div class="qz ${fx ? (fx.correct ? 'is-ok' : 'is-no') : ''}"><div class="qz-top">
       <span class="qz-subj">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${qlv(q.g)}` : ''}</span>
       <span class="qz-combo ${fever ? 'fever' : ''}">${ico('icons/fever', '🔥', 20)}${pips(S.combo % CONFIG.FEVER_COMBO, fever)}<b>${S.combo}</b></span></div>`;
-    h += `<div class="qz-board"><p class="q-text">${mtext(q.q)}</p>${fx ? `<div class="qz-stamp ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S}+${fx.gems}` : '땡!'}</div>` : ''}</div>`;
+    h += `<div class="qz-board"><p class="q-text"><span>${mtext(q.q)}</span></p>${fx ? `<div class="qz-stamp ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S}+${fx.gems}` : '땡!'}</div>` : ''}</div>`;
     const longC = q.c.some(c => String(c).replace(/\d+\/\d+/g, '').length > 12);
     const bigC = q.c.every(c => [...String(c).replace(/[\uFE0F\u20E3]/g, '')].length <= 3);   // 글자 하나·그림 하나는 크게
     const midC = !bigC && /^[\x20-\x7E]+$/.test(q.c.join('')) && q.c.every(c => String(c).length <= 10);   // 짧은 영어 낱말
@@ -1998,6 +1999,8 @@ function renderPetVisual(pet, opt = {}) {
     loginGo: () => loginGo(),
     loginRecent: el => { Login.cls = el.dataset.cls; Login.no = el.dataset.no; Login.mode = 'in'; Login.pin = ''; renderLogin(); },
     loginTeacher: () => { readLoginInputs(); Login.mode = Auth.hasTeacher(Login.cls) || anyTeacher() ? 'tin' : 'tup'; Login.msg = ''; renderLogin(); },
+    tStu: el => openStudentDetail(+el.dataset.no, el.dataset.name || ''),
+    sdWrong: el => { if (UI.sd) { UI.sd.wrong = el.dataset.v === '1'; paintStudentDetail(); } },
     accReset: async el => { await Auth.resetPin(el.dataset.cls, +el.dataset.no, '0000'); toast(`${el.dataset.no}번 비밀번호를 0000으로 바꿨어요`, 'good'); renderTeacher(); },
     accDel: el => {
       if (UI.accDelArm !== el.dataset.key) { UI.accDelArm = el.dataset.key; toast('한 번 더 누르면 이 기기에서 지워져요', 'bad'); return; }
@@ -2536,6 +2539,47 @@ function renderPetVisual(pet, opt = {}) {
     const cls = Auth.teacher && Auth.teacher.cls;
     if (cls) Auth.loadClassQcfg(cls).then(c => { if (c && Auth.teacher && Auth.teacher.cls === cls) { UI.qc = normQcfg(c); renderTeacher(); } }).catch(() => {});
   }
+  /* ---------- 선생님: 학생 한 명 자세히(능력치 · 펫 · 기록 · 푼 문제) ---------- */
+  async function openStudentDetail(no, name) {
+    const t = Auth.teacher; if (!t) return;
+    UI.sd = { no, name, wrong: false, st: null };
+    openModal(`<div class="sd"><h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note">⏳ 불러오는 중…</p></div>`, { cls: 'sd-modal', name: 'stu' });
+    const r = await Auth.studentState(t.cls, no);
+    if (UI.modal !== 'stu' || !UI.sd || UI.sd.no !== no) return;
+    if (!r) { const m = $('#modalBg .sd'); if (m) m.innerHTML = `<h2>${esc(no + '번 ' + (name || ''))}</h2><p class="note">아직 게임 기록이 없어요.</p>`; return; }
+    let st; try { st = EM.normalize(r.st); } catch (e) { st = null; }
+    if (!st) return;
+    UI.sd.st = st; UI.sd.last = r.last;
+    paintStudentDetail();
+  }
+  function paintStudentDetail() {
+    const m = $('#modalBg .sd'), d = UI.sd; if (!m || !d || !d.st) return;
+    const s = d.st, rate = s.totalAnswered ? Math.round(s.totalSolved / s.totalAnswered * 100) : 0;
+    const pets = s.inventory.slice().map(p => ({ p, ds: CT.duelStats(p.petId, p.tier, p.trait) })).sort((a, b) => b.ds.sum - a.ds.sum).slice(0, 6);
+    const bt = s.bt || {};
+    const kv = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
+    const log = (s.qlog || []).slice().reverse();
+    const shown = d.wrong ? log.filter(x => !x[4]) : log;
+    const wrongCnt = {}; log.forEach(x => { if (!x[4]) wrongCnt[x[1]] = (wrongCnt[x[1]] || 0) + 1; });
+    const top = Object.entries(wrongCnt).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const when = ms => { const x = new Date(ms); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
+    const recent = log.slice(0, 20), rOk = recent.filter(x => x[4]).length;
+    m.innerHTML = `<div class="sd-head"><h2>${esc(d.no + '번 ' + (d.name || s.name || ''))}</h2><span class="note">최근 접속 ${ago(d.last || s.lastActiveAt)}${s.title && CT.titleName ? ' · ' + esc(CT.titleName(s.title) || '') : ''}</span></div>
+      <div class="sd-kv">
+        ${kv('누적 정답', fmt(s.totalSolved))}${kv('푼 문제', fmt(s.totalAnswered))}${kv('정답률', rate + '%')}${kv('최근 20문제', recent.length ? `${rOk}/${recent.length}` : '-')}${kv('최고 연속', s.bestCombo)}
+        ${kv('월드', s.unlockedWorld)}${kv('코인', fmt(s.coins))}${kv('보석', fmt(s.gems))}${kv('트로피', fmt(s.trophies || 0))}${kv('환생', s.rebirthCount || 0)}
+        ${kv('펫', fmt(s.inventory.length))}${kv('도감', s.unlockedDex.length)}${kv('팀 힘', fmt(Math.round(EM.totalPower(s))))}${kv('탑(이번 주)', (bt.tower && bt.tower.best) || 0)}${kv('아레나 승', fmt((s.stats && s.stats.arenaWins) || 0))}
+      </div>
+      <h3>🐾 강한 펫 (대결 능력치)</h3>
+      <div class="sd-pets">${pets.length ? pets.map(({ p, ds }) => `<div class="sd-pet ${elc(p.petId)}">${renderPetVisual(p, { size: 46, max: 1 })}
+        <div class="sd-pi"><b>${esc(evoName(p.petId, p.tier))}</b><span>${GRADE_BY[p.grade] ? GRADE_BY[p.grade].name : ''} · ${TIER_BY[p.tier] ? TIER_BY[p.tier].name : ''}</span>
+        <span class="sd-st"><i>체력 ${ds.hp}</i><i>공격 ${ds.atk}</i><i>방어 ${ds.def}</i><i>속도 ${ds.spd}</i></span></div></div>`).join('') : '<p class="note">펫이 없어요</p>'}</div>
+      <div class="sd-qh"><h3>📝 푼 문제 <small>최근 ${log.length}개</small></h3><div class="sd-seg"><button class="${d.wrong ? '' : 'on'}" data-act="sdWrong" data-v="0">전체</button><button class="${d.wrong ? 'on' : ''}" data-act="sdWrong" data-v="1">틀린 것만</button></div></div>
+      ${top.length ? `<div class="sd-top"><b>자주 틀린 문제</b>${top.map(([q, n]) => `<span>${esc(q.replace(/\n/g, ' '))} <i>${n}번</i></span>`).join('')}</div>` : ''}
+      <div class="sd-qs">${shown.length ? shown.map(x => `<div class="sd-q ${x[4] ? 'ok' : 'no'}"><span class="sd-t">${when(x[0])}${x[5] === 'd' ? '<em>대결</em>' : ''}</span><span class="sd-m">${x[4] ? '⭕' : '❌'}</span>
+          <span class="sd-qq">${mtext(String(x[1]).replace(/\n/g, ' '))}</span><span class="sd-a">${x[4] ? esc(x[3]) : `<s>${esc(x[2])}</s> → ${esc(x[3])}`}</span></div>`).join('')
+        : `<p class="note">${log.length ? '틀린 문제가 없어요 👍' : '아직 기록이 없어요. 오늘부터 푼 문제가 여기에 쌓여요.'}</p>`}</div>`;
+  }
   const ago = t => { if (!t) return '-'; const d = (Date.now() - t) / 1000; return d < 90 ? '방금' : d < 3600 ? `${Math.round(d / 60)}분 전` : d < 86400 ? `${Math.round(d / 3600)}시간 전` : `${Math.round(d / 86400)}일 전`; };
   function qcToggle(key, v) {
     const c = UI.qc || (UI.qc = normQcfg(null));
@@ -2578,9 +2622,9 @@ function renderPetVisual(pet, opt = {}) {
           ${note ? `<p class="note">${note}</p>` : ''}
           ${list.length ? '' : `<div class="card tdash-empty"><b>👋 아직 등록된 학생이 없어요</b><span>번호와 이름만 붙여넣으면 반 전체 계정이 한 번에 만들어져요.</span><button class="btn" data-act="tTab" data-v="roster">📝 학생 등록하러 가기</button></div>`}
           <div class="ttable" ${list.length ? '' : 'hidden'}><div class="tt-h"><span>번호</span><span>이름</span><span>정답</span><span>도감</span><span>월드</span><span>최근</span><span></span></div>
-          ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><span class="tt-nm">${esc(a.name || '')}<small>${a.here ? '💾' : ''}${a.online ? '🟢' : ''}</small></span><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span><span>${ago(a.last)}</span>
+          ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><button class="tt-nm" data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${esc(a.name || '')}<small>${a.here ? '💾' : ''}${a.online ? '🟢' : ''}</small><i>보기 ›</i></button><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span><span>${ago(a.last)}</span>
             <span class="tt-btn"><button class="btn btn-white sm" data-act="accReset" data-cls="${esc(t.cls)}" data-no="${a.no}">0000으로</button>${a.here ? `<button class="btn btn-red sm" data-act="accDel" data-key="${esc(t.cls + '|' + a.no)}" data-cls="${esc(t.cls)}" data-no="${a.no}">지우기</button>` : ''}</span></div>`).join('') : ''}</div>
-          <p class="note">💾 이 기기에 있음 · 🟢 온라인에 있음. 비밀번호를 잊은 학생은 [0000으로]를 누르고, 학생이 ⚙️설정에서 새 비밀번호로 바꾸면 돼요.</p>`;
+          <p class="note">이름을 누르면 능력치·푼 문제를 볼 수 있어요. 💾 이 기기 · 🟢 온라인. 비밀번호를 잊은 학생은 [0000으로].</p>`;
       };
       body = draw(null, Auth.hasCloud() ? '⏳ 온라인 학생 목록 불러오는 중…' : '');
       if (Auth.hasCloud()) Auth.cloudList(t.cls).then(online => { if (UI.tTab === 'students' && $('#tdashBody')) $('#tdashBody').innerHTML = draw(online, online ? '' : '🟠 온라인 목록을 못 불러왔어요: ' + esc(Auth.cloudErr)); });

@@ -1,0 +1,229 @@
+# 영어 낱말 위주 + 문장 조금 (12/3) — 알파벳은 이제 익혀서 너무 쉬운 문제(대·소문자, 순서, 첫 글자)는 뺌
+#  단계  2 '그림 낱말'  : 그림 ↔ 낱말, 가운데 빈칸, 읽는 소리
+#  단계 13·14·15        : 3·4·5학년 교과서 낱말 — 뜻·영어 고르기, 읽는 소리
+#  단계 20 '문장'        : 교과서 기본 문장 — 뜻·영어 고르기, 빈칸 낱말
+# 모든 낱말·문장에 한글 읽는 소리([애플])를 붙여요. 형식: (단계, 문제, 정답, 오답1, 오답2, 오답3, 해설)
+from qbank_alpha import WORDS as PIC_WORDS, CVC, LOOK, clash
+from qbank_english import WORDS as GRADE_WORDS
+
+PRON = {
+    'cat': '캣', 'dog': '독', 'pig': '피그', 'cow': '카우', 'bird': '버드', 'fish': '피시', 'lion': '라이언', 'tiger': '타이거',
+    'duck': '덕', 'rabbit': '래빗', 'bear': '베어', 'monkey': '멍키', 'red': '레드', 'blue': '블루', 'yellow': '옐로',
+    'green': '그린', 'black': '블랙', 'white': '화이트', 'pink': '핑크', 'brown': '브라운', 'one': '원', 'two': '투',
+    'three': '쓰리', 'four': '포', 'five': '파이브', 'six': '식스', 'seven': '세븐', 'eight': '에잇', 'nine': '나인',
+    'ten': '텐', 'mom': '맘', 'dad': '대드', 'sister': '시스터', 'brother': '브라더', 'grandma': '그랜마', 'grandpa': '그랜파',
+    'baby': '베이비', 'eye': '아이', 'nose': '노즈', 'mouth': '마우스', 'ear': '이어', 'hand': '핸드', 'foot': '풋',
+    'head': '헤드', 'pen': '펜', 'pencil': '펜슬', 'book': '북', 'bag': '백', 'eraser': '이레이서', 'ruler': '룰러',
+    'apple': '애플', 'banana': '바나나', 'milk': '밀크', 'bread': '브레드', 'egg': '에그', 'water': '워터', 'happy': '해피',
+    'sad': '새드', 'hungry': '헝그리', 'tired': '타이어드', 'angry': '앵그리', 'sunny': '써니', 'rainy': '레이니',
+    'cloudy': '클라우디', 'snowy': '스노위', 'windy': '윈디', 'hot': '핫', 'cold': '콜드', 'run': '런', 'jump': '점프',
+    'swim': '스윔', 'sing': '싱', 'dance': '댄스', 'cook': '쿡', 'read': '리드', 'sleep': '슬립', 'skate': '스케이트',
+    'school': '스쿨', 'park': '파크', 'zoo': '주', 'library': '라이브러리', 'hospital': '하스피털', 'market': '마켓',
+    'house': '하우스', 'hat': '햇', 'shirt': '셔츠', 'pants': '팬츠', 'shoes': '슈즈', 'socks': '삭스', 'skirt': '스커트',
+    'gloves': '글러브즈', 'eleven': '일레븐', 'twelve': '트웰브', 'thirteen': '써틴', 'fifteen': '피프틴', 'twenty': '트웬티',
+    'thirty': '써티', 'fifty': '피프티', 'one hundred': '원 헌드레드', 'Monday': '먼데이', 'Tuesday': '튜즈데이',
+    'Wednesday': '웬즈데이', 'Thursday': '써즈데이', 'Friday': '프라이데이', 'Saturday': '새터데이', 'Sunday': '선데이',
+    'pizza': '피자', 'chicken': '치킨', 'salad': '샐러드', 'juice': '주스', 'cake': '케이크', 'rice': '라이스',
+    'cookie': '쿠키', 'big': '빅', 'small': '스몰', 'tall': '톨', 'short': '쇼트', 'long': '롱', 'fast': '패스트',
+    'slow': '슬로', 'math': '매스', 'science': '사이언스', 'music': '뮤직', 'art': '아트', 'P.E.': '피이',
+    'English': '잉글리시', 'Korean': '코리언', 'social studies': '소셜 스터디즈', 'doctor': '닥터', 'teacher': '티처',
+    'pilot': '파일럿', 'police officer': '폴리스 오피서', 'farmer': '파머', 'singer': '싱어', 'scientist': '사이언티스트',
+    'firefighter': '파이어파이터', 'vet': '벳', 'January': '재뉴어리', 'February': '페브루어리', 'March': '마치',
+    'April': '에이프릴', 'May': '메이', 'June': '준', 'July': '줄라이', 'August': '어거스트', 'September': '셉템버',
+    'October': '악토버', 'November': '노벰버', 'December': '디셈버', 'headache': '헤데이크', 'stomachache': '스터먹에이크',
+    'toothache': '투스에이크', 'fever': '피버', 'runny nose': '러니 노즈', 'bank': '뱅크', 'post office': '포스트 오피스',
+    'museum': '뮤지엄', 'bakery': '베이커리', 'bookstore': '북스토어', 'police station': '폴리스 스테이션',
+    'fire station': '파이어 스테이션', 'Korea': '코리아', 'China': '차이나', 'Japan': '재팬', 'Canada': '캐나다',
+    'France': '프랜스', 'Brazil': '브러질', 'the U.S.': '더 유에스', 'the U.K.': '더 유케이', 'first': '퍼스트',
+    'second': '세컨드', 'third': '써드', 'fourth': '포스', 'fifth': '피프스', 'tenth': '텐스',
+    'ant': '앤트', 'ball': '볼', 'bus': '버스', 'car': '카', 'cup': '컵', 'door': '도어', 'elephant': '엘리펀트',
+    'fox': '팍스', 'frog': '프로그', 'flower': '플라워', 'girl': '걸', 'goat': '고트', 'grape': '그레이프', 'horse': '호스',
+    'ice cream': '아이스크림', 'jet': '젯', 'kite': '카이트', 'king': '킹', 'key': '키', 'leg': '레그', 'lemon': '레먼',
+    'moon': '문', 'nut': '넛', 'net': '넷', 'orange': '오렌지', 'owl': '아울', 'queen': '퀸', 'rain': '레인', 'ring': '링',
+    'robot': '로봇', 'sun': '선', 'star': '스타', 'snake': '스네이크', 'sock': '삭', 'tree': '트리', 'train': '트레인',
+    'tomato': '토마토', 'umbrella': '엄브렐러', 'van': '밴', 'violin': '바이올린', 'watch': '워치', 'box': '박스',
+    'yo-yo': '요요', 'zebra': '지브러',
+    # 5학년 더 (천재 함순애 5-1: 어디에서 왔니 · 이것들은 뭐니 · 사진 찍어도 되니 · 누구의 펜이니 + 생활 낱말)
+    'Australia': '오스트레일리아', 'Vietnam': '베트남', 'Spain': '스페인', 'glasses': '글래시즈', 'jeans': '진즈',
+    'sneakers': '스니커즈', 'chopsticks': '찹스틱스', 'scissors': '시저즈', 'take pictures': '테이크 픽처즈',
+    'touch': '터치', 'use': '유즈', 'open': '오픈', 'close': '클로즈', 'borrow': '바로', 'mine': '마인', 'yours': '유어즈',
+    'his': '히즈', 'hers': '허즈', 'whose': '후즈', 'cap': '캡', 'weekend': '위켄드', 'usually': '유주얼리',
+    'sometimes': '썸타임즈', 'always': '올웨이즈', 'exercise': '엑서사이즈', 'visit': '비짓', 'cousin': '커즌',
+    'uncle': '엉클', 'left': '레프트', 'right': '라이트', 'straight': '스트레이트', 'next to': '넥스트 투',
+    'behind': '비하인드', 'in front of': '인 프런트 오브', 'sick': '식', 'cough': '코프', 'medicine': '메디슨',
+    'rest': '레스트', 'birthday': '버스데이', 'favorite': '페이버릿', 'subject': '서브젝트', 'dream': '드림', 'job': '잡',
+}
+# 5학년 낱말 더(단계 15에 함께): 주제 → [(영어, 뜻)]
+EXTRA5 = {
+    '나라': [('Australia', '호주'), ('Vietnam', '베트남'), ('Spain', '스페인'), ('Korea', '한국'), ('Canada', '캐나다')],
+    '물건(여럿)': [('glasses', '안경'), ('jeans', '청바지'), ('sneakers', '운동화'), ('chopsticks', '젓가락'), ('scissors', '가위')],
+    '해도 되니': [('take pictures', '사진을 찍다'), ('touch', '만지다'), ('use', '사용하다'), ('open', '열다'), ('close', '닫다'), ('borrow', '빌리다')],
+    '누구의 것': [('mine', '나의 것'), ('yours', '너의 것'), ('his', '그의 것'), ('hers', '그녀의 것'), ('whose', '누구의')],
+    '생활': [('weekend', '주말'), ('usually', '보통'), ('sometimes', '가끔'), ('always', '항상'), ('exercise', '운동하다'), ('visit', '방문하다')],
+    '가족·사람': [('cousin', '사촌'), ('uncle', '삼촌'), ('grandma', '할머니'), ('grandpa', '할아버지')],
+    '길 찾기': [('left', '왼쪽'), ('right', '오른쪽'), ('straight', '곧장'), ('next to', '~ 옆에'), ('behind', '~ 뒤에'), ('in front of', '~ 앞에')],
+    '건강': [('sick', '아픈'), ('cough', '기침'), ('medicine', '약'), ('rest', '쉬다'), ('fever', '열')],
+    '나에 대해': [('birthday', '생일'), ('favorite', '가장 좋아하는'), ('subject', '과목'), ('dream', '꿈'), ('job', '직업')],
+}
+
+# 교과서 기본 문장: (영어, 뜻, 읽는 소리, 빈칸 낱말 또는 None, 빈칸 오답 3개)
+SENTENCES = [
+    ('Hello.', '안녕.', '헬로', None, None),
+    ('Goodbye.', '잘 가.', '굿바이', None, None),
+    ('See you later.', '나중에 보자.', '씨 유 레이터', 'later', ('happy', 'big', 'long')),
+    ('Thank you.', '고마워.', '땡큐', None, None),
+    ("I'm sorry.", '미안해.', '아임 쏘리', None, None),
+    ("What's this?", '이것은 무엇이니?', '왓츠 디스', None, None),
+    ("It's a ball.", '그것은 공이야.', '잇츠 어 볼', 'ball', ('cat', 'pen', 'cup')),
+    ('Sit down, please.', '앉아 주세요.', '싯 다운, 플리즈', 'down', ('up', 'in', 'on')),
+    ('Stand up, please.', '일어나 주세요.', '스탠드 업, 플리즈', 'up', ('down', 'in', 'at')),
+    ('I like apples.', '나는 사과를 좋아해.', '아이 라이크 애플즈', 'like', ('have', 'am', 'go')),
+    ('Do you like pizza?', '너는 피자를 좋아하니?', '두 유 라이크 피자', 'pizza', ('milk', 'juice', 'cake')),
+    ('Yes, I do.', '응, 좋아해.', '예스, 아이 두', None, None),
+    ("No, I don't.", '아니, 안 좋아해.', '노, 아이 돈트', None, None),
+    ("I'm happy.", '나는 행복해.', '아임 해피', 'happy', ('sad', 'hungry', 'tired')),
+    ("I'm hungry.", '나는 배고파.', '아임 헝그리', 'hungry', ('happy', 'angry', 'tired')),
+    ('Look at the sky.', '하늘을 봐.', '룩 앳 더 스카이', 'Look', ('Sit', 'Run', 'Jump')),
+    ('How old are you?', '너는 몇 살이니?', '하우 올드 아 유', 'old', ('many', 'much', 'tall')),
+    ("I'm ten years old.", '나는 열 살이야.', '아임 텐 이어즈 올드', 'ten', ('two', 'six', 'five')),
+    ('How many cats?', '고양이가 몇 마리니?', '하우 메니 캣츠', 'many', ('old', 'much', 'big')),
+    ('Can you swim?', '너는 수영할 수 있니?', '캔 유 스윔', 'swim', ('sing', 'run', 'cook')),
+    ('Yes, I can.', '응, 할 수 있어.', '예스, 아이 캔', None, None),
+    ('How are you?', '어떻게 지내?', '하우 아 유', None, None),
+    ("I'm fine, thank you.", '잘 지내, 고마워.', '아임 파인, 땡큐', 'fine', ('sad', 'big', 'tall')),
+    ('What time is it?', '몇 시니?', '왓 타임 이즈 잇', 'time', ('day', 'color', 'name')),
+    ("It's nine o'clock.", '9시야.', '잇츠 나인 어클락', 'nine', ('ten', 'two', 'five')),
+    ("How's the weather?", '날씨가 어때?', '하우즈 더 웨더', 'weather', ('time', 'name', 'color')),
+    ("It's sunny.", '맑아.', '잇츠 써니', 'sunny', ('rainy', 'snowy', 'windy')),
+    ("It's rainy.", '비가 와.', '잇츠 레이니', 'rainy', ('sunny', 'cloudy', 'hot')),
+    ('What day is it today?', '오늘은 무슨 요일이니?', '왓 데이 이즈 잇 투데이', 'day', ('time', 'color', 'name')),
+    ("It's Monday.", '월요일이야.', '잇츠 먼데이', 'Monday', ('Friday', 'Sunday', 'Tuesday')),
+    ('Where is my cap?', '내 모자는 어디 있니?', '웨어 이즈 마이 캡', 'Where', ('What', 'Who', 'How')),
+    ("It's on the desk.", '책상 위에 있어.', '잇츠 온 더 데스크', 'on', ('in', 'up', 'at')),
+    ("Let's play soccer.", '축구하자.', '렛츠 플레이 사커', 'soccer', ('music', 'apple', 'book')),
+    ('What are you doing?', '너는 무엇을 하고 있니?', '왓 아 유 두잉', None, None),
+    ("I'm reading a book.", '나는 책을 읽고 있어.', '아임 리딩 어 북', 'book', ('ball', 'cake', 'bird')),
+    ('How much is it?', '그것은 얼마니?', '하우 머치 이즈 잇', 'much', ('many', 'old', 'tall')),
+    ('I want some water.', '나는 물을 좀 원해.', '아이 원트 썸 워터', 'water', ('bread', 'rice', 'pizza')),
+    ('Whose bag is this?', '이것은 누구의 가방이니?', '후즈 백 이즈 디스', 'bag', ('pen', 'cup', 'hat')),
+    ('Where are you from?', '너는 어디에서 왔니?', '웨어 아 유 프롬', None, None),
+    ("I'm from Korea.", '나는 한국에서 왔어.', '아임 프롬 코리아', 'Korea', ('China', 'Japan', 'Canada')),
+    ("What's wrong?", '무슨 일이니?', '왓츠 롱', None, None),
+    ('I have a headache.', '나는 머리가 아파.', '아이 해브 어 헤데이크', 'headache', ('toothache', 'fever', 'cold')),
+    ('I have a cold.', '나는 감기에 걸렸어.', '아이 해브 어 콜드', 'cold', ('headache', 'fever', 'toothache')),
+    ('What do you want to be?', '너는 무엇이 되고 싶니?', '왓 두 유 원트 투 비', None, None),
+    ('I want to be a doctor.', '나는 의사가 되고 싶어.', '아이 원트 투 비 어 닥터', 'doctor', ('teacher', 'pilot', 'singer')),
+    ('When is your birthday?', '너의 생일은 언제니?', '웬 이즈 유어 버스데이', 'birthday', ('name', 'bag', 'school')),
+    ("It's May 5th.", '5월 5일이야.', '잇츠 메이 피프스', 'May', ('March', 'June', 'July')),
+    ("What's your favorite subject?", '네가 가장 좋아하는 과목은 뭐니?', '왓츠 유어 페이버릿 서브젝트', 'subject', ('color', 'food', 'animal')),
+    ('My favorite subject is music.', '내가 가장 좋아하는 과목은 음악이야.', '마이 페이버릿 서브젝트 이즈 뮤직', 'music', ('math', 'art', 'science')),
+    ('What did you do yesterday?', '어제 무엇을 했니?', '왓 디드 유 두 예스터데이', None, None),
+    ('I played soccer.', '나는 축구를 했어.', '아이 플레이드 사커', 'played', ('play', 'plays', 'playing')),
+    ('Can I help you?', '도와 드릴까요?', '캔 아이 헬프 유', 'help', ('swim', 'sing', 'cook')),
+    ('Go straight and turn left.', '곧장 가서 왼쪽으로 돌아.', '고 스트레이트 앤 턴 레프트', 'left', ('right', 'up', 'down')),
+    ('Would you like some cookies?', '쿠키 좀 먹을래?', '우드 유 라이크 썸 쿠키즈', 'cookies', ('books', 'shoes', 'socks')),
+    ('What a nice day!', '정말 좋은 날이구나!', '왓 어 나이스 데이', 'nice', ('sad', 'small', 'slow')),
+    # 천재(함순애) 5-1 단원 표현
+    ('What are these?', '이것들은 무엇이니?', '왓 아 디즈', 'these', ('this', 'that', 'it')),
+    ("They're socks.", '그것들은 양말이야.', '데어 삭스', 'socks', ('gloves', 'shoes', 'glasses')),
+    ('Can I take pictures?', '사진을 찍어도 되나요?', '캔 아이 테이크 픽처즈', 'pictures', ('books', 'apples', 'shoes')),
+    ('Sure, go ahead.', '그럼, 그렇게 해.', '슈어, 고 어헤드', None, None),
+    ("Sorry, you can't.", '미안하지만 안 돼.', '쏘리, 유 캔트', None, None),
+    ('Whose pen is this?', '이것은 누구의 펜이니?', '후즈 펜 이즈 디스', 'Whose', ('Where', 'What', 'How')),
+    ("It's mine.", '그건 내 거야.', '잇츠 마인', 'mine', ('yours', 'his', 'hers')),
+    ('Is it yours?', '그거 네 거니?', '이즈 잇 유어즈', 'yours', ('mine', 'his', 'hers')),
+    ("It's Mina's.", '그건 미나의 거야.', '잇츠 미나즈', None, None),
+    ('Where is the library?', '도서관은 어디에 있니?', '웨어 이즈 더 라이브러리', 'library', ('hospital', 'park', 'bank')),
+    ("It's next to the bank.", '은행 옆에 있어.', '잇츠 넥스트 투 더 뱅크', 'next', ('in', 'on', 'up')),
+    ('What do you do on weekends?', '너는 주말에 무엇을 하니?', '왓 두 유 두 온 위켄즈', 'weekends', ('birthdays', 'schools', 'books')),
+    ('I usually ride my bike.', '나는 보통 자전거를 타.', '아이 유주얼리 라이드 마이 바이크', 'bike', ('book', 'cake', 'cap')),
+]
+
+def loan(p, ko):
+    """읽는 소리가 곧 뜻인 낱말(바나나·피자…) — 문제에 소리를 보여 주면 답이 보여요"""
+    a, b = p.replace(' ', ''), ko.replace(' ', '')
+    return a in b or b in a or a[:2] == b[:2]
+
+
+def josa(word):
+    w = word.rstrip(' .?!\'"')
+    ch = w[-1] if w else '가'
+    if '가' <= ch <= '힣':
+        return '을' if (ord(ch) - 0xAC00) % 28 else '를'
+    if ch.isdigit():
+        return '을' if ch in '013678' else '를'
+    return '를'
+
+
+def pr(en):
+    p = PRON.get(en)
+    assert p, ('읽는 소리 없음', en)
+    return p
+
+
+def build(rng):
+    out = []
+    add = lambda *r: out.append(r)
+
+    def pick(correct, pool, n=3):
+        pool = [x for x in dict.fromkeys(pool) if x != correct]
+        return rng.sample(pool, n)
+
+    # ---------- 단계 2: 그림 낱말 ----------
+    seen = set(); words = []
+    for w in PIC_WORDS:
+        if w[0] in seen: continue
+        seen.add(w[0]); words.append(w)
+    for i, (en, ko, pic) in enumerate(words):
+        p = pr(en)
+        ow = [w for w in words if w[0] != en and not clash(w[0], en)]
+        add(2, f'{pic} {ko} — 영어로 하면?', en, *[d[0] for d in rng.sample(ow, 3)], f'{pic} {en} [{p}]')
+        add(2, f'{en} — 어떤 그림일까요?' if loan(p, ko) else f'{en} [{p}] — 어떤 그림일까요?', pic, *[d[2] for d in rng.sample([w for w in ow if w[2] != pic], 3)], f'{en} = {pic} {ko}')
+        # 읽는 소리: 번갈아 두 방향
+        same = [w for w in words if w[0] != en and w[0][0] == en[0]] + [w for w in words if w[0] != en]
+        if i % 2 == 0:
+            add(2, f'{pic} {en} — 읽는 소리는?', p, *[PRON[d[0]] for d in pick(None, [x for x in same if PRON[x[0]] != p])][:3], f'{en} [{p}]')
+        else:
+            add(2, f"소리가 [{p}]인 낱말은?", en, *[d[0] for d in pick(None, same)][:3], f'{en} [{p}] = {ko}')
+    for en in CVC:
+        w = next((x for x in words if x[0] == en), None)
+        if not w: continue
+        mid = en[1]
+        add(2, f'{w[2]} {en[0]} □ {en[2]} — □에 들어갈 글자는?', mid, *pick(mid, list(LOOK[mid]) + list('abcdefghijklmnopqrstuvwxyz')), f'{en} [{pr(en)}]')
+
+    # ---------- 단계 13·14·15: 3~5학년 낱말 ----------
+    allw = {g: dict(t) for g, t in GRADE_WORDS.items()}
+    for k, v in EXTRA5.items():
+        allw[5][k] = v
+    for g, topics in allw.items():
+        lv = 10 + g
+        for topic, ws in topics.items():
+            if topic == '과거형':
+                continue
+            for i, (en, ko) in enumerate(ws):
+                p = pr(en)
+                ds = [w for w in ws if w[0] != en and not {en, w[0]} in ({'small', 'short'}, {'big', 'tall'})]
+                d3 = rng.sample(ds, 3)
+                if topic == '숫자':
+                    add(lv, f"{en} [{p}] — 숫자로 쓰면?", ko, *[d[1] for d in d3], f'{en} [{p}] = {ko}')
+                else:
+                    add(lv, (f"{en} — 뜻은?" if loan(p, ko) else f"{en} [{p}] — 뜻은?"), ko, *[d[1] for d in d3], f'{en} [{p}] = {ko}')
+                    add(lv, f"'{ko}'{josa(ko)} 영어로 하면?", en, *[d[0] for d in rng.sample(ds, 3)], f'{ko} = {en} [{p}]')
+                if i % 3 == 0:
+                    add(lv, f'{en} — 읽는 소리는?', p, *[PRON[d[0]] for d in rng.sample(ds, 3)], f'{en} [{p}] = {ko}')
+
+    # ---------- 단계 20: 문장 ----------
+    for i, (en, ko, p, blank, wrong) in enumerate(SENTENCES):
+        others = [s for s in SENTENCES if s[0] != en and s[1] != ko]
+        add(20, f'{en}\n[{p}] — 뜻은?', ko, *[s[1] for s in rng.sample(others, 3)], f'{en} = {ko}')
+        add(20, f"'{ko}'{josa(ko)} 영어로 하면?", en, *[s[0] for s in rng.sample(others, 3)], f'{en} [{p}]')
+        if blank:
+            shown = en.replace(blank, '□', 1)
+            add(20, f'{shown}\n({ko}) — □에 들어갈 낱말은?', blank, *wrong, f'{en} [{p}]')
+    # 같은 문제 글이 두 번 나오면(cold 추운/감기, cook 요리하다/요리사) 앞의 것만
+    seen, uniq = set(), []
+    for r in out:
+        if r[1] in seen:
+            continue
+        seen.add(r[1]); uniq.append(r)
+    return uniq
