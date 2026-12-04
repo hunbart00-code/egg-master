@@ -1214,3 +1214,80 @@ button.dz-pm:not(:disabled):hover { background: rgba(40, 52, 100, .8); }
   body.sk .seg.tdash-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 4px !important; padding: 0 4px !important; }
   body.sk .seg.tdash-tabs button { min-width: 0; width: 100%; height: 44px; padding: 10px 4px 2px !important; font-size: 12px !important; }
 }
+
+/* ===== 반 보스 레이드 v2 (12/4) ===== */
+.raid-lobby .boss-top { display: flex; align-items: center; gap: 8px; }
+.raid-lobby .boss-top .boss-time { margin-left: auto; }
+.rl-lv { font-size: 12px; padding: 2px 8px; background: var(--hiBg, #fff5d6); box-shadow: inset 0 0 0 2px var(--hi, #e09a12); color: var(--ink); }
+.rl-main { display: grid; grid-template-columns: minmax(0, 1fr) 210px minmax(260px, 340px); gap: 10px; align-items: stretch; }
+.rl-stage { height: 230px; cursor: default; }
+.rl-rank { display: flex; flex-direction: column; min-height: 0; max-height: 230px; }
+#rlRank { overflow: auto; min-height: 0; padding-right: 2px; }
+.rl-side { display: grid; align-content: center; gap: 10px; }
+.rl-go { font-size: 22px !important; padding: 14px 10px !important; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rl-go small { font-size: 14px; opacity: .85; }
+.rl-me { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.rl-me b { color: var(--ink); font-size: 16px; }
+.rl-me small { font-size: 12px; }
+.rl-rank h4 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.boss-rank.full { display: grid; grid-template-columns: 1fr; gap: 3px; }
+.boss-rank.full span { display: grid !important; grid-template-columns: 26px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 4px 8px !important; font-size: 13px; }
+.boss-rank.full em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-rank.full small, .boss-rank.t small { font-size: 11px; opacity: .7; }
+.boss-rank span.me { background: var(--hiBg, #fff5d6) !important; box-shadow: inset 0 0 0 2px var(--hi, #e09a12) !important; }
+.boss-rank i { font-style: normal; text-align: center; }
+@media (max-width: 1100px) {
+  .rl-main { grid-template-columns: minmax(0, 1fr) 200px; }
+  .rl-rank { grid-column: 1 / -1; max-height: none; }
+  .boss-rank.full { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .rl-main { grid-template-columns: 1fr; }
+  .rl-stage { height: 150px; }
+}
+/* 싸움 창 */
+.raid-modal .bt-top { gap: 8px; }
+.rd-try { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.rd-time { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.rd-bhp { position: relative; height: 18px; margin: 6px 0; background: #ffe3e3; box-shadow: inset 0 0 0 2px #f2b3b3; }
+.rd-bhp i { position: absolute; left: 2px; top: 2px; bottom: 2px; max-width: calc(100% - 4px); background: linear-gradient(#ff6b6b, #d22f3d); transition: width .3s steps(5); }
+.rd-bhp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: #fff; text-shadow: 1px 1px 0 #000; }
+.rd-mid { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 8px; }
+.rd-rank { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px; background: var(--tile, #fff); box-shadow: inset 0 0 0 2px var(--line, #c9d8ea); color: var(--ink); font-size: 13px; overflow: hidden; }
+.rd-rank h5 { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; font-size: 14px; color: var(--ink); }
+.rd-rank span { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 5px; align-items: center; padding: 3px 4px; }
+.rd-rank span small { display: none; }
+.rd-rank span.me { background: var(--hiBg, #fff5d6); box-shadow: inset 0 0 0 2px var(--hi, #e09a12); }
+.rd-rank em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-rank i { font-style: normal; text-align: center; color: var(--muted); }
+.rd-rank b { font-size: 13px; }
+.rd-rank .none { opacity: .6; }
+.rd-mine { position: absolute; right: 8px; top: 8px; z-index: 300; padding: 4px 10px; background: rgba(12, 16, 34, .72); color: #fff; font-size: 13px; pointer-events: none; }
+.rd-mine b { color: #ffd27a; font-size: 16px; } .rd-mine small { opacity: .75; }
+.rd-combo { position: absolute; left: 50%; top: 10px; z-index: 300; transform: translateX(-50%); font-size: 22px; font-weight: 900; color: #ffd27a; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; opacity: 0; pointer-events: none; }
+.rd-combo.on { opacity: 1; animation: endUp .25s steps(3); }
+.rd-qt { flex: 1; height: 8px; margin-left: 10px; background: rgba(0, 0, 0, .12); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); position: relative; align-self: center; }
+.rd-qt i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ff6b6b, #ffc24a); }
+#rdQuiz .btq-h { display: flex; align-items: center; }
+.rd-res { display: grid; gap: 10px; justify-items: center; padding: 6px; }
+.rd-res-k { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.rd-res-k span { display: grid; justify-items: center; gap: 2px; min-width: 120px; padding: 6px 12px; background: var(--tile, #fff); box-shadow: inset 0 0 0 2px var(--line, #c9d8ea); color: var(--muted); font-size: 12px; }
+.rd-res-k b { font-size: 22px; color: var(--ink); }
+.rd-res-k small { font-size: 12px; color: var(--hi, #e09a12); }
+.rd-res-b { display: flex; gap: 8px; }
+@media (max-width: 760px) {
+  .rd-mid { grid-template-columns: 1fr; }
+  .rd-rank { flex-direction: row; flex-wrap: wrap; padding: 4px 6px; font-size: 12px; }
+  .rd-rank h5 { width: 100%; margin: 0; font-size: 12px; }
+  .rd-rank span { grid-template-columns: 20px auto auto; padding: 1px 4px; }
+  .rd-rank span:nth-of-type(n+4):not(.me) { display: none; }
+  .rd-res-k span { min-width: 90px; }
+}
+@media (max-width: 600px) {
+  .raid-modal .bt-top b { font-size: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .raid-modal .rd-try { display: none; }
+  .rd-combo { left: 8px; transform: none; font-size: 16px; }
+  .rd-mine { font-size: 11px; padding: 2px 6px; } .rd-mine b { font-size: 13px; }
+  .boss-rank.full { grid-template-columns: 1fr; }
+}
+#rdQuiz .btq-c.pic button span { font-size: 30px; line-height: 1; }

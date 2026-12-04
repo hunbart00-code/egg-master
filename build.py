@@ -299,7 +299,7 @@ for sub in ['anim', 'idle', 'side']:
 import hashlib as _hl
 BUILD_ID = None  # 아래에서 코드·그림 내용으로 정함
 scripts = [f'/* ===== assets ({len(assets)}) ===== */\nconst ASSETS = {json.dumps(assets)};\nconst SPRITE_COLS = {json.dumps(sprite_cols)};\nconst SPRITE_ROWS = {json.dumps(sprite_rows)};\nconst ANIM_META = {json.dumps(anim_meta)};\nconst IDLE_META = {json.dumps(idle_meta)};\nconst SIDE_META = {json.dumps(side_meta)};\nconst HEAD = {json.dumps(head)};']
-for name in ['config.js', 'questions.js', 'engine.js', 'content.js', 'auth.js', 'ui.js', 'ui2.js', 'plaza_map.js', 'ui3.js']:
+for name in ['config.js', 'questions.js', 'engine.js', 'content.js', 'auth.js', 'ui.js', 'ui2.js', 'plaza_map.js', 'ui3.js', 'ui4.js']:
     code = (src / name).read_text(encoding='utf-8')
     scripts.append(f'/* ===== {name} ===== */\n{code}')
 js = '\n'.join(scripts).replace('</script', '<\\/script')

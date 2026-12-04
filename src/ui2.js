@@ -1080,7 +1080,8 @@
     if (UI.planBusy === w.id) return; UI.planBusy = w.id;
     const day = Math.floor(w.start / 86400000);
     const pet = X.BOSS_PETS[day % X.BOSS_PETS.length];
-    const ok = await Auth.setBoss(myCls(), { id: w.id, pet, hp: Math.max(1000, d.bossPlan.hp || 1e5), at: w.start, end: w.end });
+    const lv = d.bossPlan.lv || 'mid';
+    const ok = await Auth.setBoss(myCls(), { id: w.id, pet, hp: { easy: 600000, mid: 1000000, hard: 1500000 }[lv] || 1000000, lv, at: w.start, end: w.end });
     if (ok) X.bossPoll();
   }
 

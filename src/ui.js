@@ -1275,7 +1275,9 @@ function renderPetVisual(pet, opt = {}) {
   function viewBattle() {
     const b = EM.getBonuses(S), B = bossState();
     let h = `<div class="ptitle"><h2>${ico('tabs/battle', '⚔️', 32)} 배틀 · 보스</h2><span class="chip">${ico('icons/trophy', '🏆', 18)} 트로피 ${S.trophies}</span></div>`;
-    if (B.st === 'live') {
+    if (B.st === 'live' && window.RAID) {
+      h += window.RAID.lobby(B);
+    } else if (B.st === 'live') {
       const me = ((B.rd.by || {})[Auth.user && Auth.user.no] || 0) + (UI.bossPend || 0);
       const top = Object.entries(B.rd.by || {}).sort((x, y) => y[1] - x[1]).slice(0, 5);
       h += `<div class="card boss-card"><div class="boss-top"><b class="boss-name">${esc(bossName(B.bo.pet))}</b><span class="boss-time" id="bossTime"></span></div>
@@ -1308,9 +1310,12 @@ function renderPetVisual(pet, opt = {}) {
     const B = bossState(), u = Auth.user; const d = UI.bossPend || 0;
     if (!u || !B.bo || d <= 0 || UI.bossFlushing) return;
     UI.bossFlushing = true; UI.bossPend = 0;
+    // 보내는 동안에도 체력바·순위가 되돌아가지 않게 먼저 반영(실패하면 되돌림). UI.boss 는 다음 확인 때 서버 값으로 바뀜
+    const rd = UI.boss && UI.boss.raid && UI.boss.raid.id === B.bo.id ? UI.boss.raid : null;
+    const addRd = k => { if (!rd) return; rd.dmg = (rd.dmg || 0) + k; rd.by = rd.by || {}; rd.by[u.no] = (rd.by[u.no] || 0) + k; rd.names = rd.names || {}; rd.names[u.no] = u.name || S.name; };
+    addRd(d);
     const ok = await Auth.raidHit(u.cls, B.bo.id, u.no, u.name || S.name, d);
-    if (!ok) UI.bossPend += d;
-    else { const rd = UI.boss.raid; if (rd && rd.id === B.bo.id && !Auth.hasCloud()) { /* 이 기기 저장은 raidHit 이 이미 반영 */ } else if (rd && rd.id === B.bo.id) { rd.dmg = (rd.dmg || 0) + d; rd.by = rd.by || {}; rd.by[u.no] = (rd.by[u.no] || 0) + d; } }
+    if (!ok) { addRd(-d); UI.bossPend += d; }
     UI.bossFlushing = false; UI.bossFlushAt = Date.now();
   }
   async function bossPoll() {
@@ -1320,6 +1325,7 @@ function renderPetVisual(pet, opt = {}) {
     UI.boss = await Auth.getBoss(u.cls);
     const B = bossState();
     if (B.st === 'live' && prev !== 'live') toast(`⚔️ ${bossName(B.bo.pet)} 출현! 배틀 탭으로!`, 'gold', 3200);
+    if (UI.modal === 'raid') return;
     if (B.st === 'dead') bossClaim(B);
     $('[data-tab="battle"]') && $('[data-tab="battle"]').classList.toggle('alert', B.st === 'live');
     if (UI.tab === 'battle' && !UI.modal && (prev !== B.st || B.st === 'live')) { if (prev !== B.st) renderPanel(); else updateBossUI(); }
@@ -1346,7 +1352,8 @@ function renderPetVisual(pet, opt = {}) {
     if (bar) bar.style.width = (B.left / B.bo.hp * 100).toFixed(2) + '%';
     if (tx) tx.textContent = `${fmt(B.left)} / ${fmt(B.bo.hp)}`;
     if (tm) { const l = Math.max(0, (B.bo.end - now) / 1000); tm.textContent = `${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')}`; }
-    if (mine) mine.textContent = fmt(((B.rd.by || {})[Auth.user && Auth.user.no] || 0) + (UI.bossPend || 0));
+    if (mine) mine.textContent = fmt(Math.round(((B.rd.by || {})[Auth.user && Auth.user.no] || 0) + (UI.bossPend || 0)));
+    if (window.RAID && now - (UI.rlRankAt || 0) > 3000) { UI.rlRankAt = now; window.RAID.paintLobby(B); }
   }
   function bossPop(text, crit) {
     const box = $('#bossPops'), st = $('#bossStage'); if (!box) return;
@@ -1884,10 +1891,9 @@ function renderPetVisual(pet, opt = {}) {
     tBossGo: async () => {
       const t = Auth.teacher; if (!t) return;
       const c = Object.assign({ pet: BOSS_PETS[0], min: 10, lv: 'mid' }, UI.tBoss || {});
-      const sum = (UI.tPowers || []).reduce((a, x) => a + x, 0) || 2e3 * Math.max(10, (UI.tPowers || []).length);
-      const f = { easy: 0.12, mid: 0.25, hard: 0.45 }[c.lv] || 0.25;
-      const hp = Math.max(1000, Math.round(sum * 2 * c.min * 60 * f));
-      const ok = await Auth.setBoss(t.cls, { id: 'b' + Date.now().toString(36), pet: c.pet, hp, at: Date.now(), end: Date.now() + c.min * 60000 });
+      // 체력 숫자는 보여 주기용 — 데미지는 체력의 몇 %로 정해짐(ui4.js RAID.lv)
+      const hp = { easy: 600000, mid: 1000000, hard: 1500000 }[c.lv] || 1000000;
+      const ok = await Auth.setBoss(t.cls, { id: 'b' + Date.now().toString(36), pet: c.pet, hp, lv: c.lv, at: Date.now(), end: Date.now() + c.min * 60000 });
       toast(ok ? `⚔️ ${bossName(c.pet)} 출현!` : '보스를 못 올렸어요(온라인 연결 확인)', ok ? 'gold' : 'bad', 2600);
       UI.tBossV = await Auth.getBoss(t.cls); renderTeacher();
     },
@@ -2610,7 +2616,7 @@ function renderPetVisual(pet, opt = {}) {
         <span class="sd-st"><i>체력 ${ds.hp}</i><i>공격 ${ds.atk}</i><i>방어 ${ds.def}</i><i>속도 ${ds.spd}</i></span></div></div>`).join('') : '<p class="note keep">펫이 없어요</p>'}</div>
       <div class="sd-qh"><h3>📝 문제 기록 <small>${log.length ? `${when(log[log.length - 1][0])}부터 ${log.length}개` : ''} · 12/3 업데이트 뒤부터 기록, 최근 ${EM.QLOG_MAX || 300}개까지</small></h3><div class="sd-seg"><button class="${d.wrong ? '' : 'on'}" data-act="sdWrong" data-v="0">전체</button><button class="${d.wrong ? 'on' : ''}" data-act="sdWrong" data-v="1">틀린 것만</button></div></div>
       ${top.length ? `<div class="sd-top"><b>자주 틀린 문제</b>${top.map(([q, n]) => `<span>${esc(q.replace(/\n/g, ' '))} <i>${n}번</i></span>`).join('')}</div>` : ''}
-      <div class="sd-qs">${shown.length ? shown.map(x => `<div class="sd-q ${x[4] ? 'ok' : 'no'}"><span class="sd-t">${when(x[0])}${x[5] === 'd' ? '<em>대결</em>' : ''}</span><span class="sd-m">${x[4] ? '⭕' : '❌'}</span>
+      <div class="sd-qs">${shown.length ? shown.map(x => `<div class="sd-q ${x[4] ? 'ok' : 'no'}"><span class="sd-t">${when(x[0])}${x[5] === 'd' ? '<em>대결</em>' : x[5] === 'b' ? '<em>보스</em>' : ''}</span><span class="sd-m">${x[4] ? '⭕' : '❌'}</span>
           <span class="sd-qq">${mtext(String(x[1]).replace(/\n/g, ' '))}</span><span class="sd-a">${x[4] ? esc(x[3]) : `<s>${esc(x[2])}</s> → ${esc(x[3])}`}</span></div>`).join('')
         : `<p class="note keep">${log.length ? '틀린 문제가 없어요 👍' : '아직 기록이 없어요. 오늘부터 푼 문제가 여기에 쌓여요.'}</p>`}</div>`;
   }
@@ -2727,7 +2733,7 @@ function renderPetVisual(pet, opt = {}) {
     const rank = Object.entries(rd.by || {}).sort((a, b) => b[1] - a[1]);
     return `<div class="card" id="tBossLive"><div class="row-between"><h3>⚔️ ${esc(bossName(bo.pet))}</h3><span class="chip">${st}</span></div>
       <div class="boss-hp t"><i style="width:${(left / bo.hp * 100).toFixed(2)}%"></i><span>${fmt(left)} / ${fmt(bo.hp)}</span></div>
-      <div class="boss-rank t">${rank.length ? rank.map(([no, d], i) => `<span><i>${i + 1}</i>${esc((rd.names || {})[no] || no + '번')}<b>${fmt(d)}</b></span>`).join('') : '<span class="note keep">아직 공격한 학생 없음</span>'}</div>
+      <div class="boss-rank t">${rank.length ? rank.map(([no, d], i) => `<span><i>${i + 1}</i>${esc((rd.names || {})[no] || no + '번')}<b>${fmt(Math.round(d))}</b><small>${(d / bo.hp * 100).toFixed(1)}%</small></span>`).join('') : '<span class="note keep">아직 공격한 학생 없음</span>'}</div>
       <div class="row" style="margin-top:10px"><button class="btn btn-gray sm" data-act="tBossStop">보스 철수</button></div></div>`;
   }
   function teacherBossView(t) {
@@ -2743,7 +2749,7 @@ function renderPetVisual(pet, opt = {}) {
   window.UIX = { checkUpdate: () => checkUpdate(),
     get S() { return S; }, UI, ACT, CHANGE, VIEWS, SUB, HOOK, Stage, BANK: () => BANK, renderTeacher, setScreen, screenHead, BOSS_PETS, bossName, updateBossUI, bossFlush,
     openModal, closeModal, toast, commit, renderPanel, save, seg, esc, fmt, ico, stagePop, syncStage, updateHud, updateTabAlerts,
-    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
+    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, renderPetVisual, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
     quizPick: () => EM.currentQuestion(S, BANK),
     quizAnswer: (choice, where) => { const r = EM.answer(S, BANK, choice, Date.now()); if (r.ok) { runHook('answer', r, where || 'battle'); if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600); } return r; },
   };
