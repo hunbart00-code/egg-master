@@ -877,7 +877,7 @@ body.logged-out #app { filter: blur(3px) brightness(.6); pointer-events: none; }
 .tdash-stats small { color: var(--muted); }
 .tdash-stats b { font-size: 26px; color: #fff; text-shadow: 0 2px 0 #0b0d14; }
 .ttable { display: grid; gap: 4px; }
-.tt-h, .tt-r { display: grid; grid-template-columns: 44px minmax(90px, 1.4fr) 56px 56px 50px 96px minmax(150px, auto); align-items: center; gap: 6px; padding: 6px 10px; }
+.tt-h, .tt-r { display: grid; grid-template-columns: 44px minmax(90px, 1.4fr) 56px 56px 50px 118px minmax(150px, auto); align-items: center; gap: 6px; padding: 6px 10px; }
 .tt-h { color: var(--muted); font-size: 12px; }
 .tt-r { background: #1f2432; box-shadow: inset 0 2px 0 #2c3346, 0 0 0 2px #0b0d14; }
 .tt-r > b { color: #ffe28a; font-size: 18px; }
@@ -889,7 +889,7 @@ body.logged-out #app { filter: blur(3px) brightness(.6); pointer-events: none; }
 .roster-res .ok { color: #8ff0b0; } .roster-res .exists { color: var(--muted); } .roster-res .bad { color: #ffb4a8; }
 .tpw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: center; }
 @media (max-width: 700px) {
-  .tt-h, .tt-r { grid-template-columns: 34px minmax(70px, 1fr) 46px 84px; }
+  .tt-h, .tt-r { grid-template-columns: 34px minmax(70px, 1fr) 46px 104px; }
   .tt-btn { grid-column: 1 / -1; justify-content: flex-end; }
   .tt-h span:last-child { display: none; }
   .tt-h span:nth-child(4), .tt-h span:nth-child(5), .tt-r > span:nth-child(4), .tt-r > span:nth-child(5) { display: none; }
@@ -1898,3 +1898,16 @@ body { background: #0b0d16 !important; }
 @media (max-width: 760px) { .sd-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sd-best { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sd-best .btn { margin-left: auto; }
+/* 교사: 지금 접속 · 정렬 (12/5) */
+.tdash-stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tdash-stats button.card { font: inherit; color: inherit; cursor: pointer; border: 0; }
+.tdash-stats button.card.sel { box-shadow: inset 0 0 0 3px #3fbf6a; }
+.tdash-stats .tst-on b { color: #1d9a4c; }
+.tt-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0; padding: 6px 10px; font-size: 13px; background: #eafbef; box-shadow: inset 0 0 0 2px #a6e3b8; }
+.tt-now b { margin-right: 4px; color: #1d7a3e; }
+.tt-now button { border: 0; font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; background: #fff; box-shadow: inset 0 0 0 1px #a6e3b8; color: inherit; }
+.tt-now.none { color: var(--muted); }
+.tt-sort { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; text-align: left; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; }
+.tt-sort.on { color: #1d7a3e; font-weight: 700; text-decoration: none; }
+.tt-seen.on { color: #1d9a4c; font-weight: 700; }
+@media (max-width: 700px) { .tdash-stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

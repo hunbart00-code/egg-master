@@ -1971,6 +1971,7 @@ function renderPetVisual(pet, opt = {}) {
     },
     toTeacher: async () => { await doLogout(); Login.mode = Auth.hasTeacher(Login.cls) || Object.keys(Auth.localList()).length ? 'tin' : 'tup'; renderLogin(); },
     tTab: el => { UI.tTab = el.dataset.v; renderTeacher(); },
+    tSort: el => { const v = el.dataset.v; UI.tSort = UI.tSort === v && v !== 'no' ? 'no' : v; UI.tStuKeep = true; renderTeacher(); },
     tPlay: () => { const u = Auth.teacherPlay(); if (!u) return; $('#teacherRoot') && $('#teacherRoot').remove(); startGame(); },
     tBack: async () => { save(); closeModal(true); await Auth.logout(); S = null; Stage.ents.forEach(e => e.el.remove()); Stage.ents.clear(); $('#panel').innerHTML = ''; openTeacherDash(); },
     tReload: async () => {
@@ -2581,6 +2582,8 @@ function renderPetVisual(pet, opt = {}) {
     UI.sd.st = st;
     paintStudentDetail();
   }
+  const ONLINE_MS = 3 * 60 * 1000;
+  const isOn = a => !!(a && a.seen && Date.now() - a.seen < ONLINE_MS && !(a.out && a.out >= a.seen));
   const stamp = t => {
     if (!t) return '-';
     const x = new Date(t), now = new Date(), hm = `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
@@ -2671,20 +2674,36 @@ function renderPetVisual(pet, opt = {}) {
       const draw = (online, note) => {
         const rows = new Map();
         local.forEach(a => rows.set(a.no, Object.assign({}, a, { last: Math.max(a.last || 0, (a.sum && a.sum.last) || 0) })));
-        (online || []).forEach(a => { const r = rows.get(a.no) || { no: a.no, name: a.name }; r.online = true; const so = x => (x && x.solved) || 0; if (a.saveErr && (!a.savedAt || a.saveErr.t > a.savedAt)) r.err = 1; if (a.summary && (!r.sum || so(a.summary) > so(r.sum) || (so(a.summary) === so(r.sum) && (a.last || 0) > (r.last || 0)))) r.sum = a.summary; r.last = Math.max(r.last || 0, a.last || 0); rows.set(a.no, r); });
-        const list = [...rows.values()].sort((a, b) => a.no - b.no);
-        const today = list.filter(a => a.last && Date.now() - a.last < 86400000).length;
+        (online || []).forEach(a => { const r = rows.get(a.no) || { no: a.no, name: a.name }; r.online = true; r.now = isOn(a); r.last = Math.max(r.last || 0, a.last || 0); const so = x => (x && x.solved) || 0; if (a.saveErr && (!a.savedAt || a.saveErr.t > a.savedAt)) r.err = 1; if (a.summary && (!r.sum || so(a.summary) > so(r.sum) || (so(a.summary) === so(r.sum) && (a.last || 0) > (r.last || 0)))) r.sum = a.summary; r.last = Math.max(r.last || 0, a.last || 0); rows.set(a.no, r); });
+        const so = UI.tSort || 'no', solved = a => (a.sum && a.sum.solved) || 0, world = a => (a.sum && a.sum.world) || 0;
+        const CMP = { no: (a, b) => a.no - b.no, seen: (a, b) => (b.now ? 1 : 0) - (a.now ? 1 : 0) || (b.last || 0) - (a.last || 0) || a.no - b.no, solved: (a, b) => solved(b) - solved(a) || a.no - b.no, world: (a, b) => world(b) - world(a) || solved(b) - solved(a) };
+        const list = [...rows.values()].sort(CMP[so] || CMP.no);
+        const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+        const today = list.filter(a => a.last && a.last >= d0.getTime()).length;
+        const nowList = list.filter(a => a.now);
         const avg = list.length ? Math.round(list.reduce((n, a) => n + ((a.sum && a.sum.solved) || 0), 0) / list.length) : 0;
-        return `<div class="tdash-stats"><div class="card"><small>학생</small><b>${list.length}명</b></div><div class="card"><small>오늘 접속</small><b>${today}명</b></div><div class="card"><small>평균 정답</small><b>${avg}개</b></div></div>
+        const hb = (k, l) => `<button class="tt-sort ${so === k ? 'on' : ''}" data-act="tSort" data-v="${k}">${l}${so === k ? ' ▼' : ''}</button>`;
+        return `<div class="tdash-stats four"><div class="card"><small>학생</small><b>${list.length}명</b></div>
+            <button class="card tst-on ${so === 'seen' ? 'sel' : ''}" data-act="tSort" data-v="seen"><small>🟢 지금 접속</small><b>${online ? nowList.length + '명' : '-'}</b></button>
+            <button class="card ${so === 'seen' ? 'sel' : ''}" data-act="tSort" data-v="seen"><small>오늘 접속</small><b>${today}명</b></button><div class="card"><small>평균 정답</small><b>${avg}개</b></div></div>
+          ${nowList.length ? `<div class="tt-now"><b>🟢 지금 접속 중</b>${nowList.map(a => `<button data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${a.no} ${esc(a.name || '')}</button>`).join('')}</div>` : online ? '<div class="tt-now none">🟢 지금 접속 중인 학생이 없어요</div>' : ''}
           ${note ? `<p class="note">${note}</p>` : ''}
           ${list.length ? '' : `<div class="card tdash-empty"><b>👋 아직 등록된 학생이 없어요</b><span>번호와 이름만 붙여넣으면 반 전체 계정이 한 번에 만들어져요.</span><button class="btn" data-act="tTab" data-v="roster">📝 학생 등록하러 가기</button></div>`}
-          <div class="ttable" ${list.length ? '' : 'hidden'}><div class="tt-h"><span>번호</span><span>이름</span><span>정답</span><span>도감</span><span>월드</span><span>최근 접속</span><span></span></div>
-          ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><button class="tt-nm" data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${esc(a.name || '')}<small>${a.here ? '💾' : ''}${a.online ? '🟢' : ''}</small><i>보기 ›</i></button><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span><span class="tt-seen${a.err ? ' bad' : ''}" title="${a.last ? esc(ago(a.last)) : ''}">${a.err ? '⚠️' : ''}${stamp(a.last)}</span>
+          <div class="ttable" ${list.length ? '' : 'hidden'}><div class="tt-h">${hb('no', '번호')}<span>이름</span>${hb('solved', '정답')}<span>도감</span>${hb('world', '월드')}${hb('seen', '최근 접속')}<span></span></div>
+          ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><button class="tt-nm" data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${esc(a.name || '')}<small>${a.here ? '💾' : ''}</small><i>보기 ›</i></button><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span>${a.now ? '<span class="tt-seen on">🟢 지금 접속 중</span>' : `<span class="tt-seen${a.err ? ' bad' : ''}" title="${a.last ? esc(ago(a.last)) : ''}">${a.err ? '⚠️' : ''}${stamp(a.last)}</span>`}
             <span class="tt-btn"><button class="btn btn-white sm" data-act="accReset" data-cls="${esc(t.cls)}" data-no="${a.no}">0000으로</button>${a.here ? `<button class="btn btn-red sm" data-act="accDel" data-key="${esc(t.cls + '|' + a.no)}" data-cls="${esc(t.cls)}" data-no="${a.no}">지우기</button>` : ''}</span></div>`).join('') : ''}</div>
-          <p class="note">이름을 누르면 능력치·푼 문제를 볼 수 있어요. 💾 이 기기 · 🟢 온라인. 비밀번호를 잊은 학생은 [0000으로].</p>`;
+          <p class="note">이름을 누르면 능력치·푼 문제를 볼 수 있어요. 제목(번호·정답·월드·최근 접속)을 누르면 그 순서로 줄을 세워요. 🟢 = 지금 게임 화면을 보고 있는 학생(3분 안). 💾 이 기기에도 있는 계정. 비밀번호를 잊은 학생은 [0000으로].</p>`;
       };
       body = draw(null, Auth.hasCloud() ? '⏳ 온라인 학생 목록 불러오는 중…' : '');
-      if (Auth.hasCloud()) Auth.cloudList(t.cls).then(online => { if (UI.tTab === 'students' && $('#tdashBody')) $('#tdashBody').innerHTML = draw(online, online ? '' : '🟠 온라인 목록을 못 불러왔어요: ' + esc(Auth.cloudErr)); });
+      const load = () => Auth.cloudList(t.cls).then(online => { if (UI.tTab === 'students' && $('#tdashBody') && UI.tStuDraw === draw) { UI.tStuLast = online; $('#tdashBody').innerHTML = draw(online, online ? '' : '🟠 온라인 목록을 못 불러왔어요: ' + esc(Auth.cloudErr)); } });
+      UI.tStuDraw = draw;
+      if (UI.tStuLast && UI.tStuKeep) body = draw(UI.tStuLast, '');           // 정렬만 바꿀 때는 바로 그림
+      UI.tStuKeep = false;
+      if (Auth.hasCloud()) {
+        load();
+        clearInterval(UI.tStuIv);
+        UI.tStuIv = setInterval(() => { if (UI.tTab !== 'students' || !$('#teacherRoot') || UI.tStuDraw !== draw) { clearInterval(UI.tStuIv); return; } if (!UI.modal) load(); }, 30000);
+      }
     } else if (tab === 'roster') {
       const rr = UI.rosterResult;
       body = `<div class="tdash-2col"><div class="card"><h3>📝 우리 반 학생 한꺼번에 만들기</h3>

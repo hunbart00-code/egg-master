@@ -339,3 +339,11 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 교사 상세: 온라인 best 가 지금보다 많으면 빨간 줄 + [이 기록으로 되돌리기](두 번 누름, `Auth.restoreBest`) → 학생 기기는 다시 로그인하거나 10분 안에 받음.
 - 로컬 저장만 보는 검사(login_flow·teacher_flow·raid_shot)는 `CONFIG.FIREBASE = null`로 돌림(가짜 Firestore 없이 온라인을 켜 두면 이제 가입이 막힘).
 - 검사: `python3 test/sync_test.py`(20건: 새 폰 + 인터넷 불안 · 없는 학급 코드 · 폰→크롬북 이어짐 · save 가 빈 기록으로 덮였을 때 best 로 시작 · 선생님 되돌리기 포함).
+
+## 교사: 지금 접속 · 최근 접속순 (12/5)
+- 학생 기기(auth.js): 게임 화면이 보이는 동안 90초마다 `seen`만 씀(`beat`, 기록은 안 건드림), 다른 탭·창 닫기·로그아웃 때 `out`(`markOut`, 20초에 한 번까지).
+  선생님 '게임 해 보기'는 안 씀. cloudList 가 `seen`(= max(seen, savedAt))·`out`을 돌려줌.
+- 교사 표: 지금 접속 = seen 3분 안 && out < seen(`isOn`, `ONLINE_MS`). 위 카드 [🟢 지금 접속 N명]·[오늘 접속]을 누르거나 표 제목 [최근 접속]을 누르면
+  지금 접속 중 → 최근 접속 순으로 줄 세움(`UI.tSort` = no|seen|solved|world, 제목 [번호]·[정답]·[월드]도 정렬). 초록 띠에 지금 접속 중인 학생 이름(누르면 상세).
+  학생 현황 탭이 열려 있으면 30초마다 목록 새로(`UI.tStuIv`).
+- 검사: `python3 test/online_test.py`(가짜 Firestore — 10명 접속 시각을 넣고 지금 접속·정렬·학생 기기 seen/out 확인) → shots/online/.

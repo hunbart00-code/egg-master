@@ -213,7 +213,7 @@ const Auth = (() => {
     const c = await connect(); if (!c) return null;
     try {
       const snap = await c.fs.getDocs(c.fs.collection(c.db, 'classes', cls, 'students'));
-      const out = []; snap.forEach(d => { const v = d.data(); out.push({ cls, no: +d.id, name: v.name, last: Math.max(v.savedAt || 0, v.seen || 0), savedAt: v.savedAt || 0, seen: v.seen || 0, summary: readSummary(v.summary), saveErr: v.saveErr || null }); });
+      const out = []; snap.forEach(d => { const v = d.data(); out.push({ cls, no: +d.id, name: v.name, last: Math.max(v.savedAt || 0, v.seen || 0), savedAt: v.savedAt || 0, seen: Math.max(v.savedAt || 0, v.seen || 0), out: v.out || 0, summary: readSummary(v.summary), saveErr: v.saveErr || null }); });
       return out.sort((a, b) => a.no - b.no);
     } catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return null; }
   }
@@ -296,13 +296,35 @@ const Auth = (() => {
     return { ok: true, user };
   }
 
+  /* 지금 접속 중(선생님 화면): 게임 화면이 보이는 동안 90초마다 seen 만 씀(기록은 안 건드림),
+     다른 탭으로 가거나 창을 닫거나 로그아웃하면 out. 선생님은 seen 이 3분 안이고 out 이 그보다 앞이면 '지금 접속 중' */
+  const BEAT = 90 * 1000;
+  let beatAt = 0, outAt = 0;
+  const canBeat = () => user && !lost && !user.teacherPlay && fbConfig();
+  function beat(force) {
+    if (!canBeat()) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    const now = Date.now(); if (!force && now - beatAt < BEAT) return;
+    beatAt = now; cloudSet(user.cls, user.no, { seen: now }).catch(() => {});
+  }
+  function markOut() {
+    if (!canBeat()) return;
+    const now = Date.now(); if (now - outAt < 20000) return;
+    outAt = now; beatAt = 0; cloudSet(user.cls, user.no, { out: now }).catch(() => {});
+  }
+  try {
+    setInterval(() => beat(false), 15000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(true); else markOut(); });
+    addEventListener('pagehide', markOut);
+  } catch (e) { /* 무시 */ }
   // 접속 기록(최근 15번): 선생님이 언제·어느 기기로 들어왔는지 봄
   function noteLogin(cls, no, old) {
     const list = (Array.isArray(old) ? old.filter(x => x && typeof x === 'object') : []).slice(-14);
     list.push({ t: Date.now(), d: devName(), v: verId() });
+    beatAt = Date.now();
     cloudSet(cls, no, { seen: Date.now(), logins: list, dev: devName(), v: verId() }).catch(() => {});
   }
-  async function logout() { await flush(); user = null; pending = null; mySess = null; lost = false; }
+  async function logout() { await flush(); markOut(); user = null; pending = null; mySess = null; lost = false; }
 
   /* ---------- 기록 저장 ---------- */
   function loadRaw() { return user ? ls.raw(saveKey(user.cls, user.no)) : null; }
