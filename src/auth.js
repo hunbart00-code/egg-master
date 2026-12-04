@@ -29,6 +29,8 @@ const Auth = (() => {
   const IDLE_CHECK = 3 * 60 * 1000;
   const SESS_KEY = (cls, no) => `eggMaster_sess_${cls}_${no}`;
   let lastInput = 0, needCheck = false, mySess = null, lost = false, onLost = null;
+  let lastCheck = 0, remoteBest = [-1, -1], localBest = [-1, -1], bestAt = 0, cloudBestAt = 0;
+  const CHECK_EVERY = 10 * 60 * 1000, BEST_EVERY = 5 * 60 * 1000;
   function touch() {
     const now = Date.now();
     if (user && lastInput && now - lastInput > IDLE_CHECK) needCheck = true;
@@ -39,7 +41,8 @@ const Auth = (() => {
   function progOfRaw(raw) { try { return raw ? progOf(JSON.parse(raw)) : [-1, -1]; } catch (e) { return [-1, -1]; } }
   const ahead = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
   function startSession() {
-    lost = false; needCheck = false; lastCloud = 0; pending = null;
+    lost = false; needCheck = false; lastCloud = 0; pending = null; lastCheck = Date.now(); bestAt = 0; cloudBestAt = 0;
+    localBest = user ? progOfRaw(ls.raw(bestKey(user.cls, user.no))) : [-1, -1];
     mySess = Math.random().toString(36).slice(2) + Date.now().toString(36);
     if (user) ls.set(SESS_KEY(user.cls, user.no), mySess);
   }
@@ -70,6 +73,7 @@ const Auth = (() => {
   const TEST_NO = 0;                              // 선생님 게임 테스트용 번호
   const keyOf = (cls, no) => cls + '|' + no;
   const saveKey = (cls, no) => `eggMaster_save_${cls}_${no}`;
+  const bestKey = (cls, no) => `eggMaster_best_${cls}_${no}`;      // 이 기기에서 가장 많이 한 기록(되살리기용)
 
   async function hashPin(cls, no, pin) {
     const text = `egg:${cls}:${no}:${pin}`;
@@ -114,11 +118,11 @@ const Auth = (() => {
   }
   // 연결: 학교망에서 막히거나 느려도 게임이 멈추지 않게 6초까지만 기다리고, 실패하면 1분 동안은 이 기기 저장으로
   let connecting = null, failAt = 0;
-  async function connect() {
+  async function connect(opt = {}) {
     if (cloud) return cloud;
     const cfg = fbConfig();
     if (!cfg) { cloudState = 'off'; return null; }
-    if (Date.now() - failAt < 60 * 1000) return null;
+    if (!opt.force && Date.now() - failAt < 60 * 1000) return null;
     if (!connecting) {
       cloudState = 'connecting';
       connecting = (async () => {
@@ -135,7 +139,7 @@ const Auth = (() => {
       })().catch(e => { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); failAt = Date.now(); return null; })
         .finally(() => { connecting = null; });
     }
-    const timer = new Promise(res => setTimeout(() => res('timeout'), 6000));
+    const timer = new Promise(res => setTimeout(() => res('timeout'), opt.wait || 6000));
     const r = await Promise.race([connecting, timer]);
     if (r === 'timeout') { if (!cloud) { cloudState = 'error'; cloudErr = '연결 시간 초과'; failAt = Date.now(); } return cloud; }
     return r;
@@ -160,8 +164,8 @@ const Auth = (() => {
   };
   const verId = () => (typeof BUILD_ID !== 'undefined' ? BUILD_ID : 'dev');
   let errNoteAt = 0;
-  async function cloudGet(cls, no) {
-    const c = await connect(); if (!c) return { off: true };
+  async function cloudGet(cls, no, opt) {
+    const c = await connect(opt); if (!c) return { off: true };
     try { const snap = await c.fs.getDoc(docRef(c, cls, no)); return { data: snap.exists() ? snap.data() : null }; }
     catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return { err: true }; }
   }
@@ -179,10 +183,16 @@ const Auth = (() => {
     }
   }
   function classRef(c, cls) { return c.fs.doc(c.db, 'classes', cls); }
-  async function cloudClassGet(cls) {
-    const c = await connect(); if (!c) return { off: true };
+  async function cloudClassGet(cls, opt) {
+    const c = await connect(opt); if (!c) return { off: true };
     try { const snap = await c.fs.getDoc(classRef(c, cls)); return { data: snap.exists() ? snap.data() : null }; }
     catch (e) { cloudState = 'error'; cloudErr = String(e && e.message || e).slice(0, 120); return { err: true }; }
+  }
+  // 로그인·가입 때: 온라인 기록을 꼭 읽어 봄(최대 12초씩 두 번). 못 읽으면 새로 시작하지 않고 '연결 확인'으로 돌려보냄
+  async function cloudGetSure(cls, no) {
+    let r = await cloudGet(cls, no, { force: true, wait: 12000 });
+    if (r.off || r.err) { await new Promise(res => setTimeout(res, 1500)); r = await cloudGet(cls, no, { force: true, wait: 12000 }); }
+    return r;
   }
   /** 학급 문서가 바뀔 때마다 cb(data) — 선생님의 '모두 새로고침' 신호 등. 돌려준 함수를 부르면 그만 봄 */
   function watchClass(cls, cb) {
@@ -219,9 +229,16 @@ const Auth = (() => {
     const h = await hashPin(cls, no, pin);
     let online = false;
     if (fbConfig()) {
-      const r = await cloudGet(cls, no);
+      // 온라인을 못 읽었는데 새 계정을 만들면 원래 기록을 덮어쓸 수 있음 → 만들지 않음
+      const r = await cloudGetSure(cls, no);
+      if (r.off || r.err) return { ok: false, reason: 'offline' };
       if (r.data) return { ok: false, reason: 'exists' };
-      if (!r.off && !r.err) online = await cloudSet(cls, no, { name, pin: h, createdAt: Date.now() });
+      // 학급 코드를 잘못 쳐서 엉뚱한 학급에 새 계정이 생기지 않게: 학급 문서나 학생이 있는 학급만
+      const cd = await cloudClassGet(cls, { force: true, wait: 12000 });
+      if (cd.off || cd.err) return { ok: false, reason: 'offline' };
+      if (!cd.data) { const l = await cloudList(cls); if (!l) return { ok: false, reason: 'offline' }; if (!l.length) return { ok: false, reason: 'nocls' }; }
+      online = await cloudSet(cls, no, { name, pin: h, createdAt: Date.now() });
+      if (!online) return { ok: false, reason: 'offline' };
     }
     const a = { cls, no, name, pin: h, created: Date.now(), last: Date.now() };
     putAccount(a);
@@ -242,7 +259,7 @@ const Auth = (() => {
     let acc = accounts()[keyOf(cls, no)];
     let remote = null, unread = false;
     if (fbConfig()) {
-      const r = await cloudGet(cls, no);
+      const r = await cloudGetSure(cls, no);
       if (r.data) remote = r.data;
       else if (r.off || r.err) unread = true;        // 온라인을 못 읽음 → 첫 온라인 저장 전에 다시 확인
     }
@@ -250,18 +267,27 @@ const Auth = (() => {
       if (remote.pin !== h) return { ok: false, reason: 'wrong' };
       acc = { cls, no, name: remote.name || (acc && acc.name) || `${no}번`, pin: h, created: remote.createdAt || Date.now(), last: Date.now() };
       putAccount(acc);
-      // 온라인 기록이 더 많이 했으면 가져오기(켜 두기만 한 기기는 시각만 새것이라 시각보다 진행도로 고름)
+      // 이 기기 기록 · 이 기기 최고 기록 · 온라인 기록 · 온라인 최고 기록 중 가장 많이 한 것으로 시작
+      // (켜 두기만 한 기기는 시각만 새것이라 시각보다 진행도로 고름. 같으면 더 새것)
       const localRaw = ls.raw(saveKey(cls, no));
       let localAt = 0;
       try { localAt = localRaw ? (JSON.parse(localRaw).lastActiveAt || 0) : 0; } catch (e) { localAt = 0; }
-      if (remote.save) {
-        const rp = progOfRaw(remote.save), lp = progOfRaw(localRaw);
-        if (ahead(rp, lp) || (!ahead(lp, rp) && (remote.savedAt || 0) > localAt)) ls.setRaw(saveKey(cls, no), remote.save);
-      }
+      const cands = [{ raw: localRaw, at: localAt, p: progOfRaw(localRaw) }];
+      const lb = ls.raw(bestKey(cls, no)); if (lb) cands.push({ raw: lb, at: 0, p: progOfRaw(lb) });
+      if (remote.save) cands.push({ raw: remote.save, at: remote.savedAt || 0, p: progOfRaw(remote.save) });
+      if (remote.best && remote.best.save) cands.push({ raw: remote.best.save, at: remote.best.at || 0, p: progOfRaw(remote.best.save) });
+      let pick = cands[0];
+      cands.slice(1).forEach(c => { if (c.raw && (ahead(c.p, pick.p) || (!ahead(pick.p, c.p) && c.at > pick.at))) pick = c; });
+      if (pick.raw && pick.raw !== localRaw) ls.setRaw(saveKey(cls, no), pick.raw);
+      remoteBest = remote.best && remote.best.save ? progOfRaw(remote.best.save) : (remote.save ? progOfRaw(remote.save) : [-1, -1]);
     } else {
-      if (!acc) return { ok: false, reason: 'none' };
+      if (!acc) return { ok: false, reason: unread ? 'offline' : 'none' };
       if (acc.pin !== h) return { ok: false, reason: 'wrong' };
+      // 온라인을 못 읽었고 이 기기에 기록도 없으면 새로 시작하지 않음(빈 기록이 진짜 기록을 덮지 않게)
+      if (unread && !ls.raw(saveKey(cls, no)) && !ls.raw(bestKey(cls, no))) return { ok: false, reason: 'offline' };
+      if (!ls.raw(saveKey(cls, no)) && ls.raw(bestKey(cls, no))) ls.setRaw(saveKey(cls, no), ls.raw(bestKey(cls, no)));
       acc.last = Date.now(); putAccount(acc);
+      remoteBest = [-1, -1];
     }
     user = { cls, no, name: acc.name, cloud: !!remote };
     startSession(); needCheck = unread;
@@ -283,6 +309,8 @@ const Auth = (() => {
   function saveRaw(str, summary) {
     if (!user || !sessOk()) return false;
     const ok = ls.setRaw(saveKey(user.cls, user.no), str);
+    const pg = summary && summary.ans != null ? [summary.ans || 0, summary.hat || 0] : null;
+    if (ok && pg && ahead(pg, localBest) && Date.now() - bestAt > BEST_EVERY) { if (ls.setRaw(bestKey(user.cls, user.no), str)) { localBest = pg; bestAt = Date.now(); } }
     if (fbConfig() && !user.teacherPlay) {
       pending = { save: str, savedAt: Date.now(), seen: Date.now(), name: user.name, summary: safeSummary(summary), dev: devName(), v: verId(), saveErr: null };
       if (Date.now() - lastCloud > CLOUD_EVERY) flush();
@@ -293,19 +321,29 @@ const Auth = (() => {
     if (!user || !pending || flushing || lost) return;
     if (lastCloud && lastInput <= lastCloud) return;      // 그 뒤로 아무도 안 만짐 → 쓰지 않음
     flushing = true;
-    const data = pending; pending = null;
+    let data = pending; pending = null;
     const u = user;
+    if (Date.now() - lastCheck > CHECK_EVERY) needCheck = true;     // 10분마다 한 번은 온라인이 더 앞서 있지 않은지 확인
     try {
       if (needCheck) {                                    // 다른 기기에서 더 했는지 먼저 확인
         const r = await cloudGet(u.cls, u.no);
         if (r.off || r.err) { if (!pending) pending = data; return; }
-        needCheck = false;
-        if (r.data && r.data.save && ahead(progOfRaw(r.data.save), progOfRaw(data.save))) {
-          if (user === u) { ls.setRaw(saveKey(u.cls, u.no), r.data.save); lose('device'); }
+        needCheck = false; lastCheck = Date.now();
+        const rd = r.data || {}, mine = progOfRaw(data.save);
+        const rsave = rd.save && ahead(progOfRaw(rd.save), mine) ? rd.save : rd.best && rd.best.save && ahead(progOfRaw(rd.best.save), mine) ? rd.best.save : null;
+        if (rsave) {
+          if (user === u) { ls.setRaw(saveKey(u.cls, u.no), rsave); lose('device'); }
           return;
         }
+        if (rd.best && rd.best.save) remoteBest = progOfRaw(rd.best.save);
       }
       if (user !== u || lost) return;
+      // 온라인 최고 기록(best): 더 많이 했을 때만, 5분에 한 번 — 어떤 일로 save 가 덮여도 이걸로 되살림
+      const mp = data.summary && data.summary.ans != null ? [data.summary.ans || 0, data.summary.hat || 0] : null;
+      if (mp && ahead(mp, remoteBest) && Date.now() - cloudBestAt > BEST_EVERY) {
+        data = Object.assign({}, data, { best: { save: data.save, ans: mp[0], hat: mp[1], at: Date.now() } });
+        cloudBestAt = Date.now(); remoteBest = mp;
+      }
       const ok = await cloudSet(u.cls, u.no, data);
       if (ok) { lastCloud = Date.now(); u.cloud = true; } else if (!pending) pending = data;
     } finally { flushing = false; }
@@ -554,7 +592,7 @@ const Auth = (() => {
     let meta = null;
     if (fbConfig()) {
       const r = await cloudGet(cls, no);
-      if (r && r.data) { const v = r.data; meta = { savedAt: v.savedAt || 0, seen: v.seen || 0, logins: Array.isArray(v.logins) ? v.logins : [], dev: v.dev || '', v: v.v || '', saveErr: v.saveErr || null, createdAt: v.createdAt || 0, online: true }; }
+      if (r && r.data) { const v = r.data; meta = { savedAt: v.savedAt || 0, seen: v.seen || 0, logins: Array.isArray(v.logins) ? v.logins : [], dev: v.dev || '', v: v.v || '', saveErr: v.saveErr || null, createdAt: v.createdAt || 0, online: true, best: v.best ? { ans: v.best.ans || 0, hat: v.best.hat || 0, at: v.best.at || 0 } : null, restoredAt: v.restoredAt || 0 }; }
       if (r && r.data && r.data.save) {
         try {
           const st = JSON.parse(r.data.save); const last = r.data.savedAt || st.lastActiveAt || 0;
@@ -567,6 +605,16 @@ const Auth = (() => {
     if (best) best.meta = meta;
     else if (meta) best = { st: null, last: meta.seen || 0, from: 'none', meta };
     return best;
+  }
+
+  /** 선생님: 온라인 최고 기록(best)으로 되돌리기 — 학생 기기는 다음 확인(10분 안) 또는 다시 로그인할 때 이 기록을 받음 */
+  async function restoreBest(cls, no) {
+    const r = await cloudGet(cleanCls(cls), cleanNo(no), { force: true, wait: 12000 });
+    if (!r.data || !r.data.best || !r.data.best.save) return { ok: false };
+    let st; try { st = JSON.parse(r.data.best.save); } catch (e) { return { ok: false }; }
+    const summary = safeSummary({ solved: st.totalSolved || 0, ans: st.totalAnswered || 0, hat: (st.stats && st.stats.hatched) || 0, world: st.unlockedWorld || 1, dex: (st.unlockedDex || []).length, coins: st.coins || 0 });
+    const ok = await cloudSet(cleanCls(cls), cleanNo(no), { save: r.data.best.save, savedAt: Date.now(), summary, restoredAt: Date.now() });
+    return { ok };
   }
 
   /* ---------- 교사 도구 ---------- */
@@ -592,7 +640,8 @@ const Auth = (() => {
     get cloudErr() { return cloudErr; },
     hasCloud: () => !!fbConfig(),
     fbConfig, setFbConfig, connect,
-    signup, login, logout, loadRaw, saveRaw, flush, rename,
+    signup, login, logout, loadRaw, saveRaw, flush, rename, restoreBest,
+    loadBest: () => (user ? ls.raw(bestKey(user.cls, user.no)) : null),
     lastLogin, hasOldSave, localList, cloudList, resetPin, removeLocal,
     cleanCls, cleanNo,
   };

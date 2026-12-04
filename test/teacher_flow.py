@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1366, 'height': 768})
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
-    pg.goto(url); pg.evaluate('() => localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400)
+    pg.goto(url); pg.evaluate('() => localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400); pg.evaluate('CONFIG.FIREBASE = null')  # 이 검사는 이 기기 저장만
     # 1. 선생님 계정 만들기
     pg.click('[data-act=loginTeacher]'); pg.wait_for_timeout(100)
     check(pg.locator('#lgTName').count() == 1, '선생님이 없으면 계정 만들기 화면')

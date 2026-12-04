@@ -13,10 +13,10 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
     # 예전(로그인 전) 기록을 심어 둔다
-    pg.goto(url); pg.wait_for_timeout(300)
+    pg.goto(url); pg.wait_for_timeout(300); pg.evaluate('CONFIG.FIREBASE = null')  # 이 검사는 이 기기 저장만
     pg.evaluate("() => { const s = JSON.parse(JSON.stringify(EggMaster.state || {})); }")
     pg.evaluate("""() => { localStorage.clear(); localStorage.setItem('eggMaster_save_v1', JSON.stringify({ name: '예전이', coins: 777777, gems: 55, lastActiveAt: Date.now() })); }""")
-    pg.reload(); pg.wait_for_timeout(400)
+    pg.reload(); pg.wait_for_timeout(400); pg.evaluate('CONFIG.FIREBASE = null')
     check(pg.locator('#loginRoot').count() == 1, '로그인 화면이 떠야 함')
     check(pg.locator('#lgName').count() == 1, '처음엔 가입 모드')
     pg.screenshot(path=str(out / 'lf_1_signup.png'))
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     # 새로고침해도 기록 유지
     pg.evaluate("() => { EggMaster.state.gems = 4321; }")
     pg.click('[data-act=settings]'); pg.click('[data-act=logout]'); pg.wait_for_timeout(300)
-    pg.reload(); pg.wait_for_timeout(400)
+    pg.reload(); pg.wait_for_timeout(400); pg.evaluate('CONFIG.FIREBASE = null')
     for k in '0000': pg.click(f'.kp[data-k="{k}"]'); pg.wait_for_timeout(40)
     pg.wait_for_timeout(700)
     check(pg.evaluate("() => EggMaster.state && EggMaster.state.gems") == 4321, '새로고침 뒤 마지막 친구 자동 선택 + 기록 유지')

@@ -5,7 +5,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parent.parent
 URL = (root / 'dist/egg-master.html').as_uri()
-STORE, LOG = {}, []
+STORE, LOG = {'classes/테스트반': {'teacher': {'name': '선생님'}}}, []
+NET = {'off': False}
 KEY = 'classes/테스트반/students/5'
 
 FAKE = {
@@ -24,7 +25,7 @@ function check(v, inArr) {
   if (Array.isArray(v)) { if (inArr) throw new Error('Nested arrays are not supported'); v.forEach(x => check(x, true)); }
   else if (v && typeof v === 'object' && !('__inc' in v)) Object.values(v).forEach(x => check(x, false));
 }
-export const getDoc = async r => snap(await call('get', r.path));
+export const getDoc = async r => { const d = await call('get', r.path); if (d === '__OFF__') throw new Error('client is offline'); return snap(d); };
 export const setDoc = async (r, d, o) => { check(d, false); await call('set', r.path, d, !!(o && o.merge)); };
 export const updateDoc = async (r, d) => { await call('set', r.path, d, true); };
 export const getDocs = async c => { const l = await call('list', c.path); return { forEach: f => l.forEach(([id, d]) => f({ id, data: () => d })) }; };
@@ -34,7 +35,7 @@ export const onSnapshot = (r, cb) => { getDoc(r).then(cb).catch(() => {}); retur
 
 def fs(_src, arg):
     a = json.loads(arg); op, path = a[0], a[1]
-    if op == 'get': return json.dumps(STORE.get(path))
+    if op == 'get': return json.dumps('__OFF__') if NET['off'] else json.dumps(STORE.get(path))
     if op == 'set':
         d, merge = a[2], a[3]
         cur = dict(STORE.get(path) or {}) if merge else {}
@@ -124,6 +125,35 @@ with sync_playwright() as p:
     check(isinstance(d.get('summary', {}).get('show'), str) and len(d.get('logins', [])) >= 3, f"요약·접속 기록 저장 (접속 {len(d.get('logins', []))}번, 기기 {d.get('dev')})")
     mates = A.evaluate("Auth.cloudList('테스트반').then(l => l.map(x => x.summary && x.summary.show && Array.isArray(x.summary.show.eq)))")
     check(mates == [True], f'친구 목록에서 모습 되살림 {mates}')
+    # ---- 기기 옮기기: 새 폰(이 기기 기록 없음) ----
+    P1c = device(b); P1 = page(P1c, errs)
+    NET['off'] = True
+    r = P1.evaluate("Auth.login({ cls: '테스트반', no: 5, pin: '0000' }).then(r => r.reason || 'ok')")
+    s0 = P1.evaluate("Auth.signup({ cls: '테스트반', no: 5, name: '테스트', pin: '0000' }).then(r => r.reason || 'ok')")
+    check(r == 'offline' and s0 == 'offline' and cloud() == 9, f'새 폰 + 인터넷 불안: 로그인 {r} · 가입 {s0} → 새로 시작 안 함, 온라인 그대로 {cloud()}')
+    NET['off'] = False
+    s1 = P1.evaluate("Auth.signup({ cls: '테스트반', no: 5, name: '테스트', pin: '0000' }).then(r => r.reason || 'ok')")
+    s2 = P1.evaluate("Auth.signup({ cls: '테스트밴', no: 5, name: '테스트', pin: '0000' }).then(r => r.reason || 'ok')")
+    check(s1 == 'exists' and s2 == 'nocls', f'있는 번호 가입 {s1} · 없는 학급 코드 가입 {s2}')
+    login(P1)
+    check(ans(P1) == 9, f'새 폰 로그인 → 온라인 기록 그대로 {ans(P1)}')
+    answer(P1, 2); flush(P1)
+    check(cloud() == 11, f'폰에서 2문제 → 온라인 {cloud()}')
+    # 크롬북(A)으로 돌아감: 이 기기 기록 9(시각은 더 새것) vs 온라인 11 → 11
+    A.evaluate("(() => { const k = 'eggMaster_save_테스트반_5'; const s = JSON.parse(localStorage.getItem(k)); s.lastActiveAt = Date.now() + 9e6; localStorage.setItem(k, JSON.stringify(s)); })()")
+    A.reload(); A.wait_for_timeout(600); login(A)
+    check(ans(A) == 11, f'크롬북으로 돌아와도 폰 기록 이어짐 {ans(A)}')
+    # ---- 무슨 일로 온라인 save 가 빈 기록으로 덮여도 최고 기록(best)으로 되살림 ----
+    bst = STORE[KEY].get('best', {})
+    check(bst.get('ans', 0) >= 9, f"온라인 최고 기록 칸 {bst.get('ans')}")
+    fresh = json.loads(STORE[KEY]['save']); fresh['totalAnswered'] = 0; fresh['totalSolved'] = 0; fresh['inventory'] = []; fresh['stats']['hatched'] = 0
+    STORE[KEY]['save'] = json.dumps(fresh)
+    P2 = page(device(b), errs); login(P2)
+    check(ans(P2) == bst.get('ans'), f'save 가 덮였어도 새 기기는 최고 기록으로 시작 {ans(P2)}')
+    # 선생님 되돌리기
+    STORE[KEY]['save'] = json.dumps(fresh)
+    rr = P2.evaluate("Auth.restoreBest('테스트반', 5).then(r => r.ok)")
+    check(rr and cloud() == bst.get('ans'), f'선생님 되돌리기 → 온라인 {cloud()}')
     check(not errs, f'페이지 오류 {errs[:3]}')
     b.close()
 print('결과:', '모두 통과' if ok else '실패 있음')

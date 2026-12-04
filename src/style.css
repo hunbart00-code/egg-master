@@ -1896,3 +1896,5 @@ body { background: #0b0d16 !important; }
 .tt-seen { white-space: nowrap; font-size: 13px; }
 .tt-seen.bad { color: #ff8a7a; }
 @media (max-width: 760px) { .sd-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sd-best { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sd-best .btn { margin-left: auto; }

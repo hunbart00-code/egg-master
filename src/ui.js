@@ -2006,6 +2006,14 @@ function renderPetVisual(pet, opt = {}) {
     loginRecent: el => { Login.cls = el.dataset.cls; Login.no = el.dataset.no; Login.mode = 'in'; Login.pin = ''; renderLogin(); },
     loginTeacher: () => { readLoginInputs(); Login.mode = Auth.hasTeacher(Login.cls) || anyTeacher() ? 'tin' : 'tup'; Login.msg = ''; renderLogin(); },
     tStu: el => openStudentDetail(+el.dataset.no, el.dataset.name || ''),
+    tRestore: async el => {
+      const t = Auth.teacher; if (!t) return;
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = '한 번 더 누르면 되돌려요'; return; }
+      el.disabled = true;
+      const r = await Auth.restoreBest(t.cls, +el.dataset.no);
+      toast(r.ok ? '되돌렸어요. 학생이 다시 로그인하면(또는 10분 안에) 이 기록으로 바뀌어요' : '되돌리지 못했어요', r.ok ? 'good' : 'bad', 4000);
+      if (r.ok && UI.sd) openStudentDetail(UI.sd.no, UI.sd.name);
+    },
     sdWrong: el => { if (UI.sd) { UI.sd.wrong = el.dataset.v === '1'; paintStudentDetail(); } },
     accReset: async el => { await Auth.resetPin(el.dataset.cls, +el.dataset.no, '0000'); toast(`${el.dataset.no}번 비밀번호를 0000으로 바꿨어요`, 'good'); renderTeacher(); },
     accDel: el => {
@@ -2202,6 +2210,8 @@ function renderPetVisual(pet, opt = {}) {
   const LOGIN_MSG = {
     cls: '학급 코드를 적어 주세요', no: '번호(1~99)를 적어 주세요', name: '이름을 적어 주세요', pin: '비밀번호 숫자 4개를 눌러 주세요',
     exists: '이미 있는 번호예요. [로그인]으로 들어가 주세요',
+    offline: '인터넷 연결이 불안해서 기록을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요',
+    nocls: '없는 학급 코드예요. 선생님께 받은 코드를 확인해 주세요',
     tname: '선생님 이름을 적어 주세요', pwshort: '비밀번호는 4글자 이상으로 적어 주세요', pwdiff: '비밀번호 두 번이 서로 달라요',
     texists: '이 학급에는 이미 선생님 계정이 있어요. [선생님 로그인]으로 들어가 주세요', tnone: '이 학급의 선생님 계정이 없어요. [계정 만들기]를 눌러 주세요', twrong: '비밀번호가 달라요', none: '이 번호는 아직 없어요. [처음이에요]로 만들어 주세요', wrong: '비밀번호가 달라요. 모르면 선생님께 말해 주세요',
   };
@@ -2309,6 +2319,7 @@ function renderPetVisual(pet, opt = {}) {
     const up = Login.mode === 'up';
     Login.busy = true;
     const old = $('#lgOld');
+    Login.msg = '⏳ 기록을 불러오는 중…'; renderLogin(); Login.msg = '';
     const r = up
       ? await Auth.signup({ cls: Login.cls, no: Login.no, name: Login.name, pin: Login.pin, useOld: !!(old && old.checked) })
       : await Auth.login({ cls: Login.cls, no: Login.no, pin: Login.pin });
@@ -2465,6 +2476,10 @@ function renderPetVisual(pet, opt = {}) {
   function startGame() {
     const u = Auth.user;
     S = loadSave();
+    if (!S && Auth.loadRaw()) {                       // 기록이 있는데 못 읽음 → 이 기기 최고 기록으로, 그것도 안 되면 새로 시작하지 않음
+      try { const b = Auth.loadBest(); S = b ? EM.deserialize(b) : null; } catch (e) { S = null; }
+      if (!S) { toast('기록을 읽지 못했어요. 선생님께 알려 주세요', 'bad', 6000); Auth.logout().catch(() => {}); showLogin(); return; }
+    }
     const fresh = !S;
     if (fresh) S = EM.newState(u.name);
     S.name = u.name;
@@ -2589,6 +2604,8 @@ function renderPetVisual(pet, opt = {}) {
       </div>
       ${err ? `<div class="sd-warn">⚠️ ${stamp(err.t)} ${esc(err.dev || '')}에서 온라인 저장이 안 됐어요 <small>${esc(String(err.m || '').slice(0, 80))}</small></div>` : ''}
       ${!err && stale ? `<div class="sd-warn">⚠️ ${stamp(logins[0].t)}에 접속했는데 그 뒤 온라인 저장이 없어요. 그 기기에서 저장이 막혔을 수 있어요</div>` : ''}
+      ${mt.best && st && mt.best.ans > (st.totalAnswered || 0) ? `<div class="sd-warn sd-best">온라인에 더 많이 한 기록이 있어요 — 푼 문제 ${fmt(mt.best.ans)} (${stamp(mt.best.at)}) · 지금 ${fmt(st.totalAnswered || 0)} <button class="btn btn-blue sm" data-act="tRestore" data-no="${d.no}">이 기록으로 되돌리기</button></div>` : ''}
+      ${mt.restoredAt ? `<div class="sd-log"><b>되돌림</b><span>${stamp(mt.restoredAt)}</span></div>` : ''}
       ${logins.length ? `<div class="sd-log"><b>접속 기록</b>${logins.map(x => `<span>${stamp(x.t)} · ${esc(x.d || '')}</span>`).join('')}</div>` : ''}`;
   }
   function paintStudentDetail() {
