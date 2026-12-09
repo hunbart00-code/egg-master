@@ -73,7 +73,7 @@
     while (F.seen.includes(i) && n++ < 40) i = Math.floor(R() * bank.length);
     F.seen.push(i); if (F.seen.length > Math.min(40, bank.length - 1)) F.seen.shift();
     const q = bank[i];
-    return { q: String(q.q), c: q.c.map(String), a: q.a };
+    return Object.assign({ q: String(q.q), c: q.c.map(String), a: q.a }, q.e ? { e: q.e } : {}, q.x ? { x: q.x } : {});
   }
   function start() {
     const B = X.bossState(); if (B.st !== 'live' || F) return;
@@ -114,7 +114,7 @@
   function nextQ(fb) {
     const box = $('#rdQuiz'); if (!box || !F || F.over) return;
     const q = pickQ(); if (!q) { box.innerHTML = '<div class="btq-cool">문제가 없어요</div>'; return; }
-    F.q = q; F.qAt = Date.now(); F.busy = false;
+    F.q = q; F.qAt = Date.now(); F.busy = false; box.classList.remove('xpw');
     const order = q.c.map((_, i) => i).sort(() => R() - 0.5);
     const FB = { ok: '공격!', no: '앗!', time: '시간 끝!' };
     box.innerHTML = `<div class="btq-h">⚔ ${F.n + 1}번${fb ? `<span class="btq-fb ${fb === 'ok' ? 'ok' : 'no'}">${FB[fb]}</span>` : ''}<span class="rd-qt"><i id="rdQt"></i></span></div><p class="btq-q">${X.mtext(q.q)}</p>
@@ -152,7 +152,7 @@
     if (!F || F.over || F.busy || !F.q) return;
     F.busy = true;
     const q = F.q, ok = i === q.a, s = S();
-    $$('#rdQuiz button').forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+    $$('#rdQuiz button').forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); else if (!ok) b.classList.add('dim-x'); });
     const qt = $('#rdQt'); if (qt) qt.style.width = '0%';
     F.n += 1;
     if (s) {
@@ -188,7 +188,20 @@
     } else {
       F.combo = 0; paintCombo();
       sfx('wrong');
-      setTimeout(() => { if (!F || F.over) return; bossHit(F.lv.wrong, () => cont(i < 0 ? 'time' : 'no')); }, 420);
+      // 틀리면 해설을 보여 주고, 보스가 때린 뒤 [다음]을 눌러야(또는 8초 뒤) 다음 문제
+      const box = $('#rdQuiz');
+      if (box) { box.classList.add('xpw'); box.insertAdjacentHTML('beforeend', X.explainBox(q, i)); }
+      setTimeout(() => {
+        if (!F || F.over) return;
+        bossHit(F.lv.wrong, () => {
+          if (!F || F.over) return;
+          if (!alive().length) return finish('down');
+          const b2 = $('#rdQuiz .xp'); if (!b2) return cont(i < 0 ? 'time' : 'no');
+          b2.insertAdjacentHTML('beforeend', '<div class="xp-go"><button class="btn btn-blue" data-act="raidNext">다음 ▶</button></div>');
+          F.wait = () => { F.wait = null; clearTimeout(F.waitT); cont(i < 0 ? 'time' : 'no'); };
+          F.waitT = setTimeout(() => F && F.wait && F.wait(), 8000);
+        });
+      }, 420);
     }
   }
   function paintCombo() {
@@ -227,10 +240,12 @@
   ACT.raidGo = () => start();
   ACT.raidAns = el => answer(+el.dataset.i);
   ACT.raidQuit = () => quit();
+  ACT.raidNext = () => { if (F && F.wait) F.wait(); };
   ACT.raidAgain = () => { if (F) { clearInterval(F.iv); BTFX.end(); } F = null; X.closeModal(); start(); };
   // 숫자 키 1~4로도 답하기
   document.addEventListener('keydown', ev => {
     if (!F || F.over || UI.modal !== 'raid') return;
+    if ((ev.key === 'Enter' || ev.key === ' ') && F.wait) { ev.preventDefault(); F.wait(); return; }
     if (/^Digit[1-4]$|^Numpad[1-4]$/.test(ev.code)) { const b = $$('#rdQuiz .btq-c button')[+ev.code.slice(-1) - 1]; if (b && !b.disabled) b.click(); ev.preventDefault(); }
   });
   window.RAID = { lobby, ranking, paintLobby, get on() { return !!F; } };

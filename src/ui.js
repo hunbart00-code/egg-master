@@ -609,7 +609,7 @@ function renderPetVisual(pet, opt = {}) {
   }
   function updateLive(now = Date.now()) {
     const qc = $('#qcool');
-    if (qc) { const l = Math.max(0, (S.cooldownUntil - now) / 1000); qc.textContent = l > 0 ? `⏳ ${Math.ceil(l)}초 뒤에 다음 문제` : ''; }
+    if (qc) { const l = Math.max(0, (S.cooldownUntil - now) / 1000); qc.textContent = l > 0 ? `⏳ ${Math.ceil(l)}` : ''; if (l <= 0) { const b = $('[data-act=quizNext]'); if (b && b.disabled) b.disabled = false; } }
     const ll = $('#luckLeft');
     if (ll) { const l = Math.max(0, (S.luckUntil - now) / 1000); ll.textContent = l > 0 ? `남은 시간 ${EM.fmtTime(l)}` : '끝!'; }
   }
@@ -680,6 +680,14 @@ function renderPetVisual(pet, opt = {}) {
     runHook('commit');
   }
 
+  /* ----- 해설: ✔ 정답 풀이 + ✘ 내가 고른 보기 풀이 (q.e 해설, q.x 보기마다 뜻풀이; 선생님이 넣은 문제는 해설이 없으면 정답만) ----- */
+  function explainBox(q, choice, extra = '') {
+    if (!q) return '';
+    const x = q.x || [];
+    const right = q.e || x[q.a] || `정답: ${q.c[q.a]}`;
+    const mine = choice != null && choice >= 0 && choice !== q.a ? (x[choice] || String(q.c[choice])) : '';
+    return `<div class="xp"><p class="xp-ok"><i>✔</i><span>${mtext(right)}</span></p>${mine ? `<p class="xp-no"><i>✘</i><span>${mtext(mine)}</span></p>` : choice === -1 ? '<p class="xp-no"><i>⏱</i><span>시간 끝</span></p>' : ''}${extra}</div>`;
+  }
   /* ----- 퀴즈 ----- */
   function viewQuiz() {
     const fx = UI.quizFx;
@@ -701,9 +709,10 @@ function renderPetVisual(pet, opt = {}) {
       h += `<button class="choice ${cls}" data-act="answer" data-i="${ci}" ${fx ? 'disabled' : ''}><b>${k + 1}</b><span>${mtext(q.c[ci])}</span></button>`;
     });
     h += '</div>';
-    if (fx && !fx.correct) h += '<div class="q-cool" id="qcool"></div>';
-    if (fx && q.e) h += `<div class="q-explain">💡 ${mtext(q.e)}</div>`;
-    h += goal
+    // 틀리면 해설을 띄우고 [다음]을 눌러야 넘어감(쉬는 시간 동안은 [다음]이 꺼져 있음)
+    if (fx && !fx.correct) h += explainBox(q, fx.choice, `<div class="xp-go"><span class="q-cool" id="qcool"></span><button class="btn btn-blue" data-act="quizNext" ${Date.now() < (S.cooldownUntil || 0) ? 'disabled' : ''}>다음 ▶</button></div>`);
+    else if (fx && q.e) h += `<div class="q-explain">💡 ${mtext(q.e)}</div>`;
+    h += fx && !fx.correct ? '' : goal
       ? `<div class="qz-road"><span class="qr-egg">${eggHTML(goal.id, '', 'width:30px;height:37px')}</span><div class="qr-bar"><i style="width:${Math.min(100, S.totalSolved / goal.req * 100)}%"></i><span>${goal.name} 월드까지 ${goal.req - S.totalSolved}문제</span></div></div>`
       : '<div class="qz-road done">🌌 모든 월드 열기 조건 달성</div>';
     return h + '</div>';
@@ -718,9 +727,9 @@ function renderPetVisual(pet, opt = {}) {
     if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600);
     if (r.correct && r.glasses) toast('👓 현자의 안경! 보석 +1', 'good', 1400);
     commit({ panel: true });
-    const delay = r.correct ? (r.q.e ? 1400 : 750) : CONFIG.WRONG_COOLDOWN_SEC * 1000 + 50;
     clearTimeout(UI.quizTimer);
-    UI.quizTimer = setTimeout(() => { UI.quizFx = null; if (UI.tab === 'quiz') renderPanel(); }, delay);
+    if (r.correct) UI.quizTimer = setTimeout(() => { UI.quizFx = null; if (UI.tab === 'quiz') renderPanel(); }, r.q.e ? 1400 : 750);
+    else UI.quizTimer = setTimeout(() => { const b = $('[data-act=quizNext]'); if (b) b.disabled = false; }, Math.max(0, (S.cooldownUntil || 0) - Date.now()) + 50);
   }
 
   /* ----- 알 상점 ----- */
@@ -2007,6 +2016,7 @@ function renderPetVisual(pet, opt = {}) {
     loginRecent: el => { Login.cls = el.dataset.cls; Login.no = el.dataset.no; Login.mode = 'in'; Login.pin = ''; renderLogin(); },
     loginTeacher: () => { readLoginInputs(); Login.mode = Auth.hasTeacher(Login.cls) || anyTeacher() ? 'tin' : 'tup'; Login.msg = ''; renderLogin(); },
     tStu: el => openStudentDetail(+el.dataset.no, el.dataset.name || ''),
+    quizNext: () => { if (!UI.quizFx || UI.quizFx.correct || Date.now() < (S.cooldownUntil || 0)) return; clearTimeout(UI.quizTimer); UI.quizFx = null; renderPanel(); },
     tRestore: async el => {
       const t = Auth.teacher; if (!t) return;
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = '한 번 더 누르면 되돌려요'; return; }
@@ -2146,6 +2156,7 @@ function renderPetVisual(pet, opt = {}) {
         if (ev.key === 'Backspace' && !/INPUT|TEXTAREA/.test(ev.target.tagName)) { loginKey('del'); return; }
       }
       if (!S) return;
+      if (!UI.modal && UI.tab === 'quiz' && (ev.key === 'Enter' || ev.key === ' ') && UI.quizFx && !UI.quizFx.correct && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) { ev.preventDefault(); ACT.quizNext(); return; }
       if (!UI.modal && UI.tab === 'quiz' && /^[1-4]$/.test(ev.key) && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) {
         const btn = $$('.choice')[+ev.key - 1];
         if (btn && !btn.disabled) doAnswer(+btn.dataset.i);
@@ -2785,7 +2796,7 @@ function renderPetVisual(pet, opt = {}) {
   window.UIX = { checkUpdate: () => checkUpdate(),
     get S() { return S; }, UI, ACT, CHANGE, VIEWS, SUB, HOOK, Stage, BANK: () => BANK, renderTeacher, setScreen, screenHead, BOSS_PETS, bossName, updateBossUI, bossFlush,
     openModal, closeModal, toast, commit, renderPanel, save, seg, esc, fmt, ico, stagePop, syncStage, updateHud, updateTabAlerts,
-    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, renderPetVisual, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
+    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, renderPetVisual, explainBox, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
     quizPick: () => EM.currentQuestion(S, BANK),
     quizAnswer: (choice, where) => { const r = EM.answer(S, BANK, choice, Date.now()); if (r.ok) { runHook('answer', r, where || 'battle'); if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600); } return r; },
   };

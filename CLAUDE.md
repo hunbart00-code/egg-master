@@ -347,3 +347,13 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   지금 접속 중 → 최근 접속 순으로 줄 세움(`UI.tSort` = no|seen|solved|world, 제목 [번호]·[정답]·[월드]도 정렬). 초록 띠에 지금 접속 중인 학생 이름(누르면 상세).
   학생 현황 탭이 열려 있으면 30초마다 목록 새로(`UI.tStuIv`).
 - 검사: `python3 test/online_test.py`(가짜 Firestore — 10명 접속 시각을 넣고 지금 접속·정렬·학생 기기 seen/out 확인) → shots/online/.
+
+## 틀리면 해설 (12/9)
+- 문제 은행: 모든 문제에 해설 `e`(정답 풀이) + 보기마다 뜻풀이 `x`(4개, '고른 답'이 무슨 뜻인지). `tools/qbank_words.py`의 add(…, 해설, 종류)에서
+  보기 종류(en·ko·pic·pron·num·sen·senko·word·letter)로 `glosses()`가 만듦(문장 빈칸 낱말은 `BLANK_GLOSS`). 글자 빈칸 22문제만 x 없음. make_questions 는 해설 없으면 멈춤.
+- 화면: ui.js `explainBox(q, 고른 번호)` = ✔ 정답 풀이 + ✘ 고른 보기 풀이(선생님 문제처럼 해설이 없으면 '정답: …'), UIX 로 공개.
+  · 퀴즈 탭: 틀리면 상관없는 두 보기는 접고 해설 + [다음 ▶](쉬는 3초 동안 꺼짐, 엔터·스페이스도 됨) — 누를 때까지 안 넘어감. 맞히면 예전처럼 💡 해설 잠깐.
+  · 반 보스(ui4): 틀리면 [고른 답·정답] 옆에 해설(`#rdQuiz.xpw`), 보스가 때린 뒤 [다음 ▶] 또는 8초 뒤 다음 문제(문제 시간은 멈춤). pickQ 가 e·x 도 넘김.
+  · 경기장 대결(ui3): 틀리면 쉬는 동안 해설, 쉬는 시간 1.5초 → 2.5초(두 사람 같음). 대결 문제에 e·x 도 실어 보냄.
+  · 배틀 필살기(ui2): 틀린 뒤 쉬는 동안(⏳) 해설(`UI.btLastWrong`).
+- 검사: `python3 test/explain_shot.py [가로 세로 접두어]` → shots/explain/(퀴즈 틀림·다음·보스 틀림).

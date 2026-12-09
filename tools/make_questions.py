@@ -6,18 +6,20 @@
 import json, random, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from qbank_words import build   # 12/3: 낱말 위주 + 문장 조금 + 한글 읽는 소리 (알파벳·첫 글자 문제는 뺌)
+from qbank_words import build, glosses   # 12/3: 낱말 위주 + 문장 조금 + 한글 읽는 소리 (알파벳·첫 글자 문제는 뺌)
 
 rng = random.Random(20261203)
 out = []
 
 def add(subj, row):
-    g, q, *choices, e = row
-    c = [str(x).strip() for x in choices]
+    g, q, a, w1, w2, w3, e, kind = row
+    c = [str(x).strip() for x in (a, w1, w2, w3)]
     assert len(c) == 4, (subj, q)
     assert len(set(c)) == 4, ('보기 중복', subj, q, c)
     assert all(c), ('빈 보기', subj, q)
-    out.append({'s': subj, 'g': g, 'q': q, 'c': c, 'a': 0, **({'e': e} if e else {})})
+    assert e, ('해설 없음', q)
+    x = glosses(kind, c)          # 보기마다 뜻풀이(틀렸을 때 '고른 답' 풀이), 없으면 ''
+    out.append({'s': subj, 'g': g, 'q': q, 'c': c, 'a': 0, 'e': e, **({'x': x} if any(x[1:]) else {})})
 
 for r in build(rng): add('영어', r)
 
@@ -32,7 +34,7 @@ body = ',\n'.join('  ' + l for l in lines)
 js = f"""/* =========================================================
    퀴즈 문제 은행 — 영어 낱말 위주 + 문장 조금, 한글 읽는 소리 ({len(uniq)}문제)
    tools/make_questions.py 로 만든 파일입니다. 고칠 때는 tools/qbank_words.py 를 고치고 다시 실행하세요.
-   형식: {{ s: 과목, g: 단계(2 그림 낱말 · 13~15 3~5학년 낱말 · 20 문장), q: 문제, c: [보기 4개], a: 정답 번호(0부터), e: 해설(선택) }}
+   형식: {{ s: 과목, g: 단계(2 그림 낱말 · 13~15 3~5학년 낱말 · 20 문장), q: 문제, c: [보기 4개], a: 정답 번호(0부터), e: 해설, x: 보기마다 뜻풀이(틀렸을 때) }}
    ========================================================= */
 'use strict';
 

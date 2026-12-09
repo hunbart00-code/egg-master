@@ -161,9 +161,12 @@ def pr(en):
     return p
 
 
+# 보기 종류(틀렸을 때 '내가 고른 보기'의 뜻을 보여 주려고): en 영어 낱말 · ko 한글 뜻 · pic 그림 · pron 읽는 소리 · num 숫자 ·
+#   sen 영어 문장 · senko 한글 문장 · word 빈칸 낱말 · letter 글자
 def build(rng):
     out = []
-    add = lambda *r: out.append(r)
+    def add(lv, q, a, w1, w2, w3, e, kind=None):
+        out.append((lv, q, a, w1, w2, w3, e, kind))
 
     def pick(correct, pool, n=3):
         pool = [x for x in dict.fromkeys(pool) if x != correct]
@@ -177,19 +180,19 @@ def build(rng):
     for i, (en, ko, pic) in enumerate(words):
         p = pr(en)
         ow = [w for w in words if w[0] != en and not clash(w[0], en)]
-        add(2, f'{pic} {ko} — 영어로 하면?', en, *[d[0] for d in rng.sample(ow, 3)], f'{pic} {en} [{p}]')
-        add(2, f'{en} — 어떤 그림일까요?' if loan(p, ko) else f'{en} [{p}] — 어떤 그림일까요?', pic, *[d[2] for d in rng.sample([w for w in ow if w[2] != pic], 3)], f'{en} = {pic} {ko}')
+        add(2, f'{pic} {ko} — 영어로 하면?', en, *[d[0] for d in rng.sample(ow, 3)], f'{pic} {en} [{p}] = {ko}', 'en')
+        add(2, f'{en} — 어떤 그림일까요?' if loan(p, ko) else f'{en} [{p}] — 어떤 그림일까요?', pic, *[d[2] for d in rng.sample([w for w in ow if w[2] != pic], 3)], f'{en} [{p}] = {pic} {ko}', 'pic')
         # 읽는 소리: 번갈아 두 방향
         same = [w for w in words if w[0] != en and w[0][0] == en[0]] + [w for w in words if w[0] != en]
         if i % 2 == 0:
-            add(2, f'{pic} {en} — 읽는 소리는?', p, *[PRON[d[0]] for d in pick(None, [x for x in same if PRON[x[0]] != p])][:3], f'{en} [{p}]')
+            add(2, f'{pic} {en} — 읽는 소리는?', p, *[PRON[d[0]] for d in pick(None, [x for x in same if PRON[x[0]] != p])][:3], f'{en} [{p}] = {ko}', 'pron')
         else:
-            add(2, f"소리가 [{p}]인 낱말은?", en, *[d[0] for d in pick(None, same)][:3], f'{en} [{p}] = {ko}')
+            add(2, f"소리가 [{p}]인 낱말은?", en, *[d[0] for d in pick(None, same)][:3], f'{en} [{p}] = {ko}', 'en')
     for en in CVC:
         w = next((x for x in words if x[0] == en), None)
         if not w: continue
         mid = en[1]
-        add(2, f'{w[2]} {en[0]} □ {en[2]} — □에 들어갈 글자는?', mid, *pick(mid, list(LOOK[mid]) + list('abcdefghijklmnopqrstuvwxyz')), f'{en} [{pr(en)}]')
+        add(2, f'{w[2]} {en[0]} □ {en[2]} — □에 들어갈 글자는?', mid, *pick(mid, list(LOOK[mid]) + list('abcdefghijklmnopqrstuvwxyz')), f'{en} [{pr(en)}] = {w[1]} — 가운데 글자는 {mid}', 'letter')
 
     # ---------- 단계 13·14·15: 3~5학년 낱말 ----------
     allw = {g: dict(t) for g, t in GRADE_WORDS.items()}
@@ -205,21 +208,21 @@ def build(rng):
                 ds = [w for w in ws if w[0] != en and not {en, w[0]} in ({'small', 'short'}, {'big', 'tall'})]
                 d3 = rng.sample(ds, 3)
                 if topic == '숫자':
-                    add(lv, f"{en} [{p}] — 숫자로 쓰면?", ko, *[d[1] for d in d3], f'{en} [{p}] = {ko}')
+                    add(lv, f"{en} [{p}] — 숫자로 쓰면?", ko, *[d[1] for d in d3], f'{en} [{p}] = {ko}', 'num')
                 else:
-                    add(lv, (f"{en} — 뜻은?" if loan(p, ko) else f"{en} [{p}] — 뜻은?"), ko, *[d[1] for d in d3], f'{en} [{p}] = {ko}')
-                    add(lv, f"'{ko}'{josa(ko)} 영어로 하면?", en, *[d[0] for d in rng.sample(ds, 3)], f'{ko} = {en} [{p}]')
+                    add(lv, (f"{en} — 뜻은?" if loan(p, ko) else f"{en} [{p}] — 뜻은?"), ko, *[d[1] for d in d3], f'{en} [{p}] = {ko}', 'ko')
+                    add(lv, f"'{ko}'{josa(ko)} 영어로 하면?", en, *[d[0] for d in rng.sample(ds, 3)], f'{ko} = {en} [{p}]', 'en')
                 if i % 3 == 0:
-                    add(lv, f'{en} — 읽는 소리는?', p, *[PRON[d[0]] for d in rng.sample(ds, 3)], f'{en} [{p}] = {ko}')
+                    add(lv, f'{en} — 읽는 소리는?', p, *[PRON[d[0]] for d in rng.sample(ds, 3)], f'{en} [{p}] = {ko}', 'pron')
 
     # ---------- 단계 20: 문장 ----------
     for i, (en, ko, p, blank, wrong) in enumerate(SENTENCES):
         others = [s for s in SENTENCES if s[0] != en and s[1] != ko]
-        add(20, f'{en}\n[{p}] — 뜻은?', ko, *[s[1] for s in rng.sample(others, 3)], f'{en} = {ko}')
-        add(20, f"'{ko}'{josa(ko)} 영어로 하면?", en, *[s[0] for s in rng.sample(others, 3)], f'{en} [{p}]')
+        add(20, f'{en}\n[{p}] — 뜻은?', ko, *[s[1] for s in rng.sample(others, 3)], f'{en} [{p}] = {ko}', 'senko')
+        add(20, f"'{ko}'{josa(ko)} 영어로 하면?", en, *[s[0] for s in rng.sample(others, 3)], f'{en} [{p}] = {ko}', 'sen')
         if blank:
             shown = en.replace(blank, '□', 1)
-            add(20, f'{shown}\n({ko}) — □에 들어갈 낱말은?', blank, *wrong, f'{en} [{p}]')
+            add(20, f'{shown}\n({ko}) — □에 들어갈 낱말은?', blank, *wrong, f'{en} [{p}] = {ko}', 'word')
     # 같은 문제 글이 두 번 나오면(cold 추운/감기, cook 요리하다/요리사) 앞의 것만
     seen, uniq = set(), []
     for r in out:
@@ -227,3 +230,70 @@ def build(rng):
             continue
         seen.add(r[1]); uniq.append(r)
     return uniq
+
+
+# ---------- 보기마다 뜻풀이 ----------
+# 문장 빈칸 보기에 나오는 낱말 중 위 목록에 없는 것(읽는 소리, 뜻)
+BLANK_GLOSS = {
+    'later': ('레이터', '나중에'), 'down': ('다운', '아래로'), 'up': ('업', '위로'), 'in': ('인', '~ 안에'), 'on': ('온', '~ 위에'),
+    'at': ('앳', '~을(를) 향해·~에'), 'like': ('라이크', '좋아하다'), 'have': ('해브', '가지다'), 'am': ('앰', '~이다(I와 함께)'),
+    'go': ('고', '가다'), 'look': ('룩', '보다'), 'sit': ('싯', '앉다'), 'old': ('올드', '나이 든·몇 살'), 'many': ('메니', '(셀 수 있는 것이) 많은'),
+    'much': ('머치', '(셀 수 없는 것이) 많은·얼마'), 'fine': ('파인', '좋은·괜찮은'), 'time': ('타임', '시간'), 'day': ('데이', '날·요일'),
+    'color': ('컬러', '색깔'), 'name': ('네임', '이름'), 'weather': ('웨더', '날씨'), 'where': ('웨어', '어디'), 'what': ('왓', '무엇'),
+    'who': ('후', '누구'), 'how': ('하우', '어떻게·얼마나'), 'soccer': ('사커', '축구'), 'china': ('차이나', '중국'), 'japan': ('재팬', '일본'),
+    'subject': ('서브젝트', '과목'), 'food': ('푸드', '음식'), 'animal': ('애니멀', '동물'), 'played': ('플레이드', '놀았다·했다'),
+    'play': ('플레이', '놀다·(운동을) 하다'), 'plays': ('플레이즈', '논다(그·그녀가)'), 'playing': ('플레잉', '놀고 있는'), 'help': ('헬프', '돕다'),
+    'cookies': ('쿠키즈', '쿠키들'), 'books': ('북스', '책들'), 'nice': ('나이스', '좋은·멋진'), 'these': ('디즈', '이것들'), 'this': ('디스', '이것'),
+    'that': ('댓', '저것'), 'it': ('잇', '그것'), 'pictures': ('픽처스', '사진들'), 'apples': ('애플즈', '사과들'), 'whose': ('후즈', '누구의'),
+    'next': ('넥스트', '다음의·옆의'), 'weekends': ('위켄즈', '주말(마다)'), 'birthdays': ('버스데이즈', '생일들'), 'schools': ('스쿨즈', '학교들'),
+    'bike': ('바이크', '자전거'), 'cap': ('캡', '모자'),
+}
+def gloss_tables():
+    allw = {g: dict(t) for g, t in GRADE_WORDS.items()}
+    for k, v in EXTRA5.items():
+        allw[5][k] = v
+    EN, KO, PIC, PR = {}, {}, {}, {}
+    for en, ko, pic in PIC_WORDS:
+        EN.setdefault(en.lower(), (en, ko)); KO.setdefault(ko, en); PIC.setdefault(pic, (en, ko))
+    for g, topics in allw.items():
+        for topic, ws in topics.items():
+            if topic == '과거형': continue
+            for en, ko in ws:
+                EN.setdefault(en.lower(), (en, ko)); KO.setdefault(ko, en)
+    for en, pn in PRON.items():
+        PR.setdefault(pn, en)
+    SEN = {s[0]: (s[1], s[2]) for s in SENTENCES}
+    SKO = {s[1]: (s[0], s[2]) for s in SENTENCES}
+    return EN, KO, PIC, PR, SEN, SKO
+
+
+def glosses(kind, choices):
+    EN, KO, PIC, PR, SEN, SKO = gloss_tables()
+    def one(c):
+        try:
+            if kind == 'word' and c.lower() in BLANK_GLOSS and not (EN.get(c.lower()) and EN[c.lower()][0] in PRON):
+                pn, ko = BLANK_GLOSS[c.lower()]
+                return f'{c} [{pn}] = {ko}'
+            if kind in ('en', 'word'):
+                w = EN.get(c.lower())
+                return f'{c} [{PRON[w[0]]}] = {w[1]}' if w and w[0] in PRON else (f'{c} = {w[1]}' if w else '')
+            if kind in ('ko', 'num'):
+                en = KO.get(c)
+                return f'{c} = {en} [{PRON[en]}]' if en and en in PRON else ''
+            if kind == 'pic':
+                w = PIC.get(c)
+                return f'{c} = {w[0]} [{PRON[w[0]]}] {w[1]}' if w else ''
+            if kind == 'pron':
+                en = PR.get(c)
+                ko = EN.get(en.lower(), (en, ''))[1] if en else ''
+                return f'[{c}] = {en} ({ko})' if en else ''
+            if kind == 'sen':
+                v = SEN.get(c)
+                return f'{c} = {v[0]}' if v else ''
+            if kind == 'senko':
+                v = SKO.get(c)
+                return f'{c} = {v[0]} [{v[1]}]' if v else ''
+        except Exception:
+            return ''
+        return ''
+    return [one(str(c)) for c in choices]

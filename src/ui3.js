@@ -30,7 +30,7 @@
     return s;
   }
   const chatOn = () => { const c = Auth.classCache, o = c && c.d && c.d.opts; return !(o && o.chat === false); };
-  const DUEL = { ms: 150000, qn: 40, lockMs: 1500, perDay: 10, swCd: 10000, gemPer: 1 }, PARTY_MAX = 3;   // swCd: 교체 뒤 다시 바꿀 수 있을 때까지
+  const DUEL = { ms: 150000, qn: 40, lockMs: 2500, perDay: 10, swCd: 10000, gemPer: 1 }, PARTY_MAX = 3;   // swCd: 교체 뒤 다시 바꿀 수 있을 때까지
   const ck = c => String(c || 'class').replace(/[.#$[\]/]/g, '_').slice(0, 40);
   const myNo = () => String(Auth.user ? Auth.user.no : 'x');
   const myName = () => (Auth.user && Auth.user.no === 0 ? '선생님' : (S() && S().name) || (Auth.user && Auth.user.name) || '나').slice(0, 12);
@@ -525,7 +525,7 @@
     for (let k = 0; k < n && bank.length; k++) {
       let i = Math.floor(R() * bank.length), tries = 0;
       while (used.has(i) && tries++ < 30) i = Math.floor(R() * bank.length);
-      used.add(i); const q = bank[i]; out.push({ q: String(q.q), c: q.c.map(String), a: q.a });
+      used.add(i); const q = bank[i]; out.push(Object.assign({ q: String(q.q), c: q.c.map(String), a: q.a }, q.e ? { e: String(q.e) } : {}, Array.isArray(q.x) ? { x: q.x.map(v => String(v || '')) } : {}));
     }
     return out;
   }
@@ -617,7 +617,7 @@
     const qs = D.data.q || []; if (!qs.length) { box.innerHTML = '<div class="btq-cool">문제가 없어요</div>'; return; }
     const q = qs[D.qi % qs.length];
     const order = q.c.map((_, i) => i).sort(() => R() - 0.5);
-    D.shown = Date.now();
+    D.shown = Date.now(); box.classList.remove('xpw');
     const FB = { ok: '공격!', no: '아쉬워요', sw: '교체!' };
     box.innerHTML = `<div class="btq-h">⚔ ${D.qi + 1}번${fb ? `<span class="btq-fb ${fb}">${FB[fb]}</span>` : ''}</div><p class="btq-q">${X.mtext(q.q)}</p>
       <div class="btq-c ${q.c.some(c => String(c).length > 12) ? 'long' : ''}">${order.map((ci, k) => `<button data-act="dzAns" data-i="${ci}"><b>${k + 1}</b><span>${X.mtext(q.c[ci])}</span></button>`).join('')}</div>`;
@@ -634,7 +634,7 @@
     if (!D || D.over || D.busy || Date.now() < D.lock) return;
     const qs = D.data.q, q = qs[D.qi % qs.length], i = +el.dataset.i, ok = i === q.a;
     D.busy = true;
-    $$('#dzQuiz button').forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+    $$('#dzQuiz button').forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); else if (!ok) b.classList.add('dim-x'); });
     // 대결에서 푼 문제도 정답 수(월드 관문·미션·업적)에 들어가고, 맞히면 보석 1개(퀴즈 탭보다 적게)
     const sv = S(); if (sv) { EM.logQ(sv, q, i, ok, 'd'); }
     if (sv) { sv.totalAnswered += 1; if (ok) { sv.totalSolved += 1; sv.gems += DUEL.gemPer; D.gemGot = (D.gemGot || 0) + DUEL.gemPer; } }
@@ -642,7 +642,7 @@
       const st = replay(), cur = D.T[D.side][st[D.side].cur].st;
       const h = { s: D.side, q: D.qi, f: Date.now() - D.shown < CT.duelFastMs(cur) ? 1 : 0, c: R() < cur.crit ? 1 : 0 };
       send(h); sfx('correct');
-    } else { D.lock = Date.now() + DUEL.lockMs; sfx('wrong'); BTFX.shake(3, 200); }
+    } else { D.lock = Date.now() + DUEL.lockMs; sfx('wrong'); BTFX.shake(3, 200); const box = $('#dzQuiz'); if (box) { box.classList.add('xpw'); box.insertAdjacentHTML('beforeend', X.explainBox(q, i)); } }
     setTimeout(() => { if (!D || D.over) return; D.busy = false; D.qi += 1; qPaint(ok ? 'ok' : 'no'); }, ok ? 380 : DUEL.lockMs);
   };
   // 교체: 이번 문제(한 턴)를 쓰고 바꿈

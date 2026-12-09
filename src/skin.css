@@ -1291,3 +1291,34 @@ button.dz-pm:not(:disabled):hover { background: rgba(40, 52, 100, .8); }
   .boss-rank.full { grid-template-columns: 1fr; }
 }
 #rdQuiz .btq-c.pic button span { font-size: 30px; line-height: 1; }
+
+/* ===== 틀렸을 때 해설 (12/9) ===== */
+.xp { display: grid; gap: 4px; margin: 8px 0 0; padding: 8px 12px; background: #fffbe6; box-shadow: inset 0 0 0 2px #e8d48a, 0 3px 0 #d9c070; color: var(--ink); font-size: 17px; line-height: 1.35; }
+.xp p { margin: 0; display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+.xp i { flex: none; font-style: normal; font-weight: 900; width: 1.1em; text-align: center; }
+.xp-ok i { color: #1d9a4c; } .xp-ok span { font-weight: 700; }
+.xp-no i { color: #d03a3a; } .xp-no span { color: #a03434; }
+.xp-go { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 2px; }
+.xp-go .q-cool { margin: 0 !important; font-size: 15px; color: #c03535; }
+.xp-go .btn { font-size: 18px !important; padding: 8px 22px !important; }
+.xp-go .btn:disabled { opacity: .45; }
+body.sk .qz .xp { margin: 0; }
+.btq .xp, #rdQuiz .xp, #dzQuiz .xp, #btQuiz .xp { font-size: 15px; padding: 6px 10px; margin-top: 6px; }
+@media (max-width: 600px) { .xp { font-size: 15px; } .xp-go .btn { font-size: 16px !important; padding: 6px 16px !important; } }
+/* 틀렸을 때: 상관없는 두 보기는 접어서 해설·[다음]이 한 화면에 보이게 */
+body.sk .qz.is-no .choices .choice.dim { display: none !important; }
+#rdQuiz .btq-c button.dim-x, #dzQuiz .btq-c button.dim-x { display: none !important; }
+/* 보스·대결: 틀리면 [고른 답·정답] 옆에 해설(높이가 늘지 않게) */
+#rdQuiz.xpw, #dzQuiz.xpw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 10px; align-items: start; }
+#rdQuiz.xpw > .btq-h, #rdQuiz.xpw > .btq-q, #dzQuiz.xpw > .btq-h, #dzQuiz.xpw > .btq-q { grid-column: 1 / -1; }
+#rdQuiz.xpw > .btq-c, #dzQuiz.xpw > .btq-c { grid-template-columns: 1fr 1fr !important; }
+#rdQuiz.xpw > .xp, #dzQuiz.xpw > .xp { margin-top: 0; }
+@media (max-width: 600px) { #rdQuiz.xpw, #dzQuiz.xpw { grid-template-columns: 1fr; } #rdQuiz.xpw > .xp, #dzQuiz.xpw > .xp { margin-top: 6px; } }
+
+#rdQuiz.xpw .xp, #dzQuiz.xpw .xp { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+#rdQuiz.xpw .xp > p, #dzQuiz.xpw .xp > p { grid-column: 1; }
+#rdQuiz.xpw .xp > .xp-go { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; }
+@media (max-width: 600px) {
+  #rdQuiz.xpw .xp, #dzQuiz.xpw .xp { grid-template-columns: 1fr; }
+  #rdQuiz.xpw .xp > .xp-go { grid-column: 1; grid-row: auto; justify-self: end; margin-top: 4px; }
+}

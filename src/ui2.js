@@ -906,7 +906,8 @@
     const box = $('#btQuiz'), B = BT.B; if (!box || !B) return;
     if (B.over) { box.innerHTML = ''; return; }
     const s = S(), cd = s.cooldownUntil - Date.now();
-    if (cd > 0) { box.innerHTML = `<div class="btq-cool">⏳ ${Math.ceil(cd / 1000)}</div>`; setTimeout(() => qPaint(), Math.min(1000, cd + 30)); return; }
+    if (cd > 0) { const lw = UI.btLastWrong; box.innerHTML = `<div class="btq-cool">⏳ ${Math.ceil(cd / 1000)}</div>${lw ? X.explainBox(lw.q, lw.choice) : ''}`; setTimeout(() => qPaint(), Math.min(1000, cd + 30)); return; }
+    UI.btLastWrong = null;
     const { q, order } = X.quizPick();
     box.innerHTML = `<div class="btq-h">${ico('icons/sparkle', '💥', 18)} 필살기${fb ? `<span class="btq-fb ${fb}">${fb === 'ok' ? '정답!' : '아쉬워요'}</span>` : ''}</div><p class="btq-q">${X.mtext(q.q)}</p>
       <div class="btq-c ${q.c.some(c => String(c).length > 12) ? 'long' : ''}">${order.map((ci, k) => `<button data-act="btAns" data-i="${ci}"><b>${k + 1}</b><span>${X.mtext(q.c[ci])}</span></button>`).join('')}</div>`;
@@ -917,6 +918,7 @@
     if (!r.ok) return qPaint();
     $$('#btQuiz button').forEach(b => { b.disabled = true; const i = +b.dataset.i; if (i === r.q.a) b.classList.add('right'); else if (i === r.choice) b.classList.add('wrong'); });
     UI.btAnsLock = true;
+    UI.btLastWrong = r.correct ? null : { q: r.q, choice: r.choice };
     setTimeout(() => {
       UI.btAnsLock = false;
       if (r.correct && !B.over) skillFx(B);
