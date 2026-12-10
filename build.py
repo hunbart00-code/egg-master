@@ -252,9 +252,10 @@ html = (src / 'index.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8') + '\n/* ===== assets ===== */\n' + '\n'.join(extra_css)
 css += '\n/* ===== v5 스킨 ===== */\n' + (src / 'skin.css').read_text(encoding='utf-8') + '\n' + '\n'.join(skin5)
 # 폰 화면(12/10): 제미나이 아이콘 assets/ico2/ → --i2-<이름>, 막대·단추 틀 assets/mob/ → --mb-<이름>, 그 뒤 src/mobile.css
-mob_vars = [f"--i2-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ico2/')] + [f"--mb-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('mob/')]
+mob_vars = [f"--i2-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ico2/')] + [f"--mb-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('mob/')] + [f"--u3-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ui3/')]
 if mob_vars: css += '\n:root{' + ';'.join(mob_vars) + '}'
 if (src / 'mobile.css').exists(): css += '\n/* ===== 폰 화면 ===== */\n' + (src / 'mobile.css').read_text(encoding='utf-8')
+if (src / 'look.css').exists(): css += '\n/* ===== 안쪽 칸 새 디자인 ===== */\n' + (src / 'look.css').read_text(encoding='utf-8')
 # 걷기 시트: 3줄(S·E·N) × 칸 수
 sprite_cols = {}
 walk_dir = asset_dir / 'walk'

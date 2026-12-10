@@ -379,3 +379,14 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   폰 크롬 ⋮ → '홈 화면에 추가'(또는 '앱 설치') / 아이폰 사파리 공유 → '홈 화면에 추가' → 주소창 없이 열림(`body.app-mode`).
 - 검사: `python3 test/phone_shot.py [가로 세로 배율]`(8화면 + [☰] 메뉴 + 잘린 글자) → shots/phone/ · `python3 test/ui5_audit.py 390 760`·`360 740`·`760 390`·`1366 657`(모두 0).
   설정 단추는 폰에서 숨으니 검사 스크립트는 `document.querySelector('[data-act=settings]').click()`으로 누름.
+
+## 안쪽 칸 새 디자인 (12/10) — src/look.css (매끈한 그림, 도트 아님)
+- 사용자: 창틀은 좋은데 안쪽 탭·문제 칠판·답 상자(빨파초노)·상자 디자인이 구림 → "도트로 안 해도 되니 제미나이로 제대로". **창틀(스킨·막대)은 도트 그대로, 안쪽만 매끈한 모바일 게임 그림.**
+- 원본(제미나이, 마젠타 바탕, 4조각으로 크게 캡처해 이어 붙임): `assets/_gemini/ui2_quiz.png`(칠판 + 답 버튼 4색) · `assets/_gemini/ui2_parts.png`(탭 2 · 칩 2 · 버튼 4 · 상자 1).
+  자르기 `python3 tools/cut_smooth.py 그림 폴더 이름들 --webp`(가장자리 분홍 번짐을 풀어 반투명으로, 마젠타 그림자도 지움) → `assets/ui3/*.webp` → build.py `--u3-<이름>`.
+  칠판은 가운데 분필 받침을 빼고 양쪽만 이어 9조각(`board`), 받침은 따로(`tray`, `.qz-board::after`). 버튼 색 더(분홍·보라·금·회색·꺼짐)는 파랑·빨강·주황을 색 돌려 만듦(HSV).
+- 크기는 각 규칙의 `--s`(원본 → 화면 배율) 하나로: 칠판 board 112 · 답 ans 46 46 62 176(왼쪽에 흰 동그라미, 번호 `b`를 그 위에 절대 위치) · 탭 tab 100 64 34 64 · 칩 chip 60 76 70 76 · 버튼 btn 50 56 62 56 · 상자 panel 56 56 84 56.
+  답 버튼 높이는 `221px × --s`로 고정(동그라미가 늘어나지 않게), 글은 두 줄까지. 맞음/틀림은 drop-shadow 빛 + 번호 동그라미 초록/빨강.
+- 입힌 곳: `.qz-board`·`.qz .choice`(퀴즈) · `.btq-c button`(배틀·보스·대결 보기, 순서대로 빨파초노) · `.seg button`(폴더 탭, 교사 탭 포함) · `.fchip` · `.btn`(모든 색) ·
+  `.tabbody`·`.card[class="card"]`(꾸밈 없는 카드만)·lucky/center/auto-clean/evo-list/grind/bp-next/tw-info/tw-next/soon/t-boss/tdash 카드·`.cg-card`·`.fr-empty`·해설 `.xp` · 얇은 띠 `.qz-road`·`.pt-stats`·`.egg-rail` · `.qz-subj`·`.qz-combo`.
+  배경 그림이 있는 카드(탐험·스테이지·탑·보스 대기실 등)는 일부러 뺌(가운데 채움이 배경을 덮음).
