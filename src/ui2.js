@@ -1043,8 +1043,7 @@
     const box = $('#bq'); if (box) box.remove();
     if (silent) return;
     if (ok) {
-      const { dmg } = X.bossDamage(20); X.bossAdd(dmg);
-      SFX.play('block'); toast(`🛡️ 막았다! 반격 ${fmt(dmg)}`, 'gold', 1800);
+      SFX.play('block');                               // (12/10) 보스 데미지는 도전으로만
       X.updateBossUI();
     } else { BQ.stun = Date.now() + 5000; SFX.play('wrong'); bqPaint(); }
   }

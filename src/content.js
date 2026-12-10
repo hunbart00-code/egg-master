@@ -24,7 +24,7 @@ const CT = (() => {
   // 물→불→얼음→풀→땅→전기→물 (화살표 다음에게 강함), 빛↔어둠은 서로 강함, 시간은 모두에게 조금 강함
   const CYCLE = ['water', 'fire', 'ice', 'grass', 'earth', 'electric'];
   const STRONG = 1.5, WEAK = 0.7, TIME_EDGE = 1.2;
-  const elOf = petId => WORLD_EL[PET_BY[petId] ? PET_BY[petId].world : 0] || 'none';
+  const elOf = petId => WORLD_EL[PET_BY[petId] ? PET_BY[petId].world : (typeof BOSS_BY !== 'undefined' && BOSS_BY[petId]) ? BOSS_BY[petId].world : 0] || 'none';
   function elMult(a, d) {
     if (a === 'time') return d === 'time' ? 1 : TIME_EDGE;
     if ((a === 'light' && d === 'dark') || (a === 'dark' && d === 'light')) return STRONG;

@@ -28,6 +28,12 @@ function ico(key, fallback, size = 22, cls = '') {
 
 /** 모든 펫 그림은 이 함수 하나로 그립니다. (그림이 있으면 도트 스프라이트, 없으면 이모지) */
 function renderPetVisual(pet, opt = {}) {
+  // 반 보스 전용 몬스터(assets/boss/): 왼쪽을 보는 큰 도트 그림 한 장
+  if (typeof BOSS_BY !== 'undefined' && BOSS_BY[pet.petId]) {
+    const bs = asset('boss/' + pet.petId), sz = opt.size || 40;
+    return `<span class="pv pv-boss${opt.shadow ? ' shadow' : ''}" style="--fs:${sz}px;--ps:1${opt.max ? ';--pmax:' + opt.max : ''}"><span class="pv-scale"><span class="pv-aura"></span><span class="pv-body"><span class="pv-main">` +
+      (bs ? `<img class="pv-img pv-bimg" src="${bs}" alt="" draggable="false">` : `<span class="pv-emo">👹</span>`) + `</span></span></span></span>`;
+  }
   const def = PET_BY[pet.petId];
   const tr = TRAIT_BY[pet.trait] || {};
   const size = opt.size || 40;
@@ -723,7 +729,7 @@ function renderPetVisual(pet, opt = {}) {
     if (!r.ok) { fail(r); return; }
     UI.quizFx = r;
     runHook('answer', r, 'quiz');
-    if (r.correct && bossState().st === 'live') { const { dmg } = bossDamage(10); bossAdd(dmg); toast(`⚔️ 퀴즈 일격! ${fmt(dmg)}`, 'gold', 1200); }
+    // (12/10) 예전엔 퀴즈 탭에서 맞힐 때마다 반 보스에 '전투력 × 10' 데미지가 들어가서 보스가 금방 죽었음 → 보스는 도전(ui4.js)으로만 공격
     if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600);
     if (r.correct && r.glasses) toast('👓 현자의 안경! 보석 +1', 'good', 1400);
     commit({ panel: true });
@@ -1271,8 +1277,9 @@ function renderPetVisual(pet, opt = {}) {
 
   /* ----- 배틀/보스 ----- */
   /* ----- 배틀/보스: 선생님이 출현시킨 보스를 반 전체가 같이 때림 ----- */
-  const BOSS_PETS = ['w4_06', 'w9_06', 'w10_06', 'w8_06', 'w5_05', 'w0_06'];
-  const bossName = pid => '보스 ' + evoName(pid, 'e3');
+  // 반 보스: 보스 전용 몬스터(config BOSSES). 예전에 올린 보스(펫 번호)도 그대로 보임
+  const BOSS_PETS = BOSSES.map(b => b.id);
+  const bossName = pid => (BOSS_BY[pid] ? BOSS_BY[pid].name : '보스 ' + evoName(pid, 'e3'));
   function bossState(now = Date.now()) {
     const v = UI.boss, bo = v && v.boss;
     if (!bo) return { st: 'none' };
@@ -1343,7 +1350,7 @@ function renderPetVisual(pet, opt = {}) {
     const u = Auth.user; if (!u || !B.bo) return;
     const mine = (B.rd.by || {})[u.no] || 0;
     if (mine <= 0 || (S.bossClaimed || []).includes(B.bo.id)) return;
-    const r = EM.bossReward(S, B.bo.id, mine / Math.max(1, B.bo.hp), Date.now(), B.bo.pet);
+    const r = EM.bossReward(S, B.bo.id, mine / Math.max(1, B.bo.hp), Date.now(), BOSS_BY[B.bo.pet] ? BOSS_BY[B.bo.pet].drop : B.bo.pet);
     if (!r.ok) return;
     commit();
     runHook('bossWin', r);
@@ -1888,6 +1895,7 @@ function renderPetVisual(pet, opt = {}) {
     },
     useDust: () => { UI.useDust = !UI.useDust; renderPanel(); },
     bossHit: () => {
+      if (window.RAID) return;                        // 보스는 [도전]으로만 공격(누르기 공격 없음)
       if (bossState().st !== 'live') return;
       const now = Date.now(); if (now - (UI.bossTapAt || 0) < 280) return; UI.bossTapAt = now;
       const { dmg, crit } = bossDamage(1);
@@ -2786,7 +2794,7 @@ function renderPetVisual(pet, opt = {}) {
   function teacherBossView(t) {
     const c = Object.assign({ pet: BOSS_PETS[0], min: 10, lv: 'mid' }, UI.tBoss || {});
     return `${teacherBossLive()}<div class="card t-boss"><h3>👹 보스 출현시키기</h3>
-      <div class="t-boss-pick">${BOSS_PETS.map(pid => `<button class="${c.pet === pid ? 'on' : ''}" data-act="tBossPick" data-v="${pid}">${renderPetVisual({ petId: pid, tier: 'e3', trait: 'swift' }, { size: 44, max: 1, noScale: true })}<span>${esc(evoName(pid, 'e3'))}</span></button>`).join('')}</div>
+      <div class="t-boss-pick">${BOSS_PETS.map(pid => `<button class="${c.pet === pid ? 'on' : ''}" data-act="tBossPick" data-v="${pid}">${renderPetVisual({ petId: pid, tier: 'e3', trait: 'swift' }, { size: 44, max: 1, noScale: true })}<span>${esc(bossName(pid).replace(/^보스 /, ''))}</span></button>`).join('')}</div>
       <div class="row"><span class="tb-l">시간</span>${[5, 10, 20].map(m => `<button class="fchip ${c.min === m ? 'on' : ''}" data-act="tBossMin" data-v="${m}">${m}분</button>`).join('')}</div>
       <div class="row"><span class="tb-l">난이도</span>${[['easy', '쉬움'], ['mid', '보통'], ['hard', '어려움']].map(([k, l]) => `<button class="fchip ${c.lv === k ? 'on' : ''}" data-act="tBossLv" data-v="${k}">${l}</button>`).join('')}</div>
       <button class="btn btn-red wide" data-act="tBossGo" style="margin-top:12px">⚔️ 보스 출현!</button>

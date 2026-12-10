@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.evaluate("CONFIG.FIREBASE = null")
     pg.evaluate("EggMaster.testLogin(5)"); pg.wait_for_timeout(500)
     pg.evaluate("""(async () => { const s = EggMaster.state; s.gems += 99; s.coins += 1e9; for (let i = 0; i < 4; i++) EM.hatch(s, 1, 1);
-      await Auth.setBoss('테스트반', { id: 'bx', pet: 'w9_06', hp: 1000000, lv: 'mid', at: Date.now(), end: Date.now() + 600000 });
+      await Auth.setBoss('테스트반', { id: 'bx', pet: 'bs_shadow', hp: 1000000, lv: 'mid', at: Date.now(), end: Date.now() + 600000 });
       const nm = ['김민수','이지아','박하늘','최서준','정하윤','강도윤','조서아','윤지호'];
       for (let i = 0; i < nm.length; i++) await Auth.raidHit('테스트반', 'bx', i + 1 === 5 ? 9 : i + 1, nm[i], Math.round(70000 / (i + 1)));
       await UIX.bossPoll(); UIX.UI.btSub = 'boss'; UIX.setScreen('battle'); })()""")

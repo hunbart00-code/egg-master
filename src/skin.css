@@ -1322,3 +1322,8 @@ body.sk .qz.is-no .choices .choice.dim { display: none !important; }
   #rdQuiz.xpw .xp, #dzQuiz.xpw .xp { grid-template-columns: 1fr; }
   #rdQuiz.xpw .xp > .xp-go { grid-column: 1; grid-row: auto; justify-self: end; margin-top: 4px; }
 }
+
+/* 반 보스 전용 몬스터(12/10): 그림이 이미 왼쪽(우리 편 쪽)을 보므로 뒤집지 않음 */
+.bu.foe .bu-pv .pv.pv-boss { transform: none; }
+.pv.pv-boss .pv-bimg { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); }
+.t-boss-pick .pv.pv-boss { margin: -4px 0 -2px; }

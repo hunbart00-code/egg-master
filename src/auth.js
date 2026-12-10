@@ -549,6 +549,17 @@ const Auth = (() => {
     } catch (e) { cloudErr = String(e && e.message || e).slice(0, 120); return false; }
   }
 
+  // 도전 횟수도 학급 문서에 셈(raid.n.{번호}) — 기기를 바꾸거나 저장이 꼬여도 보스마다 3번만
+  async function raidTry(cls, id, no) {
+    cls = cleanCls(cls);
+    const v = ls.get(BKEY(cls), null);
+    if (v && v.raid && v.raid.id === id) { v.raid.n = v.raid.n || {}; v.raid.n[no] = (v.raid.n[no] || 0) + 1; ls.set(BKEY(cls), v); }
+    if (!fbConfig()) return true;
+    const c = await connect(); if (!c) return false;
+    try { await c.fs.updateDoc(classRef(c, cls), { ['raid.n.' + no]: c.fs.increment(1) }); return true; }
+    catch (e) { cloudErr = String(e && e.message || e).slice(0, 120); return false; }
+  }
+
   /* ---------- 학급 함께 하기: 반 목표 · 탑 기록 · 모둠 · 아레나 켜기 · 보스 일정 · 응원 ---------- */
   // 학급 문서 전체를 받아 두고(보스 확인 때 같이 받음) 화면이 꺼내 씀. 온라인이 없으면 이 기기 localStorage
   const CKEY = cls => 'eggMaster_cls_' + cls;
@@ -656,7 +667,7 @@ const Auth = (() => {
     touch, set onLost(f) { onLost = f; }, get lost() { return lost; },
     get teacher() { return teacher; },
     teacherSignup, teacherLogin, teacherChangePw, teacherLogout, hasTeacher, teacherPlay,
-    getBoss, setBoss, raidHit, classData, classPatch, cheer, myCheers, classmates, get classCache() { return classCache; },
+    getBoss, setBoss, raidHit, raidTry, classData, classPatch, cheer, myCheers, classmates, get classCache() { return classCache; },
     bulkCreate, changePin, localSummary, watchClass, studentState, saveClassQuestions, loadClassQuestions, clearClassQuestions, saveClassQcfg, loadClassQcfg,
     get cloudState() { return fbConfig() ? cloudState : 'off'; },
     get cloudErr() { return cloudErr; },

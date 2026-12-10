@@ -263,6 +263,21 @@ const PETS = PET_LIST.map(([id, name, emoji, grade, hue]) => ({
   id, name, emoji, grade, hue, world: +id.slice(1, id.indexOf('_')),
 }));
 const PET_BY = Object.fromEntries(PETS.map(p => [p.id, p]));
+/* ---------- 반 보스 전용 몬스터 (12/10, 제미나이 그림 assets/boss/<id>.png, 왼쪽을 봄) ----------
+   world: 그 속성의 월드(배경·속성) · drop: 처치 보상으로 가끔 나오는 펫 */
+const BOSSES = [
+  { id: 'bs_lava',    name: '용암 골렘 왕',     world: 4,  drop: 'w4_06' },
+  { id: 'bs_kraken',  name: '심해 크라켄 선장', world: 8,  drop: 'w8_06' },
+  { id: 'bs_tree',    name: '고대 숲의 수호자', world: 1,  drop: 'w1_06' },
+  { id: 'bs_turtle',  name: '수정산 거북 대왕', world: 3,  drop: 'w3_06' },
+  { id: 'bs_yeti',    name: '서리 거인 예티',   world: 5,  drop: 'w5_05' },
+  { id: 'bs_griffin', name: '천둥 그리폰',      world: 7,  drop: 'w7_06' },
+  { id: 'bs_knight',  name: '황금 성기사 골렘', world: 6,  drop: 'w6_06' },
+  { id: 'bs_shadow',  name: '그림자 마왕',      world: 9,  drop: 'w9_06' },
+  { id: 'bs_clock',   name: '태엽 시계왕',      world: 10, drop: 'w10_06' },
+  { id: 'bs_slime',   name: '왕관 슬라임 킹',   world: 0,  drop: 'w0_06' },
+];
+const BOSS_BY = Object.fromEntries(BOSSES.map(b => [b.id, b]));
 const PETS_BY_WORLD = {};
 PETS.forEach(p => { (PETS_BY_WORLD[p.world] = PETS_BY_WORLD[p.world] || []).push(p); });
 const DEX_TOTAL = PETS.length * TIERS.length;

@@ -81,6 +81,9 @@ def answer(pg, n):
     for _ in range(n):
         pg.wait_for_selector('[data-act=answer]:not([disabled])', timeout=8000)
         pg.click('[data-act=answer] >> nth=0'); pg.wait_for_timeout(1700)
+        # 틀리면 해설이 뜨고 [다음]을 눌러야 다음 문제(12/10)
+        if pg.query_selector('[data-act=quizNext]'):
+            pg.wait_for_selector('[data-act=quizNext]:not([disabled])', timeout=15000); pg.click('[data-act=quizNext]'); pg.wait_for_timeout(300)
 
 def flush(pg):
     pg.wait_for_timeout(5300)                      # 5초마다 저장

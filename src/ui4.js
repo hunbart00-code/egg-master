@@ -17,9 +17,9 @@
   const RAID = {
     tries: 3, qMs: 12000, flushMs: 12000, pollMs: 6000,
     lv: {
-      easy: { pct: 0.0045, hit: 0.10, wrong: 0.28 },
-      mid: { pct: 0.0032, hit: 0.12, wrong: 0.32 },
-      hard: { pct: 0.0022, hit: 0.14, wrong: 0.36 },
+      easy: { pct: 0.0030, hit: 0.11, wrong: 0.30 },
+      mid: { pct: 0.0021, hit: 0.13, wrong: 0.34 },
+      hard: { pct: 0.0015, hit: 0.15, wrong: 0.38 },
     },
   };
   window.RAID_CFG = RAID;
@@ -35,6 +35,9 @@
   function myRaid(bo) {
     const s = S();
     if (!s.raid || s.raid.id !== bo.id) s.raid = { id: bo.id, used: 0, total: 0, best: 0 };
+    // 학급 문서에 센 횟수가 더 크면 그걸 따름(기기 바꿈·저장 꼬임으로 횟수가 되살아나지 않게)
+    const v = UI.boss, rd = v && v.raid && v.raid.id === bo.id ? v.raid : null, n = rd && rd.n ? +rd.n[myNo()] || 0 : 0;
+    if (n > s.raid.used) s.raid.used = Math.min(RAID.tries, n);
     return s.raid;
   }
   // 순위: 학급 문서 기록 + 아직 안 보낸 내 데미지
@@ -80,11 +83,12 @@
     const rm = myRaid(B.bo); if (rm.used >= RAID.tries) return;
     const tm = team(); if (!tm.length) return X.toast('펫이 없어요', 'bad');
     rm.used += 1; X.commit();
+    if (Auth.user && Auth.raidTry) Auth.raidTry(Auth.user.cls, B.bo.id, String(Auth.user.no)).catch(() => {});
     const lv = lvOf(B.bo), pf = pfOf(tm), max = tm.reduce((a, x) => a + x.ds.hp, 0);
     F = { bo: B.bo, lv, pf, tm, max, hp: tm.map(x => x.ds.hp), turn: 0, combo: 0, bestCombo: 0, dmg: 0, n: 0, ok: 0, seen: [], over: false, busy: false, q: null, qAt: 0, flushAt: Date.now(), pollAt: Date.now() };
     const BB = { ally: tm.map(x => ({ petId: x.p.petId, tier: x.p.tier, trait: x.p.trait, grade: x.p.grade, el: x.ds.el || CT.elOf(x.p.petId), hp: x.ds.hp, max: x.ds.hp, label: evoName(x.p.petId, x.p.tier) })), foe: [bossUnit(B)], uids: tm.map(x => x.p.uid) };
     F.B = BB;
-    const w = (PET_BY[B.bo.pet] || {}).world || 9;
+    const w = (BOSS_BY[B.bo.pet] || PET_BY[B.bo.pet] || {}).world ?? 9;
     X.openModal(`<div class="bt raid" id="btRoot">
       <div class="bt-top"><b>${ico('icons/swords', '⚔️', 20)} ${esc(X.bossName(B.bo.pet))}</b><span class="rd-try">${rm.used}/${RAID.tries}번째</span><span class="boss-time rd-time" id="rdTime"></span><button class="btn btn-gray sm" data-act="raidQuit">나가기</button></div>
       <div class="rd-bhp"><i id="rdBhp"></i><span id="rdBhpT"></span></div>
