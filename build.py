@@ -251,6 +251,10 @@ for f in sorted((asset_dir / 'scene').glob('*.png')) if (asset_dir / 'scene').ex
 html = (src / 'index.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8') + '\n/* ===== assets ===== */\n' + '\n'.join(extra_css)
 css += '\n/* ===== v5 스킨 ===== */\n' + (src / 'skin.css').read_text(encoding='utf-8') + '\n' + '\n'.join(skin5)
+# 폰 화면(12/10): 제미나이 아이콘 assets/ico2/ → --i2-<이름>, 막대·단추 틀 assets/mob/ → --mb-<이름>, 그 뒤 src/mobile.css
+mob_vars = [f"--i2-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('ico2/')] + [f"--mb-{k.split('/')[1]}:url({v})" for k, v in assets.items() if k.startswith('mob/')]
+if mob_vars: css += '\n:root{' + ';'.join(mob_vars) + '}'
+if (src / 'mobile.css').exists(): css += '\n/* ===== 폰 화면 ===== */\n' + (src / 'mobile.css').read_text(encoding='utf-8')
 # 걷기 시트: 3줄(S·E·N) × 칸 수
 sprite_cols = {}
 walk_dir = asset_dir / 'walk'
@@ -299,7 +303,7 @@ for sub in ['anim', 'idle', 'side']:
 import hashlib as _hl
 BUILD_ID = None  # 아래에서 코드·그림 내용으로 정함
 scripts = [f'/* ===== assets ({len(assets)}) ===== */\nconst ASSETS = {json.dumps(assets)};\nconst SPRITE_COLS = {json.dumps(sprite_cols)};\nconst SPRITE_ROWS = {json.dumps(sprite_rows)};\nconst ANIM_META = {json.dumps(anim_meta)};\nconst IDLE_META = {json.dumps(idle_meta)};\nconst SIDE_META = {json.dumps(side_meta)};\nconst HEAD = {json.dumps(head)};']
-for name in ['config.js', 'questions.js', 'engine.js', 'content.js', 'auth.js', 'ui.js', 'ui2.js', 'plaza_map.js', 'ui3.js', 'ui4.js']:
+for name in ['config.js', 'questions.js', 'engine.js', 'content.js', 'auth.js', 'ui.js', 'ui2.js', 'plaza_map.js', 'ui3.js', 'ui4.js', 'ui5.js']:
     code = (src / name).read_text(encoding='utf-8')
     scripts.append(f'/* ===== {name} ===== */\n{code}')
 js = '\n'.join(scripts).replace('</script', '<\\/script')

@@ -31,7 +31,7 @@ with sync_playwright() as p:
             go(n); pg.wait_for_timeout(300 if n != 'home' else 900)
             pg.screenshot(path=str(out / f'{pre}_s{k}_{n}.png'))
         if k == skins[0]:
-            go('home'); pg.click('[data-act=settings]'); pg.wait_for_timeout(300); pg.screenshot(path=str(out / f'{pre}_s{k}_settings.png')); pg.keyboard.press('Escape')
+            go('home'); pg.evaluate("document.querySelector('[data-act=settings]').click()"); pg.wait_for_timeout(300); pg.screenshot(path=str(out / f'{pre}_s{k}_settings.png')); pg.keyboard.press('Escape')
             go('pets'); pg.click('.pcard >> nth=0') if pg.query_selector('.pcard') else None; pg.wait_for_timeout(300); pg.screenshot(path=str(out / f'{pre}_s{k}_petinfo.png')); pg.keyboard.press('Escape')
     b.close()
 print('오류:', errs or '없음')

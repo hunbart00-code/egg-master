@@ -48,7 +48,7 @@ with sync_playwright() as p:
                     res = pg.evaluate(JS, scope)
                     for r in res[:8]:
                         print(f's{k} {scr}{"/" + sub if sub else ""} {scope}:', r); total += 1
-        pg.click('[data-act=settings]'); pg.wait_for_timeout(200)
+        pg.evaluate("document.querySelector('[data-act=settings]').click()"); pg.wait_for_timeout(200)
         for r in pg.evaluate(JS, '.modal')[:8]: print(f's{k} settings:', r); total += 1
         pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
     pg.evaluate("() => UIX.setScreen('pets')"); pg.wait_for_timeout(200)

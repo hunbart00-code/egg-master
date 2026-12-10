@@ -1357,9 +1357,9 @@
     const er = expReady(s), B = X.bossState(), G = gwState();
     const relicKeys = s.artifactKeys > 0 ? s.artifactKeys : '';
     const reb = EM.rebirthInfo(s).can ? '!' : '';
-    const l = sideBtn('exp', 'icons/backpack', '🎒', '탐험', er || '') + sideBtn('deco', 'icons/deco', '🎀', '꾸미기', '');
-    const r = sideBtn('relic', 'ui/urn', '🏺', '유물', relicKeys) + sideBtn('rebirth', 'icons/rebirth', '🔥', '환생', reb)
-      + sideBtn('battle', 'icons/swords', '⚔️', B.st === 'live' ? '반 보스!' : G && G.st === 'live' ? '모둠전!' : '반 보스', B.st === 'live' || (G && G.st === 'live') ? '!' : '', B.st === 'live' || !(G && G.st === 'live') ? 'boss' : 'group');
+    const l = sideBtn('exp', 'ico2/map', '🎒', '탐험', er || '') + sideBtn('deco', 'ico2/deco', '🎀', '꾸미기', '');
+    const r = sideBtn('relic', 'ico2/relic', '🏺', '유물', relicKeys) + sideBtn('rebirth', 'ico2/rebirth', '🔥', '환생', reb)
+      + sideBtn('battle', 'ico2/boss', '⚔️', B.st === 'live' ? '반 보스!' : G && G.st === 'live' ? '모둠전!' : '반 보스', B.st === 'live' || (G && G.st === 'live') ? '!' : '', B.st === 'live' || !(G && G.st === 'live') ? 'boss' : 'group');
     if (L.dataset.h !== l) { L.innerHTML = l; L.dataset.h = l; }
     if (R.dataset.h !== r) { R.innerHTML = r; R.dataset.h = r; }
   }

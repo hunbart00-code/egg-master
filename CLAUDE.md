@@ -363,3 +363,19 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   · 경기장 대결(ui3): 틀리면 쉬는 동안 해설, 쉬는 시간 1.5초 → 2.5초(두 사람 같음). 대결 문제에 e·x 도 실어 보냄.
   · 배틀 필살기(ui2): 틀린 뒤 쉬는 동안(⏳) 해설(`UI.btLastWrong`).
 - 검사: `python3 test/explain_shot.py [가로 세로 접두어]` → shots/explain/(퀴즈 틀림·다음·보스 틀림).
+
+## 폰 화면 (12/10) — src/ui5.js · src/mobile.css
+- 사용자 요청: 이 게임을 하는 학생이 **휴대폰으로만** 함 → 몬스터 말고 화면(인터페이스)을 제미나이로 세련되게, 폰 게임처럼.
+- `body.phone` = 세로이고 가로 600 이하(ui5.js `matchMedia`). 크롬북·가로 화면은 예전 배치 그대로(아이콘만 새것).
+  · 위 막대 한 줄(남색 막대 `--mb-top`): 코인·보석·전투력 알약(`--mb-pill`) · 미션 · [☰](`tbMore` → `#tbMenu`: 속성표·배경음악 스위치·설정). 폰에서는 내 펫 얼굴·속성표·소리·설정 단추를 위 막대에서 뺌.
+  · 홈: 놀이터를 가득, 탐험·꾸미기 / 유물·환생·반 보스 단추는 놀이터 양옆 위에 떠 있는 파란 동그라미(`--mb-round`), 글자는 흰 글씨 + 남색 테두리.
+  · 아래 메뉴(크림 막대 `--mb-dock`, 높이 70 + 아래 안전 영역): 아이콘 30(고른 것 34)·글자 12, 가운데 배틀은 빨간 큰 동그라미(`--mb-bigred`)가 위로 솟음.
+  · 알림은 위 막대 바로 밑에 작게, 두 개까지만. 입력칸은 16px(아이폰 확대 방지), `touch-action: manipulation`(두 번 눌러 확대 막기), 글자 길게 눌러 고르기 막음.
+- **새 아이콘(제미나이, 모든 기기)**: `assets/_gemini/ui_icons.png`(4×4) → `python3 tools/slice_magenta_grid.py assets/_gemini/ui_icons.png 4 4 assets/ico2 home,quiz,egg,battle,pets,dex,friends,mission,settings,sound,elem,map,deco,relic,rebirth,boss --scale 5 --colors 32 --wm`.
+  아래 메뉴·위 단추·홈 양옆 단추가 `ico2/*`를 씀. 예전 키(tabs/quiz·icons/backpack·ui/urn …)는 ui5.js `ALIAS`가 새 아이콘으로 바꿔 줌(제목 아이콘까지 같은 모양).
+- **막대·단추 틀(제미나이)**: `assets/_gemini/ui_frames.png` → `python3 tools/slice_ui_frames.py assets/_gemini/ui_frames.png <폴더> dock,top,pill1,pill2,pill3,round,bigred,card --px 6`
+  (도트 한 칸 = 원본 6px, 칸 가운데 색으로 되돌림) → 긴 막대는 양끝 12칸 + 가운데 16칸만 남겨 `assets/mob/{dock,top}.png`, 나머지 `pill·round·bigred·card`. build.py가 `--mb-*`, `--i2-*` 변수로 넣음.
+- **앱처럼 쓰기**: 저장소 맨 위 `manifest.webmanifest` + `icon-192/512/180.png`, `icon-mask-512.png`(제미나이 앱 아이콘 `assets/_gemini/app_icon.png`).
+  폰 크롬 ⋮ → '홈 화면에 추가'(또는 '앱 설치') / 아이폰 사파리 공유 → '홈 화면에 추가' → 주소창 없이 열림(`body.app-mode`).
+- 검사: `python3 test/phone_shot.py [가로 세로 배율]`(8화면 + [☰] 메뉴 + 잘린 글자) → shots/phone/ · `python3 test/ui5_audit.py 390 760`·`360 740`·`760 390`·`1366 657`(모두 0).
+  설정 단추는 폰에서 숨으니 검사 스크립트는 `document.querySelector('[data-act=settings]').click()`으로 누름.
