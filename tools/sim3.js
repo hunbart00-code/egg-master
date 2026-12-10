@@ -8,9 +8,9 @@ const NOCONTENT = process.argv.includes('--base');
 if (process.env.GEM_COST) Object.assign(CONFIG.GEM_COST, JSON.parse(process.env.GEM_COST));   // 시험용: GEM_COST='{"egg":0.05}'
 
 const PROFILES = {
-  slow:   { label: '천천히 푸는 학생', qph: 60,  sess: 40, gapH: 20, hours: 60 },
-  normal: { label: '보통 학생',        qph: 120, sess: 40, gapH: 20, hours: 60 },
-  fast:   { label: '빠른 학생(선생님 시험)', qph: 300, sess: 60, gapH: 12, hours: 60 },
+  slow:   { label: '천천히 푸는 학생', qph: 60,  sess: 40, gapH: 20, hours: +(process.env.HOURS || 60) },
+  normal: { label: '보통 학생',        qph: 120, sess: 40, gapH: 20, hours: +(process.env.HOURS || 60) },
+  fast:   { label: '빠른 학생(선생님 시험)', qph: 300, sess: 60, gapH: 12, hours: +(process.env.HOURS || 60) },
 };
 
 function run(P) {
@@ -58,11 +58,11 @@ function run(P) {
     }
     if (act % 5000 === 0) {
       const nw = s.unlockedWorld + 1;
-      const st = nw <= 10 ? EM.worldStatus(s, nw) : 'done';
+      const st = nw <= WORLDS.length ? EM.worldStatus(s, nw) : 'done';
       if (process.argv.includes('--pow') && st === 'unlockable') { const r = tpow() / (CT.refAtk(nw - 1) * 3); (s._pw = s._pw || {})[nw - 1] = (s._pw[nw - 1] || '') + ` 끝${r.toExponential(1)}`; }
       if (st === 'unlockable' && EM.unlockWorld(s, nw).ok) { if (!(nw in first)) first[nw] = act; if (process.argv.includes('--pow')) { const r = tpow() / (CT.refAtk(nw) * 3); (s._pw = s._pw || {})[nw] = (s._pw[nw] || '') + ` 시작${r.toExponential(1)}@${H(act)}`; } }
       if (st === 'unlockable' && !NOCONTENT) (s._st = s._st || []).push(`W${nw - 1}끝:${s.bt.stage[nw - 1] || 0}`);
-      const fee = nw <= 10 ? EM.unlockFee(nw) : Infinity;
+      const fee = nw <= WORLDS.length ? EM.unlockFee(nw) : Infinity;
       const saving = st === 'unlockable' && EM.idleCps(s, wall) * 1800 > fee - s.coins;
       if (!saving) {
         if (s.upgrades.coinSlots < 3 && s.coins > EM.slotCost(s) * 2) EM.buySlot(s);
@@ -73,7 +73,7 @@ function run(P) {
         // 부화: 최고 월드 알을 살 수 있는 만큼
         const W = WORLDS[s.unlockedWorld - 1];
         for (let k = 0; k < 30; k++) {
-          const keep = nw <= 10 ? EM.unlockGems(s, nw) : 0;
+          const keep = nw <= WORLDS.length ? EM.unlockGems(s, nw) : 0;
           const n = [100, 10, 1].find(m => W.price * m <= s.coins * 0.9 && EM.gemCost('egg', m) <= s.gems - keep);
           if (!n) break;
           if (s.inventory.length + n > CONFIG.INVENTORY_MAX - 5) EM.sellPets(s, EM.bulkSellTargets(s, ['common', 'rare', 'epic']));
@@ -85,7 +85,7 @@ function run(P) {
       if (best && s.favoriteUid !== best.uid) EM.toggleFavorite(s, best.uid);
       // 보석: 유물 10연차(유물 다 모으기 전) → 미스터리 알
       // 보석은 알·진화·월드 열기에 먼저 쓰고, 넉넉할 때만 유물·미스터리 알
-      const reserve = 400 + (nw <= 10 ? EM.unlockGems(s, nw) : 0);
+      const reserve = 400 + (nw <= WORLDS.length ? EM.unlockGems(s, nw) : 0);
       if (EM.relicCount(s) < 15) { while (s.gems >= CONFIG.RELIC_PULL10_GEMS + reserve) if (!EM.relicPull(s, 'ten', wall).ok) break; }
       else while (s.gems >= CONFIG.MYSTERY_EGG_GEMS + reserve * 2 && s.inventory.length < CONFIG.INVENTORY_MAX - 5) EM.hatchMystery(s, wall);
       // 환생: 퀴즈 때문에 막혔고 토큰이 쏠쏠할 때

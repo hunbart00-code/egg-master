@@ -20,7 +20,7 @@ const CT = (() => {
     time:    { name: '시간', icon: '⏳', color: '#f0c060' },
     none:    { name: '무',  icon: '⭐', color: '#d8d8e8' },
   };
-  const WORLD_EL = ['none', 'grass', 'water', 'earth', 'fire', 'ice', 'light', 'electric', 'water', 'dark', 'time'];
+  const WORLD_EL = ['none', 'grass', 'water', 'earth', 'fire', 'ice', 'light', 'electric', 'water', 'dark', 'time', 'earth', 'grass', 'fire', 'dark', 'light'];
   // 물→불→얼음→풀→땅→전기→물 (화살표 다음에게 강함), 빛↔어둠은 서로 강함, 시간은 모두에게 조금 강함
   const CYCLE = ['water', 'fire', 'ice', 'grass', 'earth', 'electric'];
   const STRONG = 1.5, WEAK = 0.7, TIME_EDGE = 1.2;
@@ -196,6 +196,7 @@ const CT = (() => {
     ['a_myth', '신화의 주인', '신화 펫 얻기', s => s.unlockedDex.some(d => PET_BY[d.replace(/_e\d$/, '')] && PET_BY[d.replace(/_e\d$/, '')].grade === 'mythic') ? 1 : 0, 1, 60],
     ['a_world1', '모험가', '월드 5 열기', s => s.stats.maxWorld || 1, 5, 60],
     ['a_world2', '차원 여행자', '월드 10 열기', s => s.stats.maxWorld || 1, 10, 200],
+    ['a_world3', '신화의 주인', '월드 15 열기', s => s.stats.maxWorld || 1, 15, 300],
     // 마스터 단계(12/10): 세 번 연속 맞힌 '외운 문제' 20개마다 1단계
     ['a_ms1', '단어 새싹', '마스터 1단계', s => s.masterLv || 0, 1, 30],
     ['a_ms5', '단어 박사', '마스터 5단계', s => s.masterLv || 0, 5, 80],
@@ -302,11 +303,11 @@ const CT = (() => {
     s.bt.team = s.inventory.filter(p => !busy.has(p.uid)).sort((a, b) => score(b) - score(a)).slice(0, TEAM_MAX).map(p => p.uid);
   }
   // 기준: 그 월드 희귀 1단계 한 마리 전투력
-  const refAtk = w => WORLDS[Math.max(1, Math.min(10, w)) - 1].cps[0] * CONFIG.STAT_UNIT * GRADE_BY.rare.mult * 1.05 * CONFIG.ATK_RATIO;
+  const refAtk = w => WORLDS[Math.max(1, Math.min(WORLDS.length, w)) - 1].cps[0] * CONFIG.STAT_UNIT * GRADE_BY.rare.mult * 1.05 * CONFIG.ATK_RATIO;
   // 그 월드에 처음 들어온 학생의 팀 전투력 ÷ (그 월드 희귀 1단계 3마리) — node tools/sim3.js --base --pow 로 잰 값
-  const WORLD_POW = [0.5, 220, 1.2e4, 1.3e4, 2.9e4, 3.7e4, 4.3e4, 5e4, 5.5e4, 5.8e4];
+  const WORLD_POW = [0.5, 220, 1.2e4, 1.3e4, 2.9e4, 3.7e4, 4.3e4, 5e4, 5.5e4, 5.8e4, 5.8e4, 5.8e4, 5.8e4, 5.8e4, 6e4];   // 11~15: sim3 --base --pow 로 잰 들어올 때 힘 4.5e4~6e4
   const enterPow = w => refAtk(w) * 3 * WORLD_POW[w - 1];
-  const exitPow = w => (w < 10 ? enterPow(w + 1) : enterPow(10) * 25);
+  const exitPow = w => (w < WORLDS.length ? enterPow(w + 1) : enterPow(WORLDS.length) * 25);
   const STAGE_N = 10, STAGE_LO = 0.35, STAGE_HI = 0.55;   // 1스테이지 = 들어올 때 힘의 35%, 10스테이지(보스) = 다음 월드 갈 때 힘의 55%
   const stagePow = (w, n) => { const a = enterPow(w) * STAGE_LO, b = exitPow(w) * STAGE_HI; return a * Math.pow(b / a, (n - 1) / (STAGE_N - 1)); };
   function stageFoes(w, n) {

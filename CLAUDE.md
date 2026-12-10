@@ -407,3 +407,16 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   모든 월드를 열면 퀴즈 아래 길이 '마스터 n단계까지 외울 문제 n개'로 바뀜(그 전엔 월드 길 옆에 ⭐n). 업적·칭호 a_ms1/5/10/30/60. 교사 상세에 외운 문제·마스터 단계·본 문제.
 - 검사: `node test/engine.test.js`(문제 기억·마스터 포함) · `python3 test/newq_shot.py [가로 세로 접두어]`(듣기·철자·문장 카드·마스터 캡처) → shots/newq/.
   `content: missions …` 검사는 원래부터 가끔(날짜·뽑힌 미션에 따라) 실패함.
+
+## 11~15월드 (12/11)
+- 사용자: "11단계부터 15단계까지 구현" + "추가 단계에 맞는 새 몬스터". 한 학생이 곧 10월드(마지막)에 닿아서.
+- config.js `WORLDS` 11 과자성(땅) · 12 요정숲(풀) · 13 용의산(불) · 14 별빛성(어둠) · 15 신화(빛, 한국 신화 수호 동물 아기 모습).
+  가격 ×60 · 수익 ×50씩, 퀴즈 관문 req 3500·4400·5400·6500·7700, `UNLOCK_FEE` 3e4(11~15 같음), `GEM_COST.unlock` 180~300.
+  펫 30종 추가(`PET_LIST` 96종, 월드마다 일반 2·희귀·영웅·전설·신화) + `EVO_NAMES` · `MOVE`. 도감 480칸.
+- content.js `WORLD_EL`(속성)·`WORLD_POW`(그 월드 들어올 때 팀 힘, sim3 `--pow`로 잼: 11~14 약 4.5만, 15 6만) · `refAtk`·`exitPow`가 월드 수를 따름. 업적 a_world3 '신화의 주인'(15월드).
+- ui.js `SCENES` 11~15(그림 배경이 없을 때 그리는 풍경 — 없으면 sceneSVG가 멈췄음), 시작 화면 알 목록이 WORLDS를 따름.
+- 밸런스(sim3, `HOURS=150 node tools/sim3.js fast|normal`): 빠름 W11 20h·W15 46h / 보통 W11 51h·W15 128h. 퀴즈 관문이 정함.
+- **그림(제미나이)**: 월드마다 6열×3줄 진화 시트(1줄 아기·2줄·3줄, 정면, 마젠타 바탕) → `python3 tools/slice_evo_sheet.py 시트.png 11 front --scale 4`
+  (pets/wN_0c · evo/wN_0c_e2 · evo/wN_0c_e3). 옆모습 시트는 `... face`. 프롬프트 `docs/prompts/head.txt` + `w11~15.txt`, 진행 `docs/w11-15-진행.md`.
+  알 eggs/w11~15 · 배경 bg/w11~15 · 결투장 arena/w11~15. 그림이 없으면 이모지·색 알·SCENES 풍경으로 보임.
+- 검사: `node test/engine.test.js`(펫 96·월드별 6마리·표 길이) · `python3 test/w15_shot.py 390 760`(모든 월드 연 화면 + 넘침) · `test/sync_test.py`(낱말·철자 카드 문제도 풀도록 고침).

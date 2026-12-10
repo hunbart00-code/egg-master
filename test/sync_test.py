@@ -79,15 +79,25 @@ def login(pg):
 
 def answer(pg, n):
     for _ in range(n):
-        pg.wait_for_selector('[data-act=answer]:not([disabled])', timeout=8000)
-        pg.click('[data-act=answer] >> nth=0'); pg.wait_for_timeout(1700)
+        pg.wait_for_selector('[data-act=answer]:not([disabled]), [data-act=tlPick]:not([disabled])', timeout=8000)
+        if pg.query_selector('[data-act=tlPick]'):        # 낱말·철자 카드 문제(12/11): 카드를 다 눌러야 채점
+            for _ in range(20):
+                t = pg.query_selector('[data-act=tlPick]:not([disabled])')
+                if not t: break
+                t.click(); pg.wait_for_timeout(120)
+            pg.wait_for_timeout(1700)
+        else:
+            pg.click('[data-act=answer] >> nth=0'); pg.wait_for_timeout(1700)
         # 틀리면 해설이 뜨고 [다음]을 눌러야 다음 문제(12/10)
         if pg.query_selector('[data-act=quizNext]'):
             pg.wait_for_selector('[data-act=quizNext]:not([disabled])', timeout=15000); pg.click('[data-act=quizNext]'); pg.wait_for_timeout(300)
 
 def flush(pg):
     pg.wait_for_timeout(5300)                      # 5초마다 저장
-    pg.evaluate("Auth.flush()"); pg.wait_for_timeout(300)
+    for _ in range(3):                             # 다시 열리는 중이면 잠깐 기다렸다 다시
+        try: pg.evaluate("typeof Auth !== 'undefined' && Auth.flush()"); break
+        except Exception: pg.wait_for_timeout(1500)
+    pg.wait_for_timeout(300)
 
 ans = lambda pg: pg.evaluate("EggMaster.state ? EggMaster.state.totalAnswered : -1")
 cloud = lambda: json.loads(STORE[KEY]['save'])['totalAnswered'] if KEY in STORE and 'save' in STORE[KEY] else None

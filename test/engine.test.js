@@ -1,6 +1,6 @@
 const assert = require('assert');
 const G = require('./load')();
-const { EM, CONFIG, WORLDS, PETS, PETS_BY_WORLD, RELICS, DEX_TOTAL, DEFAULT_QUESTIONS, GRADES, TIERS, evoName, EVO_NAMES } = G;
+const { EM, CT, MOVE, CONFIG, WORLDS, PETS, PETS_BY_WORLD, RELICS, DEX_TOTAL, DEFAULT_QUESTIONS, GRADES, TIERS, evoName, EVO_NAMES } = G;
 let pass = 0;
 const t = (name, fn) => { try { fn(); pass++; } catch (e) { console.error('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 
@@ -18,11 +18,14 @@ t('fmt', () => {
 });
 
 t('data integrity', () => {
-  assert.strictEqual(PETS.length, 66);
-  for (let w = 0; w <= 10; w++) assert.strictEqual(PETS_BY_WORLD[w].length, 6, 'world ' + w);
-  for (let w = 1; w <= 10; w++) for (const g of GRADES) assert.ok(PETS_BY_WORLD[w].some(p => p.grade === g.id), `w${w} ${g.id}`);
+  assert.strictEqual(PETS.length, 96);   // 15월드 × 6 + 스페셜 6 (12/11 11~15월드 추가)
+  for (let w = 0; w <= WORLDS.length; w++) assert.strictEqual(PETS_BY_WORLD[w].length, 6, 'world ' + w);
+  for (let w = 1; w <= WORLDS.length; w++) for (const g of GRADES) assert.ok(PETS_BY_WORLD[w].some(p => p.grade === g.id), `w${w} ${g.id}`);
+  for (const p of PETS) { assert.ok(EVO_NAMES[p.id] && EVO_NAMES[p.id].length === 2, '진화 이름 ' + p.id); assert.ok(MOVE[p.id], '움직임 ' + p.id); }
+  assert.strictEqual(CONFIG.UNLOCK_FEE.length, WORLDS.length + 1); assert.strictEqual(GEM_REAL.unlock.length, WORLDS.length + 1);
+  assert.strictEqual(CT.WORLD_EL.length, WORLDS.length + 1);
   assert.strictEqual(RELICS.length, 15);
-  assert.strictEqual(DEX_TOTAL, 330);
+  assert.strictEqual(DEX_TOTAL, 480);
   for (const q of DEFAULT_QUESTIONS) { assert.ok(q.a >= 0 && q.a < q.c.length); assert.strictEqual(new Set(q.c).size, q.c.length, '중복 보기: ' + q.q); }
 });
 

@@ -7,7 +7,7 @@ module.exports = function load() {
   const code = ['config.js', 'questions.js', 'engine.js', 'content.js']
     .map(f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/^'use strict';/m, ''))
     .join('\n') +
-    '\n;globalThis.__G = { EM, CT, CONFIG, GRADES, TIERS, TRAITS, WORLDS, PETS, PET_BY, PETS_BY_WORLD, RELICS, RELIC_BY, UPGRADES, DEX_TOTAL, DEFAULT_QUESTIONS, TIER_BY, GRADE_BY, TRAIT_BY, evoName, EVO_NAMES, SUBJECTS, GRADES_Q };';
+    '\n;globalThis.__G = { MOVE, EM, CT, CONFIG, GRADES, TIERS, TRAITS, WORLDS, PETS, PET_BY, PETS_BY_WORLD, RELICS, RELIC_BY, UPGRADES, DEX_TOTAL, DEFAULT_QUESTIONS, TIER_BY, GRADE_BY, TRAIT_BY, evoName, EVO_NAMES, SUBJECTS, GRADES_Q };';
   const ctx = { console, TextEncoder, TextDecoder, btoa, atob, Date, Math, JSON };
   vm.createContext(ctx);
   vm.runInContext(code, ctx, { filename: 'bundle.js' });

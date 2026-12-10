@@ -242,6 +242,11 @@ function renderPetVisual(pet, opt = {}) {
     8: { sky: ['#031b36', '#0b5288'], far: '#063a63', near: '#032642', deco: 'kelp', pt: ['up', 'rgba(160,240,255,.7)', 16, 5, 12] },
     9: { sky: ['#080418', '#2a1a5e'], far: '#2d2463', near: '#4a3f86', deco: 'space', pt: ['tw', '#ffffff', 30, 2, 4] },
     10: { sky: ['#2a0a3f', '#ff6fcf'], far: '#7c3aed', near: '#4c1d95', deco: 'swirl', pt: ['tw', '#ffd6f5', 20, 3, 6] },
+    11: { sky: ['#ffb8d9', '#fff3e0'], far: '#f7a8c8', near: '#d9925a', deco: 'clouds', pt: ['tw', '#ffe0f0', 18, 3, 6] },
+    12: { sky: ['#9fe8c4', '#f2fff0'], far: '#7fd48a', near: '#4fae5a', deco: 'trees', pt: ['up', '#fff27a', 16, 3, 6] },
+    13: { sky: ['#4a0f14', '#e0602c'], far: '#6e1f1a', near: '#3a1210', deco: 'volcano', pt: ['up', '#ffb347', 18, 3, 7] },
+    14: { sky: ['#0b0a2e', '#3b2f7a'], far: '#2a2160', near: '#1a1540', deco: 'space', pt: ['tw', '#fff3b0', 28, 2, 4] },
+    15: { sky: ['#ffe9a8', '#e6fff8'], far: '#ffffff', near: '#f4efd9', deco: 'clouds', pt: ['tw', '#ffd34d', 18, 3, 6] },
   };
   function sceneSVG(w, vectorOnly) {
     const bg = !vectorOnly && asset('bg/w' + w);
@@ -2409,7 +2414,7 @@ function renderPetVisual(pet, opt = {}) {
     const up = Login.mode === 'up';
     const cs = Auth.cloudState;
     const recent = Auth.localList().sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 6);
-    const eggs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(w => asset('eggs/w' + w)).filter(Boolean);
+    const eggs = WORLDS.map(W => asset('eggs/w' + W.id)).filter(Boolean);
     paintLogin(root, loginArt() || `<div class="login-bg">${eggs.map((src, i) => `<img class="login-egg" src="${src}" alt="" style="--i:${i};left:${[6, 84, 14, 74, 3, 90, 22, 64, 10, 80][i]}%;top:${[10, 14, 46, 52, 78, 82, 22, 88, 62, 34][i]}%">`).join('')}</div>`, `
       <div class="login-box">
         <div class="login-logo"><h1>${logoImg()}</h1></div>
