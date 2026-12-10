@@ -416,7 +416,13 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - content.js `WORLD_EL`(속성)·`WORLD_POW`(그 월드 들어올 때 팀 힘, sim3 `--pow`로 잼: 11~14 약 4.5만, 15 6만) · `refAtk`·`exitPow`가 월드 수를 따름. 업적 a_world3 '신화의 주인'(15월드).
 - ui.js `SCENES` 11~15(그림 배경이 없을 때 그리는 풍경 — 없으면 sceneSVG가 멈췄음), 시작 화면 알 목록이 WORLDS를 따름.
 - 밸런스(sim3, `HOURS=150 node tools/sim3.js fast|normal`): 빠름 W11 20h·W15 46h / 보통 W11 51h·W15 128h. 퀴즈 관문이 정함.
-- **그림(제미나이)**: 월드마다 6열×3줄 진화 시트(1줄 아기·2줄·3줄, 정면, 마젠타 바탕) → `python3 tools/slice_evo_sheet.py 시트.png 11 front --scale 4`
-  (pets/wN_0c · evo/wN_0c_e2 · evo/wN_0c_e3). 옆모습 시트는 `... face`. 프롬프트 `docs/prompts/head.txt` + `w11~15.txt`, 진행 `docs/w11-15-진행.md`.
-  알 eggs/w11~15 · 배경 bg/w11~15 · 결투장 arena/w11~15. 그림이 없으면 이모지·색 알·SCENES 풍경으로 보임.
-- 검사: `node test/engine.test.js`(펫 96·월드별 6마리·표 길이) · `python3 test/w15_shot.py 390 760`(모든 월드 연 화면 + 넘침) · `test/sync_test.py`(낱말·철자 카드 문제도 풀도록 고침).
+- **그림(제미나이, 12/11 새벽 완료)**: 채팅 "Candy Monster Evolution". 월드마다 16:9 한 장에 6열×3줄 진화 시트(1줄 아기·2줄·3줄, 정면, 마젠타 바탕)를
+  4조각으로 크게 캡처해 이어 붙임(`assets/_gemini/w11~15_front.png`, w12 는 `w12_front_smooth.png`) → `python3 tools/slice_evo_sheet.py 시트.png 11 front --scale 5 --scale23 6`
+  (pets/wN_0c · evo/wN_0c_e2 · evo/wN_0c_e3, 정사각 캔버스 1단계 약 52~65·2·3단계 약 70~80). 그 뒤 가장자리 분홍 번짐(빛나는 등불·불꽃 둘레)을 따로 지움.
+  · 13월드 1번은 처음 그림이 유명 캐릭터와 닮아 **불씨도롱뇽→용암도롱뇽→마그마 도롱뇽 정령**(움직임 crawl)으로 바꿈: 한 줄 3마리 `assets/_gemini/w13_newt.png`(--scale 11).
+  · 알: 한 줄 5개 `assets/_gemini/eggs_w11_15.png` → `slice_magenta_grid.py … 5 1 … --scale 8` → 66×66 가운데(eggs/w11~15).
+  · 놀이터 배경: 월드마다 2.5D 지도 `assets/_gemini/bg_w11~15.png` → `pixelize.py --w 256 --colors 64`(bg/w11~15).
+  · 결투장: 2×2 모음 `assets/_gemini/arena_set4.png`(11~14) → `slice_grid.py`(반 크기 캡처면 제미나이 별 자리도 반으로, 12/11 고침) · 15 는 한 장 `arena_w15.png` → `pixelize.py --w 352 --crop 0,6,1360,759`.
+  · 옆모습(face)·걷기 시트·움직임 띠는 없음 → 정면 그림을 그대로 씀(배틀 상대는 뒤집힘). 프롬프트 `docs/prompts/head.txt` + `w11~15.txt`, 진행 `docs/w11-15-진행.md`.
+  · 시트 원본 조각 폴더(`assets/_gemini/w1?/`, `w13newt/`)는 깃에서 뺌.
+- 검사: `node test/engine.test.js`(펫 96·월드별 6마리·표 길이) · `python3 test/w15_shot.py 390 760`(모든 월드 연 화면 + 넘침) · `python3 test/w15_battle.py 390 760`(11~15 결투장) · `test/sync_test.py`(낱말·철자 카드 문제도 풀도록 고침).

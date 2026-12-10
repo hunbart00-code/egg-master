@@ -38,7 +38,8 @@ for k, (nm, bx) in enumerate(zip(a.names.split(','), boxes)):
     c = c.crop((l + 2, t + 2, r - 1, b - 1))
     if k == 3:   # 오른쪽 아래 칸: 제미나이 반짝이 표시(네 갈래 별, 모서리에서 약 109·110 떨어진 곳, 마름모로 덮음) → 별 모양만 지우고 주변으로 메움
         import numpy as np, cv2
-        cw, ch = c.size; cx, cy, R = cw - 109, ch - 110, 58
+        cw, ch = c.size; sc = W / 2720   # 원본(2720) 기준 자리 → 반 크기로 캡처했으면 반으로
+        cx, cy, R = cw - round(109 * sc), ch - round(110 * sc), max(16, round(58 * sc))
         yy, xx = np.mgrid[0:ch, 0:cw]
         m = ((np.abs(xx - cx) + np.abs(yy - cy)) <= R).astype(np.uint8) * 255
         m = cv2.dilate(m, np.ones((5, 5), np.uint8))
