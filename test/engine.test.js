@@ -109,10 +109,31 @@ t('quiz, fever, cooldown, gems', () => {
   assert.strictEqual(s.combo, 0);
   assert.strictEqual(EM.answer(s, bank, 0, now + 1000).reason, 'cooldown');
   assert.ok(EM.answer(s, bank, 0, now + 3100).ok);
-  // 덱: 한 바퀴 동안 같은 문제 반복 없음
-  const s2 = EM.newState('y'); const seen = new Set();
-  for (let i = 0; i < bank.length; i++) { const { q } = EM.currentQuestion(s2, bank); seen.add(q.q); EM.answer(s2, bank, q.a, 1e12 + i); }
-  assert.strictEqual(seen.size, bank.length);
+  // 문제 기억(12/10): 다 맞히면 처음 보는 문제가 대부분, 바로 같은 문제는 안 나옴
+  const s2 = EM.newState('y'); const seen = new Set(); let prev = null, same = 0;
+  for (let i = 0; i < 300; i++) { const { q } = EM.currentQuestion(s2, bank); const k = EM.qKey(q); seen.add(k); if (k === prev) same++; prev = k; EM.answer(s2, bank, q.a, 1e12 + i * 4000); }
+  assert.ok(seen.size > 200, '새 문제 비율 ' + seen.size); assert.strictEqual(same, 0);
+  // 틀린 문제는 12문제 안에 다시 나옴
+  const s4 = EM.newState('w'); let back = 0;
+  for (let t = 0; t < 20; t++) {
+    const { q } = EM.currentQuestion(s4, bank); const k = EM.qKey(q);
+    EM.answer(s4, bank, (q.a + 1) % q.c.length, 1e12 + t * 1e6);
+    for (let i = 1; i <= 12; i++) { const r = EM.currentQuestion(s4, bank); if (EM.qKey(r.q) === k) { back++; break; } EM.answer(s4, bank, r.q.a, 1e12 + t * 1e6 + i * 4000); }
+  }
+  assert.ok(back >= 14, '틀린 문제 다시 ' + back + '/20');
+  // 세 번 연속 맞히면 외운 문제, 20개마다 마스터 단계 + 보석·열쇠
+  const s5 = EM.newState('m'), g0 = s5.gems;
+  for (let i = 0; i < 20; i++) for (let k = 0; k < 3; k++) EM.logQ(s5, bank[i], bank[i].a, true, 'q');
+  const mi = EM.masterInfo(s5);
+  assert.strictEqual(mi.mastered, 20); assert.strictEqual(mi.lv, 1); assert.strictEqual(s5.masterLv, 1);
+  assert.strictEqual(s5.gems - g0, 40); assert.strictEqual(s5.artifactKeys, 1);
+  EM.logQ(s5, bank[0], (bank[0].a + 1) % 4, false, 'q');
+  assert.strictEqual(EM.masterInfo(s5).mastered, 19); assert.strictEqual(s5.masterLv, 1);
+  // 예전 기록(qlog)으로 기억 채우기
+  const s6 = EM.newState('q'); s6.qm = null;
+  s6.qlog = [[1, bank[3].q, bank[3].c[(bank[3].a + 1) % 4], bank[3].c[bank[3].a], 0, 'q']];
+  assert.ok(EM.qmInfo(s6, bank[3]).seen === false);
+  EM.pickReview(s6, bank); assert.ok(EM.qmInfo(s6, bank[3]).again);
   // 피버 중 수익 5배
   const s3 = EM.newState('z');
   s3.inventory.push({ uid: 'a', petId: 'w1_01', grade: 'common', tier: 'e1', trait: 'swift', baseCps: 10, baseAtk: 1, locked: false, w: 1 });

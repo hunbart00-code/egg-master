@@ -189,3 +189,70 @@ body.sk .qz .xp, body.sk #rdQuiz .xp, body.sk #dzQuiz .xp {
   background: none !important; box-shadow: none !important; image-rendering: auto !important;
   padding: calc(46px * var(--s) + 6px) calc(46px * var(--s) + 8px) calc(76px * var(--s) + 6px) !important;
 }
+
+/* ---------- 듣기 단추(칠판 · 배틀 문제) ---------- */
+.q-text .say-btn, .btq-q .say-btn {
+  display: inline-grid; place-items: center; vertical-align: middle; width: 52px; height: 52px; margin: 0 auto 6px; padding: 0; border: 0 !important; border-radius: 50% !important; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #ffffff, #e8f3ff 70%); box-shadow: 0 0 0 3px #1f3a5f, 0 4px 0 3px #14263f, inset 0 -4px 0 rgba(31, 58, 95, .15);
+}
+.say-btn i { display: block; width: 30px; height: 30px; background: var(--i2-sound) center / contain no-repeat; image-rendering: pixelated; }
+.say-btn:active { transform: translateY(2px); box-shadow: 0 0 0 3px #1f3a5f, 0 2px 0 3px #14263f; }
+.say-btn.pulse { animation: sayPulse .5s ease-out; }
+@keyframes sayPulse { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.btq-q .say-btn { width: 38px; height: 38px; margin: 0 8px 0 0; }
+.btq-q .say-btn i { width: 24px; height: 24px; }
+.say-sp { display: inline-block; margin-right: 8px; font-size: .8em; opacity: .85; }
+body.sk .qz-board .q-text { gap: 0; }
+body.sk .qz-board .q-text > .say-btn + span { display: inline; }
+.qz-again { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #ff6b6b; color: #fff; font-size: 12px; }
+
+/* ---------- 글자·낱말 카드(철자 · 문장 순서) ---------- */
+body.sk .tl { display: grid; gap: 12px; justify-items: center; padding: 4px 0 2px; }
+body.sk .tl-slots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; min-height: 52px; padding: 6px 10px; }
+body.sk .tl-s {
+  --s: .25; display: inline-grid; place-items: center; min-width: 40px; height: 46px; box-sizing: border-box; padding: 0 8px 6px;
+  border: 0; border-radius: 10px; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 2px rgba(120, 100, 70, .35); color: #fff;
+  font: 700 22px/1 Arial, Arimo, "Helvetica Neue", sans-serif;
+}
+body.sk .tl-order .tl-s { min-width: 54px; font-size: 19px; }
+body.sk .tl-s.on {
+  --s: .26; height: 48px; padding: 0 10px 8px; border: 0 solid transparent; border-radius: 0; box-shadow: none; background: none; cursor: pointer;
+  border-image: var(--u3-btn_orange) 50 56 62 56 fill / calc(50px * var(--s)) calc(56px * var(--s)) calc(62px * var(--s)) calc(56px * var(--s)) stretch;
+  text-shadow: -1px 0 0 #a24a06, 1px 0 0 #a24a06, 0 -1px 0 #a24a06, 0 1.5px 0 #a24a06; animation: tlIn .12s ease-out;
+}
+@keyframes tlIn { from { transform: scale(.7); } }
+body.sk .tl-end { font: 700 26px/1 Arial, Arimo, sans-serif; color: #5a4a30; margin-left: -2px; }
+body.sk .tl-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; }
+body.sk .tl-t {
+  --s: .28; min-width: 48px; height: 52px; box-sizing: border-box; padding: 0 12px 8px; cursor: pointer;
+  border: 0 solid transparent; background: none;
+  border-image: var(--u3-btn_gray) 50 56 62 56 fill / calc(50px * var(--s)) calc(56px * var(--s)) calc(62px * var(--s)) calc(56px * var(--s)) stretch;
+  color: #24324a; font: 700 24px/1 Arial, Arimo, "Helvetica Neue", sans-serif; filter: drop-shadow(0 2px 0 rgba(30, 30, 60, .15));
+}
+body.sk .tl-order .tl-t { font-size: 20px; padding: 0 14px 8px; }
+body.sk .tl-t:active:not(:disabled) { transform: translateY(2px); }
+body.sk .tl-t:disabled { opacity: .25; filter: grayscale(1); cursor: default; }
+body.sk .tl-ctl { display: flex; justify-content: center; }
+body.sk .tl-ctl .btn { min-width: 64px; font-size: 18px; }
+body.sk .tl-res { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+body.sk .tl-res span { padding: 6px 16px; border-radius: 12px; font: 700 22px/1.2 Arial, Arimo, sans-serif; }
+body.sk .tl-res .tl-ok { background: #2fb35f; color: #fff; box-shadow: 0 3px 0 #1d7a3e; }
+body.sk .tl-res .tl-no { background: #fff; color: #c03535; box-shadow: inset 0 0 0 2px #ff8a8a; text-decoration: line-through; text-decoration-thickness: 2px; }
+@media (max-width: 700px), (orientation: landscape) and (max-height: 620px) {
+  body.sk .tl-t { --s: .24; min-width: 40px; height: 44px; font-size: 21px; padding: 0 9px 7px; }
+  body.sk .tl-order .tl-t { font-size: 17px; padding: 0 10px 7px; }
+  body.sk .tl-s { min-width: 32px; height: 40px; font-size: 19px; }
+  body.sk .tl-order .tl-s { min-width: 40px; font-size: 16px; }
+  body.sk .tl { gap: 8px; }
+}
+
+/* ---------- 마스터 단계(모든 월드를 연 뒤 퀴즈 길) ---------- */
+body.sk .qz-road .qr-ms { flex: none; padding: 2px 8px; border-radius: 999px; background: #fff3c4; color: #8a5a00; font-size: 13px; box-shadow: inset 0 0 0 2px #f2c94c; }
+body.sk .qz-road.ms .qr-star { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6c8, #ffc83d 70%); box-shadow: 0 0 0 3px #c98a00; font-size: 14px; line-height: 1; }
+body.sk .qz-road.ms .qr-star b { font-size: 15px; color: #6b3d00; }
+body.sk .qr-bar.ms i { background: repeating-linear-gradient(-45deg, #ffd76a 0 10px, #ffbf2e 10px 20px) !important; }
+/* 둥근 모서리: style.css 의 '모든 모서리 0'(도트 규칙)보다 세게 — :not(#_) 로 */
+.say-btn:not(#_), .qz-road.ms .qr-star:not(#_) { border-radius: 50% !important; }
+.qz-again:not(#_), .qz-road .qr-ms:not(#_) { border-radius: 999px !important; }
+body.sk .tl-s:not(.on):not(#_) { border-radius: 10px !important; }
+body.sk .tl-res span:not(#_) { border-radius: 12px !important; }

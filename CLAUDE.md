@@ -390,3 +390,20 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
 - 입힌 곳: `.qz-board`·`.qz .choice`(퀴즈) · `.btq-c button`(배틀·보스·대결 보기, 순서대로 빨파초노) · `.seg button`(폴더 탭, 교사 탭 포함) · `.fchip` · `.btn`(모든 색) ·
   `.tabbody`·`.card[class="card"]`(꾸밈 없는 카드만)·lucky/center/auto-clean/evo-list/grind/bp-next/tw-info/tw-next/soon/t-boss/tdash 카드·`.cg-card`·`.fr-empty`·해설 `.xp` · 얇은 띠 `.qz-road`·`.pt-stats`·`.egg-rail` · `.qz-subj`·`.qz-combo`.
   배경 그림이 있는 카드(탐험·스테이지·탑·보스 대기실 등)는 일부러 뺌(가운데 채움이 배경을 덮음).
+
+## 문제 기억 · 새 문제 종류 · 5-2 · 마스터 단계 (12/10)
+- 사용자: 한 학생이 3000문제를 풀고 9월드 → 913문제를 3번 넘게 봄(답을 외움), 마지막 월드도 곧. "좋은 방법 전부".
+- **문제 기억(engine.js)**: 문제마다 `s.qm[키] = 틀린수×1e8 + 연속정답×1e7 + 다시낼때`(키 = 문제 글 90자|정답 40자 해시 `EM.qKey`, qlog 와 같은 자르기),
+  `s.qn` = 모든 곳(퀴즈·배틀·보스·대결)에서 푼 수, `logQ`가 `qmLearn`을 부름. 간격 `QM_GAP` [틀림 5, 1번 40, 2번 120, 3번 350, 그 뒤 900]문제 뒤.
+  `pickReview`: 다시 풀 차례인 틀린 문제 50% · 복습 차례 28% · 나머지 처음 보는 문제, 다 외웠으면 가장 먼저 돌아올 것. 퀴즈 탭(`nextQuestion`)·반 보스(`pickQ`)가 씀(대결은 두 사람 같은 문제라 그대로 무작위).
+  처음 쓸 때 예전 `qlog`(최근 300개)로 기억을 채움(`qmEnsure`). 다시 나온 틀린 문제는 퀴즈 위 표에 빨간 '다시'. 저장 크기: 1555문제 다 보면 qm 약 29KB.
+- **새 문제 종류**(`tools/qbank_words.py` → `t` 필드): `say` 듣고 고르기(`say` 읽을 낱말, `sp` 소리를 못 내는 기기에서 보일 [한글 소리]) · `spell` 바른 철자(틀린 철자 `misspell`) · `order` 바른 문장(`reorder`, 첫 대문자·끝 문장부호는 제자리).
+  퀴즈 탭: 철자·문장은 **글자·낱말 카드**를 눌러 만들고 다 채우면 바로 채점(`tileHTML`·`tlPick`/`tlUn`/`tlBack`, 크롬북은 글자 키·Backspace도 됨), 만든 답은 `EM.answer(…, mine)`으로 기록·해설에.
+  배틀·보스·대결에서는 같은 문제가 4지선다. 듣기는 `speechSynthesis`(en-US, 0.8배) — 문제가 뜰 때 한 번 자동(`autoSay`), 🔊 단추로 다시. `UIX.qText/say/autoSay`.
+- **5-2 넣음**(천재 함순애, T셀파 목차): L5 I'd Like Fried Rice · L6 What Will You Do This Summer? · L7 I Visited My Uncle in Jeju-do · L8 How Much Are the Shoes? —
+  낱말(`EXTRA5` '음식 주문/맛/여름 계획/지난 일/물건 사기(5-2)', 단계 15)·문장 20개(단계 20). 학급 퀴즈 설정의 단계는 그대로(새 단계 번호 없음).
+  지금 1555문제: 보통 1052 + 듣기 230 + 철자 213 + 문장 순서 70.
+- **마스터 단계**: 세 번 연속 맞힌 '외운 문제'(`s.qmM`) 20개마다 1단계(`s.masterLv`), 오를 때 보석 40·열쇠 1(`emit('master')` → 금색 알림).
+  모든 월드를 열면 퀴즈 아래 길이 '마스터 n단계까지 외울 문제 n개'로 바뀜(그 전엔 월드 길 옆에 ⭐n). 업적·칭호 a_ms1/5/10/30/60. 교사 상세에 외운 문제·마스터 단계·본 문제.
+- 검사: `node test/engine.test.js`(문제 기억·마스터 포함) · `python3 test/newq_shot.py [가로 세로 접두어]`(듣기·철자·문장 카드·마스터 캡처) → shots/newq/.
+  `content: missions …` 검사는 원래부터 가끔(날짜·뽑힌 미션에 따라) 실패함.

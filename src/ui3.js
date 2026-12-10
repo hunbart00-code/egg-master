@@ -525,7 +525,7 @@
     for (let k = 0; k < n && bank.length; k++) {
       let i = Math.floor(R() * bank.length), tries = 0;
       while (used.has(i) && tries++ < 30) i = Math.floor(R() * bank.length);
-      used.add(i); const q = bank[i]; out.push(Object.assign({ q: String(q.q), c: q.c.map(String), a: q.a }, q.e ? { e: String(q.e) } : {}, Array.isArray(q.x) ? { x: q.x.map(v => String(v || '')) } : {}));
+      used.add(i); const q = bank[i]; out.push(Object.assign({ q: String(q.q), c: q.c.map(String), a: q.a }, q.e ? { e: String(q.e) } : {}, Array.isArray(q.x) ? { x: q.x.map(v => String(v || '')) } : {}, q.say ? { say: String(q.say), sp: String(q.sp || '') } : {}, q.t ? { t: String(q.t) } : {}));
     }
     return out;
   }
@@ -619,8 +619,9 @@
     const order = q.c.map((_, i) => i).sort(() => R() - 0.5);
     D.shown = Date.now(); box.classList.remove('xpw');
     const FB = { ok: '공격!', no: '아쉬워요', sw: '교체!' };
-    box.innerHTML = `<div class="btq-h">⚔ ${D.qi + 1}번${fb ? `<span class="btq-fb ${fb}">${FB[fb]}</span>` : ''}</div><p class="btq-q">${X.mtext(q.q)}</p>
+    box.innerHTML = `<div class="btq-h">⚔ ${D.qi + 1}번${fb ? `<span class="btq-fb ${fb}">${FB[fb]}</span>` : ''}</div><p class="btq-q">${X.qText(q)}</p>
       <div class="btq-c ${q.c.some(c => String(c).length > 12) ? 'long' : ''}">${order.map((ci, k) => `<button data-act="dzAns" data-i="${ci}"><b>${k + 1}</b><span>${X.mtext(q.c[ci])}</span></button>`).join('')}</div>`;
+    X.autoSay(q, 'dz' + D.qi);
   }
   // 로봇·연습 대결의 기록 키: 시간순으로 정렬되게(나·로봇 공통)
   let KSEQ = 0;

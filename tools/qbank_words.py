@@ -52,6 +52,14 @@ PRON = {
     'uncle': '엉클', 'left': '레프트', 'right': '라이트', 'straight': '스트레이트', 'next to': '넥스트 투',
     'behind': '비하인드', 'in front of': '인 프런트 오브', 'sick': '식', 'cough': '코프', 'medicine': '메디슨',
     'rest': '레스트', 'birthday': '버스데이', 'favorite': '페이버릿', 'subject': '서브젝트', 'dream': '드림', 'job': '잡',
+    # 천재(함순애) 5-2: Lesson 5 I'd Like Fried Rice · 6 What Will You Do This Summer? · 7 I Visited My Uncle in Jeju-do · 8 How Much Are the Shoes?
+    'fried rice': '프라이드 라이스', 'noodles': '누들즈', 'soup': '수프', 'sandwich': '샌드위치', 'dumplings': '덤플링즈',
+    'spaghetti': '스파게티', 'delicious': '딜리셔스', 'spicy': '스파이시', 'sweet': '스위트', 'salty': '솔티',
+    'summer': '써머', 'vacation': '베이케이션', 'camping': '캠핑', 'travel': '트래블', 'learn': '런', 'beach': '비치',
+    'mountain': '마운틴', 'plan': '플랜', 'go fishing': '고 피싱', 'visited': '비지티드', 'went': '웬트', 'saw': '쏘',
+    'made': '메이드', 'bought': '봇', 'watched': '왓치트', 'yesterday': '예스터데이', 'last weekend': '래스트 위켄드',
+    'island': '아일랜드', 'how much': '하우 머치', 'price': '프라이스', 'cheap': '칩', 'expensive': '익스펜시브',
+    'T-shirt': '티셔츠', 'jacket': '재킷', 'dollar': '달러',
 }
 # 5학년 낱말 더(단계 15에 함께): 주제 → [(영어, 뜻)]
 EXTRA5 = {
@@ -64,6 +72,14 @@ EXTRA5 = {
     '길 찾기': [('left', '왼쪽'), ('right', '오른쪽'), ('straight', '곧장'), ('next to', '~ 옆에'), ('behind', '~ 뒤에'), ('in front of', '~ 앞에')],
     '건강': [('sick', '아픈'), ('cough', '기침'), ('medicine', '약'), ('rest', '쉬다'), ('fever', '열')],
     '나에 대해': [('birthday', '생일'), ('favorite', '가장 좋아하는'), ('subject', '과목'), ('dream', '꿈'), ('job', '직업')],
+    # 5-2
+    '음식 주문(5-2)': [('fried rice', '볶음밥'), ('noodles', '국수'), ('soup', '수프'), ('sandwich', '샌드위치'), ('dumplings', '만두'), ('spaghetti', '스파게티')],
+    '맛(5-2)': [('delicious', '맛있는'), ('spicy', '매운'), ('sweet', '달콤한'), ('salty', '짠')],
+    '여름 계획(5-2)': [('summer', '여름'), ('vacation', '방학'), ('camping', '캠핑'), ('travel', '여행하다'), ('learn', '배우다'), ('beach', '해변'),
+                     ('mountain', '산'), ('plan', '계획'), ('go fishing', '낚시하러 가다')],
+    '지난 일(5-2)': [('visited', '방문했다'), ('went', '갔다'), ('saw', '보았다'), ('made', '만들었다'), ('bought', '샀다'), ('watched', '(지켜)보았다'),
+                   ('yesterday', '어제'), ('last weekend', '지난 주말'), ('island', '섬')],
+    '물건 사기(5-2)': [('how much', '얼마'), ('price', '가격'), ('cheap', '싼'), ('expensive', '비싼'), ('T-shirt', '티셔츠'), ('jacket', '재킷'), ('dollar', '달러')],
 }
 
 # 교과서 기본 문장: (영어, 뜻, 읽는 소리, 빈칸 낱말 또는 None, 빈칸 오답 3개)
@@ -137,6 +153,27 @@ SENTENCES = [
     ("It's next to the bank.", '은행 옆에 있어.', '잇츠 넥스트 투 더 뱅크', 'next', ('in', 'on', 'up')),
     ('What do you do on weekends?', '너는 주말에 무엇을 하니?', '왓 두 유 두 온 위켄즈', 'weekends', ('birthdays', 'schools', 'books')),
     ('I usually ride my bike.', '나는 보통 자전거를 타.', '아이 유주얼리 라이드 마이 바이크', 'bike', ('book', 'cake', 'cap')),
+    # 천재(함순애) 5-2 단원 표현
+    ('What would you like?', '무엇을 드시겠어요?', '왓 우드 유 라이크', 'like', ('want', 'eat', 'have')),
+    ("I'd like fried rice.", '볶음밥으로 주세요.', '아이드 라이크 프라이드 라이스', 'rice', ('soup', 'bread', 'milk')),
+    ("I'd like noodles.", '국수로 주세요.', '아이드 라이크 누들즈', 'noodles', ('dumplings', 'cookies', 'apples')),
+    ('Would you like some soup?', '수프 좀 드실래요?', '우드 유 라이크 썸 수프', 'soup', ('shoes', 'socks', 'books')),
+    ('Yes, please.', '네, 주세요.', '예스, 플리즈', None, None),
+    ('No, thanks.', '아니요, 괜찮아요.', '노, 땡스', None, None),
+    ("It's delicious.", '맛있어요.', '잇츠 딜리셔스', 'delicious', ('spicy', 'salty', 'sweet')),
+    ('What will you do this summer?', '이번 여름에 무엇을 할 거니?', '왓 윌 유 두 디스 써머', 'summer', ('winter', 'spring', 'fall')),
+    ('I will go camping.', '나는 캠핑하러 갈 거야.', '아이 윌 고 캠핑', 'camping', ('fishing', 'shopping', 'swimming')),
+    ("I'll visit my grandma.", '나는 할머니 댁에 갈 거야.', '아일 비짓 마이 그랜마', 'visit', ('play', 'cook', 'read')),
+    ('I will learn to swim.', '나는 수영을 배울 거야.', '아이 윌 런 투 스윔', 'learn', ('eat', 'sleep', 'want')),
+    ('What did you do last weekend?', '지난 주말에 무엇을 했니?', '왓 디드 유 두 래스트 위켄드', 'last', ('next', 'first', 'fast')),
+    ('I visited my uncle in Jeju-do.', '나는 제주도에 있는 삼촌 댁에 갔어.', '아이 비지티드 마이 엉클 인 제주도', 'uncle', ('aunt', 'cousin', 'teacher')),
+    ('I went to the beach.', '나는 해변에 갔어.', '아이 웬트 투 더 비치', 'beach', ('bank', 'park', 'zoo')),
+    ('I saw a big fish.', '나는 큰 물고기를 봤어.', '아이 쏘 어 빅 피시', 'saw', ('see', 'sees', 'seeing')),
+    ('How much are the shoes?', '그 신발은 얼마니?', '하우 머치 아 더 슈즈', 'shoes', ('socks', 'pants', 'gloves')),
+    ("They're 20,000 won.", '2만 원이야.', '데어 트웬티 따우전드 원', None, None),
+    ('How much is the cap?', '그 모자는 얼마니?', '하우 머치 이즈 더 캡', 'much', ('many', 'old', 'tall')),
+    ("It's 5,000 won.", '5천 원이야.', '잇츠 파이브 따우전드 원', None, None),
+    ("That's expensive.", '그거 비싸다.', '댓츠 익스펜시브', 'expensive', ('cheap', 'happy', 'short')),
 ]
 
 def loan(p, ko):
@@ -165,8 +202,8 @@ def pr(en):
 #   sen 영어 문장 · senko 한글 문장 · word 빈칸 낱말 · letter 글자
 def build(rng):
     out = []
-    def add(lv, q, a, w1, w2, w3, e, kind=None):
-        out.append((lv, q, a, w1, w2, w3, e, kind))
+    def add(lv, q, a, w1, w2, w3, e, kind=None, extra=None):
+        out.append((lv, q, a, w1, w2, w3, e, kind, extra))
 
     def pick(correct, pool, n=3):
         pool = [x for x in dict.fromkeys(pool) if x != correct]
@@ -223,13 +260,101 @@ def build(rng):
         if blank:
             shown = en.replace(blank, '□', 1)
             add(20, f'{shown}\n({ko}) — □에 들어갈 낱말은?', blank, *wrong, f'{en} [{p}] = {ko}', 'word')
-    # 같은 문제 글이 두 번 나오면(cold 추운/감기, cook 요리하다/요리사) 앞의 것만
+    # ---------- 새 문제 종류(12/10): 듣고 고르기 · 철자 · 문장 순서 ----------
+    real = set()
+    for g, topics in allw.items():
+        for topic, ws in topics.items():
+            for en, ko in ws: real.add(en.lower())
+    for w in PIC_WORDS: real.add(w[0].lower())
+    li = 0
+    for g, topics in allw.items():
+        lv = 10 + g
+        for topic, ws in topics.items():
+            if topic in ('과거형', '숫자'):
+                continue
+            for en, ko in ws:
+                p = pr(en)
+                ds = [w for w in ws if w[0] != en and PRON.get(w[0]) != p]
+                if len(ds) < 3: continue
+                li += 1
+                if li % 2:   # 듣고 영어 낱말 고르기
+                    add(lv, '들리는 낱말은?', en, *[d[0] for d in rng.sample(ds, 3)], f'{en} [{p}] = {ko}', 'en', {'t': 'say', 'say': en, 'sp': p})
+                else:        # 듣고 뜻 고르기
+                    add(lv, '들리는 낱말의 뜻은?', ko, *[d[1] for d in rng.sample(ds, 3)], f'{en} [{p}] = {ko}', 'ko', {'t': 'say', 'say': en, 'sp': p})
+                if en.isalpha() and 3 <= len(en) <= 10:
+                    bad = misspell(en, rng, real)
+                    if bad:
+                        add(lv, f"'{ko}' — 바른 철자는?", en, *bad, f'{en} [{p}] = {ko}', None, {'t': 'spell'})
+    for en, ko, p, blank, wrong in SENTENCES:
+        words = en.split()
+        if len(words) < 3 or ',' in en: continue
+        bad = reorder(words, rng)
+        if bad:
+            add(20, f"'{ko}' — 바른 문장은?", en, *bad, f'{en} [{p}] = {ko}', None, {'t': 'order'})
+    # 같은 문제 글이 두 번 나오면(cold 추운/감기, cook 요리하다/요리사) 앞의 것만 — 새 종류는 문제 글이 같아도 정답이 다르면 따로
     seen, uniq = set(), []
     for r in out:
-        if r[1] in seen:
+        k = (r[1], r[2]) if r[8] else r[1]
+        if k in seen:
             continue
-        seen.add(r[1]); uniq.append(r)
+        seen.add(k); uniq.append(r)
     return uniq
+
+
+def misspell(w, rng, real):
+    """그럴듯하게 틀린 철자 3개(진짜 낱말·같은 것 빼고)"""
+    V = 'aeiou'; out = []
+    def ops():
+        i = rng.randrange(len(w))
+        k = rng.randrange(5)
+        if k == 0 and len(w) > 3:
+            j = rng.randrange(1, len(w) - 1); return w[:j] + w[j + 1] + w[j] + w[j + 2:]       # 이웃 글자 바꾸기
+        if k == 1 and len(w) > 3:
+            j = rng.randrange(1, len(w)); return w[:j] + w[j + 1:]                               # 한 글자 빠짐
+        if k == 2:
+            return w[:i] + w[i] + w[i:]                                                          # 한 글자 겹침
+        if k == 3:
+            vs = [j for j, c in enumerate(w) if c in V]
+            if vs:
+                j = rng.choice(vs); return w[:j] + rng.choice([c for c in V if c != w[j]]) + w[j + 1:]   # 모음 바꾸기
+        pairs = [('c', 'k'), ('k', 'c'), ('s', 'c'), ('ee', 'ea'), ('ea', 'ee'), ('y', 'i'), ('ph', 'f'), ('ll', 'l'), ('ck', 'k'), ('th', 't')]
+        rng.shuffle(pairs)
+        for a, b in pairs:
+            if a in w: return w.replace(a, b, 1)
+        return w[:i] + w[i] + w[i:]
+    for _ in range(80):
+        x = ops()
+        if x and x != w and x.lower() not in real and x not in out and x.isalpha():
+            out.append(x)
+        if len(out) == 3: return out
+    return None
+
+
+def iword(x):
+    return x == 'I' or x.startswith("I'")
+
+
+def reorder(words, rng):
+    """낱말 순서를 바꾼 틀린 문장 3개 — 문장 첫 대문자·끝 문장부호는 순서와 상관없이 제자리(답이 보이지 않게)"""
+    out = []; en = ' '.join(words)
+    end = words[-1][-1] if words[-1][-1] in '.?!' else ''
+    base = [w for w in words]
+    base[-1] = base[-1].rstrip('.?!')
+    if not iword(base[0]): base[0] = base[0][0].lower() + base[0][1:]
+    for _ in range(80):
+        ws = base[:]
+        k = rng.randrange(3)
+        if k == 0:
+            i = rng.randrange(len(ws) - 1); ws[i], ws[i + 1] = ws[i + 1], ws[i]
+        elif k == 1:
+            i, j = rng.sample(range(len(ws)), 2); ws[i], ws[j] = ws[j], ws[i]
+        else:
+            rng.shuffle(ws)
+        x = ' '.join(ws)
+        x = x[0].upper() + x[1:] + end
+        if x != en and x not in out: out.append(x)
+        if len(out) == 3: return out
+    return None
 
 
 # ---------- 보기마다 뜻풀이 ----------
@@ -247,6 +372,10 @@ BLANK_GLOSS = {
     'that': ('댓', '저것'), 'it': ('잇', '그것'), 'pictures': ('픽처스', '사진들'), 'apples': ('애플즈', '사과들'), 'whose': ('후즈', '누구의'),
     'next': ('넥스트', '다음의·옆의'), 'weekends': ('위켄즈', '주말(마다)'), 'birthdays': ('버스데이즈', '생일들'), 'schools': ('스쿨즈', '학교들'),
     'bike': ('바이크', '자전거'), 'cap': ('캡', '모자'),
+    'want': ('원트', '원하다'), 'eat': ('잇', '먹다'), 'winter': ('윈터', '겨울'), 'spring': ('스프링', '봄'), 'fall': ('폴', '가을'),
+    'fishing': ('피싱', '낚시'), 'shopping': ('쇼핑', '쇼핑'), 'swimming': ('스위밍', '수영'), 'first': ('퍼스트', '첫 번째의'),
+    'aunt': ('앤트', '이모·고모'), 'see': ('씨', '보다'), 'sees': ('씨즈', '본다(그·그녀가)'), 'seeing': ('씨잉', '보고 있는'),
+    'rice': ('라이스', '쌀·밥'), 'noodles': ('누들즈', '국수'), 'soup': ('수프', '수프'),
 }
 def gloss_tables():
     allw = {g: dict(t) for g, t in GRADE_WORDS.items()}

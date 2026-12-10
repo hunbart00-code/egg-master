@@ -66,6 +66,7 @@ const EM = (() => {
                tokenBase: 0, tokensEarned: 0, maxWorld: 1 },
       feed: [], uidSeq: 0, bossClaimed: [],
       qlog: [],   // 푼 문제 기록(선생님이 봄): [시각, 문제, 고른 답, 정답, 맞음 1/0, 어디서 'q'퀴즈·'d'대결]
+      qm: null, qn: 0, qmM: 0, masterLv: 0,   // 문제 기억(12/10): qm{키: 숫자}, qn 푼 수(모든 곳), qmM 외운 문제 수, masterLv 마스터 단계
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -663,14 +664,88 @@ const EM = (() => {
     return a;
   }
   const bankSig = bank => bank.length + ':' + (bank[0] ? bank[0].q : '') + ':' + (bank[bank.length - 1] ? bank[bank.length - 1].q : '');
+
+  /* ---------- 문제 기억(12/10): 틀린 문제는 곧 다시, 연속으로 맞히면 점점 드물게 ----------
+     문제마다 [틀린 횟수 w · 연속 정답 st · 다시 낼 때 due(= 모든 곳에서 푼 수 qn 기준)] 를 숫자 하나로(w×1e8 + st×1e7 + due).
+     키 = 문제 글(90자) | 정답(40자) 해시 — qlog 와 같은 자르기라 예전 기록으로 처음 값을 채울 수 있음.
+     st 3 이상 = 외운 문제(qmM). 마스터 단계 = 외운 문제 20개마다 1단계. */
+  const QM_GAP = [5, 40, 120, 350, 900];
+  const MASTER_PER = 20;
+  function qHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  const qKeyOf = (qt, at) => qHash(String(qt).slice(0, 90) + '|' + String(at).slice(0, 40));
+  const qKey = q => qKeyOf(q.q, q.c[q.a] ?? '');
+  function qmGet(s, k) {
+    const v = s.qm && s.qm[k]; if (v == null) return null;
+    return { w: Math.floor(v / 1e8), st: Math.floor(v / 1e7) % 10, due: v % 1e7 };
+  }
+  function qmPut(s, k, m) { s.qm[k] = Math.min(9, m.w) * 1e8 + Math.min(9, m.st) * 1e7 + Math.max(0, Math.min(9999999, Math.round(m.due))); }
+  function qmApply(s, k, correct, jitter = true) {
+    const m = qmGet(s, k) || { w: 0, st: 0, due: 0 };
+    const was = m.st >= 3;
+    if (correct) m.st = Math.min(9, m.st + 1); else { m.st = 0; m.w = Math.min(9, m.w + 1); }
+    const gap = correct ? QM_GAP[Math.min(QM_GAP.length - 1, m.st)] : QM_GAP[0];
+    m.due = s.qn + gap * (jitter ? 0.85 + rng() * 0.3 : 1);
+    qmPut(s, k, m);
+    if (!was && m.st >= 3) s.qmM = (s.qmM || 0) + 1;
+    if (was && m.st < 3) s.qmM = Math.max(0, (s.qmM || 0) - 1);
+    return m;
+  }
+  // 처음 한 번: 예전 기록(qlog, 최근 300개)으로 기억 채우기
+  function qmEnsure(s) {
+    if (s.qm && typeof s.qm === 'object') return;
+    s.qm = {}; s.qn = 0; s.qmM = 0;
+    for (const r of (Array.isArray(s.qlog) ? s.qlog : [])) {
+      if (!Array.isArray(r) || r.length < 5) continue;
+      s.qn += 1; qmApply(s, qKeyOf(r[1], r[3]), !!r[4], false);
+    }
+  }
+  function qmLearn(s, q, correct) {
+    qmEnsure(s);
+    s.qn = (s.qn || 0) + 1;
+    const m = qmApply(s, qKey(q), correct);
+    const lv = Math.floor((s.qmM || 0) / MASTER_PER);
+    if (lv > (s.masterLv || 0)) {
+      const up = lv - (s.masterLv || 0), gems = 40 * up, keys = up;
+      s.masterLv = lv; s.gems += gems; s.artifactKeys = (s.artifactKeys || 0) + keys;
+      emit('master', { lv, gems, keys });
+    }
+    return m;
+  }
+  const keyCache = new WeakMap();
+  const bankKeys = bank => { let k = keyCache.get(bank); if (!k || k.length !== bank.length) { k = bank.map(qKey); keyCache.set(bank, k); } return k; };
+  // 다음 문제 고르기: 다시 풀 차례인 틀린 문제 > 복습할 차례인 문제 · 처음 보는 문제를 섞어서, 다 외웠으면 가장 먼저 돌아올 것
+  function pickReview(s, bank, avoid = []) {
+    qmEnsure(s);
+    const keys = bankKeys(bank), n = s.qn || 0, A = [], B = [], C = [], L = [];
+    for (let i = 0; i < bank.length; i++) {
+      if (avoid.includes(i)) continue;
+      const m = qmGet(s, keys[i]);
+      if (!m) C.push(i);
+      else if (m.due <= n) (m.st === 0 ? A : B).push(i);
+      else L.push([m.due, i]);
+    }
+    const one = a => a[Math.floor(rng() * a.length)];
+    const r = rng();
+    if (A.length && r < 0.5) return one(A);
+    if (B.length && (r > 0.72 || !C.length)) return one(B);
+    if (C.length) return one(C);
+    if (A.length) return one(A);
+    if (L.length) { L.sort((a, b) => a[0] - b[0]); return one(L.slice(0, 12))[1]; }
+    return Math.floor(rng() * bank.length);
+  }
+  function qmInfo(s, q) {
+    const m = s.qm && q ? qmGet(s, qKey(q)) : null;
+    return { seen: !!m, again: !!(m && m.st === 0 && m.w > 0), streak: m ? m.st : 0, mastered: !!(m && m.st >= 3) };
+  }
+  function masterInfo(s) {
+    qmEnsure(s);
+    const n = s.qmM || 0, lv = Math.floor(n / MASTER_PER);
+    return { mastered: n, lv, into: n - lv * MASTER_PER, per: MASTER_PER, seen: Object.keys(s.qm || {}).length };
+  }
   function nextQuestion(s, bank) {
     if (!bank.length) return;
-    if (!s.quiz.deck.length) {
-      s.quiz.deck = shuffle([...Array(bank.length).keys()]);
-      const L = s.quiz.deck.length;
-      if (L > 1 && s.quiz.deck[L - 1] === s.quiz.cur) [s.quiz.deck[0], s.quiz.deck[L - 1]] = [s.quiz.deck[L - 1], s.quiz.deck[0]];
-    }
-    s.quiz.cur = s.quiz.deck.pop();
+    s.quiz.deck = [];
+    s.quiz.cur = pickReview(s, bank, bank.length > 1 ? [s.quiz.cur] : []);
     s.quiz.order = shuffle([...Array(bank[s.quiz.cur].c.length).keys()]);
   }
   function ensureQuiz(s, bank) {
@@ -684,20 +759,22 @@ const EM = (() => {
     return { q: bank[s.quiz.cur], order: s.quiz.order.slice() };
   }
   const QLOG_MAX = 300;
-  function logQ(s, q, choice, correct, where = 'q', now = Date.now()) {
+  function logQ(s, q, choice, correct, where = 'q', now = Date.now(), mine = null) {
     if (!q) return;
     if (!Array.isArray(s.qlog)) s.qlog = [];
-    s.qlog.push([now, String(q.q).slice(0, 90), String(q.c[choice] ?? '').slice(0, 40), String(q.c[q.a] ?? '').slice(0, 40), correct ? 1 : 0, where]);
+    qmLearn(s, q, correct);      // 기억 먼저(처음이면 예전 qlog 로 채운 뒤), 그다음 기록
+    s.qlog.push([now, String(q.q).slice(0, 90), String(mine != null ? mine : q.c[choice] ?? '').slice(0, 40), String(q.c[q.a] ?? '').slice(0, 40), correct ? 1 : 0, where]);
     if (s.qlog.length > QLOG_MAX) s.qlog.splice(0, s.qlog.length - QLOG_MAX);
   }
-  function answer(s, bank, choice, now = Date.now()) {
+  // mine: 글자·낱말 카드로 직접 만든 답(철자·문장 순서) — 기록에 그대로 남김
+  function answer(s, bank, choice, now = Date.now(), mine = null) {
     ensureQuiz(s, bank);
     if (now < s.cooldownUntil) return { ok: false, reason: 'cooldown' };
     const q = bank[s.quiz.cur];
     const correct = choice === q.a;
-    const res = { ok: true, correct, q, order: s.quiz.order.slice(), choice };
+    const res = { ok: true, correct, q, order: s.quiz.order.slice(), choice, mine };
     s.totalAnswered += 1;
-    logQ(s, q, choice, correct, 'q', now);
+    logQ(s, q, choice, correct, 'q', now, mine);
     if (correct) {
       s.totalSolved += 1;
       s.combo += 1;
@@ -894,7 +971,7 @@ const EM = (() => {
     fmt, fmtTime, fmtPct,
     newState, normalize, serialize, deserialize, exportCode, importCode, QLOG_MAX,
     getBonuses, relicValue, relicNeed, relicCount, relicDexSteps, isFever, isLuck,
-    logQ, petDef, petCps, petAtk, petScale, petIncome, getPet, slotCount, equippedPets, rawCps, cps, idleCps, totalPower,
+    logQ, qKey, pickReview, qmInfo, masterInfo, MASTER_PER, petDef, petCps, petAtk, petScale, petIncome, getPet, slotCount, equippedPets, rawCps, cps, idleCps, totalPower,
     tick, applyOffline, tapPet, addCoins,
     unlockFee, worldStatus, unlockWorld,
     gradeTable, pityMinRank, hatchOptions, hatch, hatchMystery, buyLuck, sellValue,

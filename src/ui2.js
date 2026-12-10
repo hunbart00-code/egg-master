@@ -909,8 +909,9 @@
     if (cd > 0) { const lw = UI.btLastWrong; box.innerHTML = `<div class="btq-cool">⏳ ${Math.ceil(cd / 1000)}</div>${lw ? X.explainBox(lw.q, lw.choice) : ''}`; setTimeout(() => qPaint(), Math.min(1000, cd + 30)); return; }
     UI.btLastWrong = null;
     const { q, order } = X.quizPick();
-    box.innerHTML = `<div class="btq-h">${ico('icons/sparkle', '💥', 18)} 필살기${fb ? `<span class="btq-fb ${fb}">${fb === 'ok' ? '정답!' : '아쉬워요'}</span>` : ''}</div><p class="btq-q">${X.mtext(q.q)}</p>
+    box.innerHTML = `<div class="btq-h">${ico('icons/sparkle', '💥', 18)} 필살기${fb ? `<span class="btq-fb ${fb}">${fb === 'ok' ? '정답!' : '아쉬워요'}</span>` : ''}</div><p class="btq-q">${X.qText(q)}</p>
       <div class="btq-c ${q.c.some(c => String(c).length > 12) ? 'long' : ''}">${order.map((ci, k) => `<button data-act="btAns" data-i="${ci}"><b>${k + 1}</b><span>${X.mtext(q.c[ci])}</span></button>`).join('')}</div>`;
+    X.autoSay(q, 'bt' + (s.qn || 0));
   }
   ACT.btAns = el => {
     const B = BT.B; if (!B || B.over || UI.btAnsLock || BT.busy) return;

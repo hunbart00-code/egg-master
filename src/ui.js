@@ -687,13 +687,89 @@ function renderPetVisual(pet, opt = {}) {
   }
 
   /* ----- 해설: ✔ 정답 풀이 + ✘ 내가 고른 보기 풀이 (q.e 해설, q.x 보기마다 뜻풀이; 선생님이 넣은 문제는 해설이 없으면 정답만) ----- */
-  function explainBox(q, choice, extra = '') {
+  function explainBox(q, choice, extra = '', mineTxt = null) {
     if (!q) return '';
     const x = q.x || [];
     const right = q.e || x[q.a] || `정답: ${q.c[q.a]}`;
-    const mine = choice != null && choice >= 0 && choice !== q.a ? (x[choice] || String(q.c[choice])) : '';
+    const mine = mineTxt != null ? String(mineTxt) : choice != null && choice >= 0 && choice !== q.a ? (x[choice] || String(q.c[choice])) : '';
     return `<div class="xp"><p class="xp-ok"><i>✔</i><span>${mtext(right)}</span></p>${mine ? `<p class="xp-no"><i>✘</i><span>${mtext(mine)}</span></p>` : choice === -1 ? '<p class="xp-no"><i>⏱</i><span>시간 끝</span></p>' : ''}${extra}</div>`;
   }
+  /* ----- 소리 내어 읽기(듣고 고르기 문제, 12/10) ----- */
+  const TTS = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  let enVoice = null;
+  function pickVoice() {
+    if (!TTS) return;
+    const vs = speechSynthesis.getVoices() || [];
+    enVoice = vs.find(v => /^en[-_]US/i.test(v.lang) && /google|samantha|aria|jenny|zira/i.test(v.name)) || vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  }
+  if (TTS) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { /* 예전 브라우저 */ } }
+  function say(text) {
+    if (!TTS || !text) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = 0.8; u.pitch = 1.05;
+      speechSynthesis.speak(u); return true;
+    } catch (e) { return false; }
+  }
+  const sayBtn = q => (q && q.say ? `<button class="say-btn" data-act="say" data-say="${esc(q.say)}" aria-label="다시 듣기"><i></i></button>${TTS ? '' : `<small class="say-sp">[${esc(q.sp || '')}]</small>`}` : '');
+  const qText = q => sayBtn(q) + `<span>${mtext(q.q)}</span>`;
+  let lastSaid = '';
+  function autoSay(q, tag) {
+    if (!q || !q.say) return;
+    const k = tag + '|' + q.say; if (k === lastSaid) return; lastSaid = k;
+    setTimeout(() => say(q.say), 300);
+  }
+
+  const SFX_TAP = () => { const x = window.EggSFX; if (x) try { x.play('click'); } catch (e) { /* 소리 없음 */ } };
+  /* ----- 글자·낱말 카드(철자 · 문장 순서 문제, 퀴즈 탭에서만) ----- */
+  const isWordI = w => w === 'I' || /^I'/.test(w);
+  function tileSet(q) {
+    const ans = String(q.c[q.a]);
+    if (q.t === 'spell') {
+      const toks = ans.split('');
+      if (ans.length >= 4) toks.push('abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]);
+      return { toks, need: ans.length, end: '' };
+    }
+    const ws = ans.split(' '), end = /[.?!]$/.test(ans) ? ans.slice(-1) : '';
+    ws[ws.length - 1] = ws[ws.length - 1].replace(/[.?!]$/, '');
+    if (!isWordI(ws[0])) ws[0] = ws[0][0].toLowerCase() + ws[0].slice(1);
+    return { toks: ws, need: ws.length, end };
+  }
+  function tileBuild(q, T) {
+    const parts = T.picked.map(i => T.toks[i]);
+    if (q.t === 'spell') return parts.join('');
+    const x = parts.join(' ');
+    return x ? x[0].toUpperCase() + x.slice(1) + T.end : '';
+  }
+  function tileState(q) {
+    const key = EM.qKey(q) + '#' + (S.qn || 0);
+    if (!UI.tile || UI.tile.key !== key) {
+      const t = tileSet(q), idx = [...t.toks.keys()];
+      for (let n = 0; n < 6; n++) { for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } if (idx.some((v, i) => v !== i)) break; }
+      UI.tile = { key, toks: t.toks, need: t.need, end: t.end, order: idx, picked: [] };
+    }
+    return UI.tile;
+  }
+  function tileHTML(q) {
+    const T = tileState(q), spell = q.t === 'spell';
+    const used = new Set(T.picked);
+    let slots = '';
+    for (let i = 0; i < T.need; i++) {
+      const k = T.picked[i];
+      slots += k != null ? `<button class="tl-s on" data-act="tlUn" data-n="${i}">${esc(T.toks[k])}</button>` : `<span class="tl-s"></span>`;
+    }
+    const pool = T.order.map(k => `<button class="tl-t" data-act="tlPick" data-k="${k}" ${used.has(k) ? 'disabled' : ''}>${esc(T.toks[k])}</button>`).join('');
+    return `<div class="tl ${spell ? 'tl-spell' : 'tl-order'}"><div class="tl-slots">${slots}${T.end ? `<b class="tl-end">${esc(T.end)}</b>` : ''}</div>
+      <div class="tl-pool">${pool}</div><div class="tl-ctl"><button class="btn btn-gray sm" data-act="tlBack" ${T.picked.length ? '' : 'disabled'}>⌫</button></div></div>`;
+  }
+  function tileCheck(q) {
+    const T = UI.tile; if (!T || T.picked.length < T.need) return renderPanel();
+    const built = tileBuild(q, T), ans = String(q.c[q.a]);
+    const wrongI = q.c.findIndex((c, i) => i !== q.a);
+    doAnswer(built === ans ? q.a : wrongI, built);
+  }
+
   /* ----- 퀴즈 ----- */
   function viewQuiz() {
     const fx = UI.quizFx;
@@ -702,30 +778,40 @@ function renderPetVisual(pet, opt = {}) {
     const fever = EM.isFever(S);
     // 칠판(문제) + 색깔 답 4개 + 아래 다음 월드 길
     let h = `<div class="qz ${fx ? (fx.correct ? 'is-ok' : 'is-no') : ''}"><div class="qz-top">
-      <span class="qz-subj">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${qlv(q.g)}` : ''}</span>
+      <span class="qz-subj">${SUBJ_ICON[q.s] || ''} ${esc(q.s)}${q.g ? ` · ${qlv(q.g)}` : ''}${!fx && EM.qmInfo(S, q).again ? '<b class="qz-again">다시</b>' : ''}</span>
       <span class="qz-combo ${fever ? 'fever' : ''}">${ico('icons/fever', '🔥', 20)}${pips(S.combo % CONFIG.FEVER_COMBO, fever)}<b>${S.combo}</b></span></div>`;
-    h += `<div class="qz-board"><p class="q-text"><span>${mtext(q.q)}</span></p>${fx ? `<div class="qz-stamp ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S}+${fx.gems}` : '땡!'}</div>` : ''}</div>`;
+    h += `<div class="qz-board"><p class="q-text">${qText(q)}</p>${fx ? `<div class="qz-stamp ${fx.correct ? 'ok' : 'no'}">${fx.correct ? `정답! ${GEM_S}+${fx.gems}` : '땡!'}</div>` : ''}</div>`;
+    if (!fx) autoSay(q, 'qz' + (S.qn || 0));
+    const tileQ = q.t === 'spell' || q.t === 'order';
+    if (tileQ) {
+      // 철자·문장 순서: 카드를 눌러 만들기 → 다 채우면 바로 채점
+      if (!fx) h += tileHTML(q);
+      else h += `<div class="tl-res"><span class="tl-ok">${esc(q.c[q.a])}</span>${!fx.correct && fx.mine ? `<span class="tl-no">${esc(fx.mine)}</span>` : ''}</div>`;
+    }
     const longC = q.c.some(c => String(c).replace(/\d+\/\d+/g, '').length > 12);
     const bigC = q.c.every(c => [...String(c).replace(/[\uFE0F\u20E3]/g, '')].length <= 3);   // 글자 하나·그림 하나는 크게
     const midC = !bigC && /^[\x20-\x7E]+$/.test(q.c.join('')) && q.c.every(c => String(c).length <= 10);   // 짧은 영어 낱말
-    h += `<div class="choices ${longC ? 'long' : ''} ${bigC ? 'big' : midC ? 'mid' : ''}">`;
-    order.forEach((ci, k) => {
-      let cls = 'c' + (k + 1);
-      if (fx) cls += ' ' + (ci === q.a ? 'right' : (ci === fx.choice ? 'wrong' : 'dim'));
-      h += `<button class="choice ${cls}" data-act="answer" data-i="${ci}" ${fx ? 'disabled' : ''}><b>${k + 1}</b><span>${mtext(q.c[ci])}</span></button>`;
-    });
-    h += '</div>';
+    if (!tileQ) {
+      h += `<div class="choices ${longC ? 'long' : ''} ${bigC ? 'big' : midC ? 'mid' : ''}">`;
+      order.forEach((ci, k) => {
+        let cls = 'c' + (k + 1);
+        if (fx) cls += ' ' + (ci === q.a ? 'right' : (ci === fx.choice ? 'wrong' : 'dim'));
+        h += `<button class="choice ${cls}" data-act="answer" data-i="${ci}" ${fx ? 'disabled' : ''}><b>${k + 1}</b><span>${mtext(q.c[ci])}</span></button>`;
+      });
+      h += '</div>';
+    }
     // 틀리면 해설을 띄우고 [다음]을 눌러야 넘어감(쉬는 시간 동안은 [다음]이 꺼져 있음)
-    if (fx && !fx.correct) h += explainBox(q, fx.choice, `<div class="xp-go"><span class="q-cool" id="qcool"></span><button class="btn btn-blue" data-act="quizNext" ${Date.now() < (S.cooldownUntil || 0) ? 'disabled' : ''}>다음 ▶</button></div>`);
+    if (fx && !fx.correct) h += explainBox(q, fx.choice, `<div class="xp-go"><span class="q-cool" id="qcool"></span><button class="btn btn-blue" data-act="quizNext" ${Date.now() < (S.cooldownUntil || 0) ? 'disabled' : ''}>다음 ▶</button></div>`, tileQ ? (fx.mine || '') : null);
     else if (fx && q.e) h += `<div class="q-explain">💡 ${mtext(q.e)}</div>`;
+    const mi = EM.masterInfo(S);
     h += fx && !fx.correct ? '' : goal
-      ? `<div class="qz-road"><span class="qr-egg">${eggHTML(goal.id, '', 'width:30px;height:37px')}</span><div class="qr-bar"><i style="width:${Math.min(100, S.totalSolved / goal.req * 100)}%"></i><span>${goal.name} 월드까지 ${goal.req - S.totalSolved}문제</span></div></div>`
-      : '<div class="qz-road done">🌌 모든 월드 열기 조건 달성</div>';
+      ? `<div class="qz-road"><span class="qr-egg">${eggHTML(goal.id, '', 'width:30px;height:37px')}</span><div class="qr-bar"><i style="width:${Math.min(100, S.totalSolved / goal.req * 100)}%"></i><span>${goal.name} 월드까지 ${goal.req - S.totalSolved}문제</span></div>${mi.lv ? `<span class="qr-ms">⭐${mi.lv}</span>` : ''}</div>`
+      : `<div class="qz-road ms"><span class="qr-star">⭐<b>${mi.lv}</b></span><div class="qr-bar ms"><i style="width:${mi.into / mi.per * 100}%"></i><span>마스터 ${mi.lv + 1}단계까지 외울 문제 ${mi.per - mi.into}개</span></div></div>`;
     return h + '</div>';
   }
-  function doAnswer(choice) {
+  function doAnswer(choice, mine = null) {
     if (UI.quizFx) return;
-    const r = EM.answer(S, BANK, choice, Date.now());
+    const r = EM.answer(S, BANK, choice, Date.now(), mine);
     if (!r.ok) { fail(r); return; }
     UI.quizFx = r;
     runHook('answer', r, 'quiz');
@@ -2024,6 +2110,16 @@ function renderPetVisual(pet, opt = {}) {
     loginRecent: el => { Login.cls = el.dataset.cls; Login.no = el.dataset.no; Login.mode = 'in'; Login.pin = ''; renderLogin(); },
     loginTeacher: () => { readLoginInputs(); Login.mode = Auth.hasTeacher(Login.cls) || anyTeacher() ? 'tin' : 'tup'; Login.msg = ''; renderLogin(); },
     tStu: el => openStudentDetail(+el.dataset.no, el.dataset.name || ''),
+    say: el => { say(el.dataset.say); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); },
+    tlPick: el => {
+      const T = UI.tile; if (!T || UI.quizFx) return;
+      const k = +el.dataset.k; if (T.picked.includes(k) || T.picked.length >= T.need) return;
+      T.picked.push(k); SFX_TAP();
+      const { q } = EM.currentQuestion(S, BANK);
+      if (T.picked.length >= T.need) tileCheck(q); else renderPanel();
+    },
+    tlUn: el => { const T = UI.tile; if (!T || UI.quizFx) return; T.picked.splice(+el.dataset.n, 1); renderPanel(); },
+    tlBack: () => { const T = UI.tile; if (!T || UI.quizFx || !T.picked.length) return; T.picked.pop(); renderPanel(); },
     quizNext: () => { if (!UI.quizFx || UI.quizFx.correct || Date.now() < (S.cooldownUntil || 0)) return; clearTimeout(UI.quizTimer); UI.quizFx = null; renderPanel(); },
     tRestore: async el => {
       const t = Auth.teacher; if (!t) return;
@@ -2165,6 +2261,14 @@ function renderPetVisual(pet, opt = {}) {
       }
       if (!S) return;
       if (!UI.modal && UI.tab === 'quiz' && (ev.key === 'Enter' || ev.key === ' ') && UI.quizFx && !UI.quizFx.correct && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) { ev.preventDefault(); ACT.quizNext(); return; }
+      if (!UI.modal && UI.tab === 'quiz' && UI.tile && !UI.quizFx && $('.tl') && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) {
+        if (ev.key === 'Backspace') { ev.preventDefault(); ACT.tlBack(); return; }
+        if (/^[a-zA-Z]$/.test(ev.key) && $('.tl-spell')) {
+          const b = $$('.tl-t:not([disabled])').find(x => x.textContent === ev.key || x.textContent.toLowerCase() === ev.key.toLowerCase());
+          if (b) { ev.preventDefault(); ACT.tlPick(b); }
+          return;
+        }
+      }
       if (!UI.modal && UI.tab === 'quiz' && /^[1-4]$/.test(ev.key) && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) {
         const btn = $$('.choice')[+ev.key - 1];
         if (btn && !btn.disabled) doAnswer(+btn.dataset.i);
@@ -2193,6 +2297,7 @@ function renderPetVisual(pet, opt = {}) {
       else if (type === 'feverEnd') { toast('피버 끝! 다시 3연속 정답에 도전!'); if (UI.tab === 'quiz' && !UI.quizFx) renderPanel(); }
       else if (type === 'luckEnd') toast('🍀 행운 버프가 끝났어요');
       else if (type === 'dexSet') toast(`📖 도감 세트 완성! 보석 +${d.gems}`, 'good', 3200);
+      else if (type === 'master') toast(`⭐ 마스터 ${d.lv}단계! ${GEM_S} +${d.gems} · 🗝️ +${d.keys}`, 'gold', 3600);
     });
 
     $$('[data-ico]').forEach(el => {
@@ -2648,6 +2753,7 @@ function renderPetVisual(pet, opt = {}) {
         ${kv('누적 정답', fmt(s.totalSolved))}${kv('푼 문제', fmt(s.totalAnswered))}${kv('정답률', rate + '%')}${kv('최근 20문제', recent.length ? `${rOk}/${recent.length}` : '-')}${kv('최고 연속', s.bestCombo)}
         ${kv('월드', s.unlockedWorld)}${kv('코인', fmt(s.coins))}${kv('보석', fmt(s.gems))}${kv('트로피', fmt(s.trophies || 0))}${kv('환생', s.rebirthCount || 0)}
         ${kv('펫', fmt(s.inventory.length))}${kv('도감', s.unlockedDex.length)}${kv('팀 힘', fmt(Math.round(EM.totalPower(s))))}${kv('탑(이번 주)', (bt.tower && bt.tower.best) || 0)}${kv('아레나 승', fmt((s.stats && s.stats.arenaWins) || 0))}
+        ${(() => { const mi = EM.masterInfo(s); return kv('외운 문제', fmt(mi.mastered)) + kv('마스터 단계', mi.lv) + kv('본 문제', fmt(mi.seen)); })()}
       </div>
       <h3>🐾 강한 펫 (대결 능력치)</h3>
       <div class="sd-pets">${pets.length ? pets.map(({ p, ds }) => `<div class="sd-pet ${elc(p.petId)}">${renderPetVisual(p, { size: 46, max: 1 })}
@@ -2804,7 +2910,7 @@ function renderPetVisual(pet, opt = {}) {
   window.UIX = { checkUpdate: () => checkUpdate(),
     get S() { return S; }, UI, ACT, CHANGE, VIEWS, SUB, HOOK, Stage, BANK: () => BANK, renderTeacher, setScreen, screenHead, BOSS_PETS, bossName, updateBossUI, bossFlush,
     openModal, closeModal, toast, commit, renderPanel, save, seg, esc, fmt, ico, stagePop, syncStage, updateHud, updateTabAlerts,
-    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, renderPetVisual, explainBox, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
+    petName, eggHTML, sceneSVG, evoSpriteSrc, mtext, renderPetVisual, explainBox, qText, say, autoSay, fail: r => fail(r), viewBossRaid: viewBattle, bossState, bossDamage, bossAdd, bossPoll, inPoly, areaPoly, bgMap, stageWorld, canStand, pickPoint,
     quizPick: () => EM.currentQuestion(S, BANK),
     quizAnswer: (choice, where) => { const r = EM.answer(S, BANK, choice, Date.now()); if (r.ok) { runHook('answer', r, where || 'battle'); if (r.correct && r.unlockReady) toast(`🗺️ ${WORLDS[r.unlockReady - 1].name} 월드를 열 수 있어요! 알 상점으로 가 보세요`, 'gold', 3600); } return r; },
   };

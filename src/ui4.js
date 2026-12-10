@@ -72,11 +72,11 @@
   const bossUnit = B => ({ petId: B.bo.pet, tier: 'e3', trait: 'swift', grade: 'mythic', el: CT.elOf(B.bo.pet), hp: B.left, max: B.bo.hp, boss: true, label: X.bossName(B.bo.pet).replace(/^보스 /, '') });
   function pickQ() {
     const bank = (X.BANK && X.BANK()) || []; if (!bank.length) return null;
-    let i = Math.floor(R() * bank.length), n = 0;
-    while (F.seen.includes(i) && n++ < 40) i = Math.floor(R() * bank.length);
+    // 퀴즈 탭과 같은 '문제 기억'으로 고름(틀린 문제가 다시 나옴), 이번 도전에 나온 문제는 빼고
+    const i = S() ? EM.pickReview(S(), bank, F.seen) : Math.floor(R() * bank.length);
     F.seen.push(i); if (F.seen.length > Math.min(40, bank.length - 1)) F.seen.shift();
     const q = bank[i];
-    return Object.assign({ q: String(q.q), c: q.c.map(String), a: q.a }, q.e ? { e: q.e } : {}, q.x ? { x: q.x } : {});
+    return Object.assign({ q: String(q.q), c: q.c.map(String), a: q.a }, q.e ? { e: q.e } : {}, q.x ? { x: q.x } : {}, q.say ? { say: q.say, sp: q.sp || '' } : {}, q.t ? { t: q.t } : {});
   }
   function start() {
     const B = X.bossState(); if (B.st !== 'live' || F) return;
@@ -121,8 +121,9 @@
     F.q = q; F.qAt = Date.now(); F.busy = false; box.classList.remove('xpw');
     const order = q.c.map((_, i) => i).sort(() => R() - 0.5);
     const FB = { ok: '공격!', no: '앗!', time: '시간 끝!' };
-    box.innerHTML = `<div class="btq-h">⚔ ${F.n + 1}번${fb ? `<span class="btq-fb ${fb === 'ok' ? 'ok' : 'no'}">${FB[fb]}</span>` : ''}<span class="rd-qt"><i id="rdQt"></i></span></div><p class="btq-q">${X.mtext(q.q)}</p>
+    box.innerHTML = `<div class="btq-h">⚔ ${F.n + 1}번${fb ? `<span class="btq-fb ${fb === 'ok' ? 'ok' : 'no'}">${FB[fb]}</span>` : ''}<span class="rd-qt"><i id="rdQt"></i></span></div><p class="btq-q">${X.qText(q)}</p>
       <div class="btq-c ${q.c.some(c => String(c).length > 12) ? 'long' : q.c.every(c => [...String(c)].length <= 2) ? 'pic' : ''}">${order.map((ci, k) => `<button data-act="raidAns" data-i="${ci}"><b>${k + 1}</b><span>${X.mtext(q.c[ci])}</span></button>`).join('')}</div>`;
+    X.autoSay(q, 'rd' + F.n);
   }
   function tick() {
     if (!F || F.over) return;

@@ -196,6 +196,12 @@ const CT = (() => {
     ['a_myth', '신화의 주인', '신화 펫 얻기', s => s.unlockedDex.some(d => PET_BY[d.replace(/_e\d$/, '')] && PET_BY[d.replace(/_e\d$/, '')].grade === 'mythic') ? 1 : 0, 1, 60],
     ['a_world1', '모험가', '월드 5 열기', s => s.stats.maxWorld || 1, 5, 60],
     ['a_world2', '차원 여행자', '월드 10 열기', s => s.stats.maxWorld || 1, 10, 200],
+    // 마스터 단계(12/10): 세 번 연속 맞힌 '외운 문제' 20개마다 1단계
+    ['a_ms1', '단어 새싹', '마스터 1단계', s => s.masterLv || 0, 1, 30],
+    ['a_ms5', '단어 박사', '마스터 5단계', s => s.masterLv || 0, 5, 80],
+    ['a_ms10', '영어 마스터', '마스터 10단계', s => s.masterLv || 0, 10, 150],
+    ['a_ms30', '걸어 다니는 사전', '마스터 30단계', s => s.masterLv || 0, 30, 300],
+    ['a_ms60', '전설의 영어왕', '마스터 60단계', s => s.masterLv || 0, 60, 500],
     ['a_stage1', '전투 새싹', '스테이지 30번 이기기', s => s.stats.stageWins, 30, 40],
     ['a_stage2', '배틀 마스터', '스테이지 150번 이기기', s => s.stats.stageWins, 150, 150],
     ['a_tower1', '탑 등반가', '무한의 탑 20층', s => s.bt.tower.best || 0, 20, 60],

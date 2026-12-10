@@ -12,20 +12,21 @@ rng = random.Random(20261203)
 out = []
 
 def add(subj, row):
-    g, q, a, w1, w2, w3, e, kind = row
+    g, q, a, w1, w2, w3, e, kind, extra = row
     c = [str(x).strip() for x in (a, w1, w2, w3)]
     assert len(c) == 4, (subj, q)
     assert len(set(c)) == 4, ('보기 중복', subj, q, c)
     assert all(c), ('빈 보기', subj, q)
     assert e, ('해설 없음', q)
-    x = glosses(kind, c)          # 보기마다 뜻풀이(틀렸을 때 '고른 답' 풀이), 없으면 ''
-    out.append({'s': subj, 'g': g, 'q': q, 'c': c, 'a': 0, 'e': e, **({'x': x} if any(x[1:]) else {})})
+    x = glosses(kind, c) if kind else ['', '', '', '']   # 보기마다 뜻풀이(틀렸을 때 '고른 답' 풀이), 없으면 ''
+    # 새 종류(12/10): t = say 듣고 고르기(say 읽을 글, sp 소리를 못 낼 때 보일 한글 소리) · spell 철자 · order 문장 순서
+    out.append({'s': subj, 'g': g, 'q': q, 'c': c, 'a': 0, 'e': e, **({'x': x} if any(x[1:]) else {}), **(extra or {})})
 
 for r in build(rng): add('영어', r)
 
 seen, uniq = set(), []
 for x in out:
-    k = (x['s'], x['q'], x['c'][0])
+    k = (x['s'], x['q'], x['c'][0])   # 새 종류는 문제 글이 같아도 정답이 달라 따로 남음
     if k in seen: continue
     seen.add(k); uniq.append(x)
 uniq.sort(key=lambda x: x['g'])
