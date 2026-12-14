@@ -423,6 +423,17 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   · 알: 한 줄 5개 `assets/_gemini/eggs_w11_15.png` → `slice_magenta_grid.py … 5 1 … --scale 8` → 66×66 가운데(eggs/w11~15).
   · 놀이터 배경: 월드마다 2.5D 지도 `assets/_gemini/bg_w11~15.png` → `pixelize.py --w 256 --colors 64`(bg/w11~15).
   · 결투장: 2×2 모음 `assets/_gemini/arena_set4.png`(11~14) → `slice_grid.py`(반 크기 캡처면 제미나이 별 자리도 반으로, 12/11 고침) · 15 는 한 장 `arena_w15.png` → `pixelize.py --w 352 --crop 0,6,1360,759`.
-  · 옆모습(face)·걷기 시트·움직임 띠는 없음 → 정면 그림을 그대로 씀(배틀 상대는 뒤집힘). 프롬프트 `docs/prompts/head.txt` + `w11~15.txt`, 진행 `docs/w11-15-진행.md`.
+  · 옆모습(face, 12/15): 앞모습 시트를 3×3 두 장(1~3번·4~6번 펫)으로 나눠(`_up/wN_a|b.png`, 깃 제외) 제미나이에 붙여 넣고 "SAME 9 monsters … SIDE VIEW facing RIGHT"(1:1) →
+    2048 그림을 위·아래 반씩 캡처해 이어 붙임(`assets/_gemini/face_wNa|b.png`) → `python3 tools/w1x_face.py 그림 월드 a|b`(cut_face_grid + make_face, 90장).
+    make_face 는 걷기 시트가 없는 1단계도 face_raw 를 씀. 왼쪽을 보고 나온 것(w13_03_e3)은 face_raw 에서 좌우 뒤집음. 분홍 펫(w11_04 솜사탕양·w12_06 나비 요정)은 분홍 번짐 지우기에서 뺄 것.
+  · 걷기 시트·움직임 띠는 없음(놀이터에서 정면 그림이 미끄러지듯 움직임). 프롬프트 `docs/prompts/head.txt` + `w11~15.txt`, 진행 `docs/w11-15-진행.md`.
   · 시트 원본 조각 폴더(`assets/_gemini/w1?/`, `w13newt/`)는 깃에서 뺌.
 - 검사: `node test/engine.test.js`(펫 96·월드별 6마리·표 길이) · `python3 test/w15_shot.py 390 760`(모든 월드 연 화면 + 넘침) · `python3 test/w15_battle.py 390 760`(11~15 결투장) · `test/sync_test.py`(낱말·철자 카드 문제도 풀도록 고침).
+
+## 10월드 뒤로 '꺾임' 고침 (12/15)
+- 사용자: 하는 학생이 10단계 이후로 꺾였다(막힘). 원인 두 가지:
+  1. **가방이 전설로 가득 차면 부화가 멈춤**: 9~10월드쯤 알을 깨면 거의 전설만 나오는데, 자동 정리·'가방이 꽉 찼어요' 창은 영웅까지만 정리 → 400칸이 전설 1단계로 차서 '정리할 펫이 없어요'로 막힘
+     (sim3 봇도 31시간째부터 부화 0, W10 39h·W11 51h로 늘어짐). → 자동 정리에 **전설** 칩 추가(`AUTO_G`), 가방 꽉 참 창에 [동의 (전설도 자동 정리)](`bagClean data-leg`).
+     정리 대상은 그대로 1단계·장착/최애/잠금/탐험 아닌 펫만, 도감에 처음 나온 펫은 자동 정리 안 됨. 검사 `python3 test/bagfull_leg.py 390 760`.
+  2. **해금비가 너무 큼**: 가격은 월드마다 ×60인데 수익은 ×50 → 11~15월드 해금비(알값×3만)를 모으는 데 월드마다 12~20시간. → `UNLOCK_FEE` 10~15를 5500·5500·4600·3800·3200·2700으로.
+- sim3(150h, 전설 자동 정리 켬): 보통 W10 28.5h → W15 67.6h(월드마다 4~10h) · 빠름 W15 33h · 천천히 W15 129h(퀴즈 관문). 스테이지는 다음 월드 갈 무렵 다 깸.

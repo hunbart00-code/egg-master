@@ -57,12 +57,11 @@ def main(only=None):
             if not fp.exists(): n['none'] += 1; continue
             front = Image.open(fp).convert('RGBA')
             sp = None
-            if t == 'e1':
-                wp = A / 'walk' / f'{pid}.png'
-                if wp.exists():
-                    w = Image.open(wp).convert('RGBA'); ch = w.height // 3
-                    sp = w.crop((0, ch, ch, ch * 2)); n['walk'] += 1
-            else:
+            wp = A / 'walk' / f'{pid}.png'
+            if t == 'e1' and wp.exists():
+                w = Image.open(wp).convert('RGBA'); ch = w.height // 3
+                sp = w.crop((0, ch, ch, ch * 2)); n['walk'] += 1
+            else:   # 걷기 시트가 없는 1단계(11~15월드)도 제미나이 옆모습(face_raw)을 씀
                 sd = A / 'side' / f'{key}.png'
                 if sd.exists():
                     s = Image.open(sd).convert('RGBA'); sp = s.crop((0, 0, s.height, s.height)); n['side'] += 1

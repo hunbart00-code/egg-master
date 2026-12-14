@@ -39,7 +39,7 @@ function run(P) {
     for (const e of s.exp.slice()) { const r = CT.expClaim(s, e.id, wall + 1, rnd); if (r.ok) { add.gems += r.got.gems || 0; add.keys += r.got.keys || 0; } }
     for (let k = 0; k < 3; k++) { const busy = CT.expBusy(s), eq = new Set(s.equippedPetIds); const c = s.inventory.filter(p => !busy.has(p.uid) && !eq.has(p.uid)).sort((a, b) => EM.petAtk(b) - EM.petAtk(a)).slice(0, 3); if (!c.length || !CT.expSend(s, s.unlockedWorld, 240, c.map(p => p.uid), wall).ok) break; }
   }
-  s.settings.autoSell = { common: true, rare: true, epic: false };
+  s.settings.autoSell = { common: true, rare: true, epic: true, legendary: true };   // 12/15 전설 자동 정리 추가
   let wall = 0, act = 0;           // 실제 시각(ms), 게임한 시간(ms)
   s._lastTick = 0; s.lastActiveAt = 0;
   const bank = G.DEFAULT_QUESTIONS;
@@ -76,7 +76,7 @@ function run(P) {
           const keep = nw <= WORLDS.length ? EM.unlockGems(s, nw) : 0;
           const n = [100, 10, 1].find(m => W.price * m <= s.coins * 0.9 && EM.gemCost('egg', m) <= s.gems - keep);
           if (!n) break;
-          if (s.inventory.length + n > CONFIG.INVENTORY_MAX - 5) EM.sellPets(s, EM.bulkSellTargets(s, ['common', 'rare', 'epic']));
+          if (s.inventory.length + n > CONFIG.INVENTORY_MAX - 5) EM.sellPets(s, EM.bulkSellTargets(s, ['common', 'rare', 'epic', 'legendary']));
           if (!EM.hatch(s, s.unlockedWorld, n, wall).ok) break;
         }
       }
