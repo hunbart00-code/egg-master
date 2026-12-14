@@ -256,3 +256,14 @@ body.sk .qr-bar.ms i { background: repeating-linear-gradient(-45deg, #ffd76a 0 1
 .qz-again:not(#_), .qz-road .qr-ms:not(#_) { border-radius: 999px !important; }
 body.sk .tl-s:not(.on):not(#_) { border-radius: 10px !important; }
 body.sk .tl-res span:not(#_) { border-radius: 12px !important; }
+
+/* (12/15) 월드 열기 해금비까지 코인 막대 */
+.eb-cbar { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 6px; min-width: 0; }
+.eb-cbar .bar { flex: 1 1 auto; min-width: 40px; height: 14px !important; padding: 2px !important; }
+body.sk .eb-cbar .bar i { background: linear-gradient(#ffe27a, #f3b12a) !important; }
+.eb-cbar small { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--ink, #3a2c1a); white-space: nowrap; }
+.eb-cbar.done small { color: #2e9c4f; }
+.eb-cbar > .i-coin { flex: 0 0 18px; }
+/* 월드 열기 단추 안 코인 막대(모자랄 때만) */
+.big-hb .ub-prog { display: block; width: 86%; height: 7px; margin: 3px auto 0; border-radius: 99px; background: rgba(0,0,0,.18); overflow: hidden; }
+.big-hb .ub-prog i { display: block; height: 100%; min-width: 3px; border-radius: 99px; background: linear-gradient(90deg, #ffe27a, #f3b12a); }

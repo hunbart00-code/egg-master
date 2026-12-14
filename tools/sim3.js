@@ -5,6 +5,7 @@
 const G = require('../test/load')();
 const { EM, CT, CONFIG, WORLDS, UPGRADES, PETS } = G;
 const NOCONTENT = process.argv.includes('--base');
+if (process.env.CAP) CONFIG.UNLOCK_CAP_SEC = +process.env.CAP * 3600;
 if (process.env.GEM_COST) Object.assign(CONFIG.GEM_COST, JSON.parse(process.env.GEM_COST));   // 시험용: GEM_COST='{"egg":0.05}'
 
 const PROFILES = {
@@ -60,14 +61,16 @@ function run(P) {
       const nw = s.unlockedWorld + 1;
       const st = nw <= WORLDS.length ? EM.worldStatus(s, nw) : 'done';
       if (process.argv.includes('--pow') && st === 'unlockable') { const r = tpow() / (CT.refAtk(nw - 1) * 3); (s._pw = s._pw || {})[nw - 1] = (s._pw[nw - 1] || '') + ` 끝${r.toExponential(1)}`; }
-      if (st === 'unlockable' && EM.unlockWorld(s, nw).ok) { if (!(nw in first)) first[nw] = act; if (process.argv.includes('--pow')) { const r = tpow() / (CT.refAtk(nw) * 3); (s._pw = s._pw || {})[nw] = (s._pw[nw] || '') + ` 시작${r.toExponential(1)}@${H(act)}`; } }
+      if (st === 'unlockable' && !(nw in first) && !((s._ua = s._ua || {})[nw])) s._ua[nw] = { at: act, fee: EM.unlockFee(nw, s), cps: EM.idleCps(s, wall) };
+      if (st === 'unlockable' && EM.unlockWorld(s, nw).ok) { if (!(nw in first)) { first[nw] = act; if (s._ua && s._ua[nw]) { s._ua[nw].wait = act - s._ua[nw].at; s._ua[nw].egg = WORLDS[nw - 1].price / Math.max(1, EM.idleCps(s, wall)); } } if (process.argv.includes('--pow')) { const r = tpow() / (CT.refAtk(nw) * 3); (s._pw = s._pw || {})[nw] = (s._pw[nw] || '') + ` 시작${r.toExponential(1)}@${H(act)}`; } }
       if (st === 'unlockable' && !NOCONTENT) (s._st = s._st || []).push(`W${nw - 1}끝:${s.bt.stage[nw - 1] || 0}`);
-      const fee = nw <= WORLDS.length ? EM.unlockFee(nw) : Infinity;
-      const saving = st === 'unlockable' && EM.idleCps(s, wall) * 1800 > fee - s.coins;
+      const fee = nw <= WORLDS.length ? EM.unlockFee(nw, s) : Infinity;
+      // 월드를 열 수 있게 되면(퀴즈 관문 통과) 알을 덜 사고 해금비를 모음 — 수익 8시간 안에 모을 수 있으면(12/15, 예전엔 30분 안일 때만 → 봇이 해금비를 못 모으고 알만 샀음)
+      const saving = st === 'unlockable' && EM.idleCps(s, wall) * (process.env.SAVEH ? +process.env.SAVEH * 3600 : 8 * 3600) > fee - s.coins;
       if (!saving) {
         if (s.upgrades.coinSlots < 3 && s.coins > EM.slotCost(s) * 2) EM.buySlot(s);
         // 진화(장착한 펫 우선)
-        for (const t of EM.evolveTargets(s)) { if (t.equipped && s.coins >= t.cost) EM.evolve(s, t.pet.uid, wall); }
+        if (!process.env.NOEVO) for (const t of EM.evolveTargets(s)) { if (t.equipped && s.coins >= t.cost) EM.evolve(s, t.pet.uid, wall); }
         // 합성
         for (const f of EM.fuseTargets(s)) EM.fuse(s, f.petId, f.tier);
         // 부화: 최고 월드 알을 살 수 있는 만큼
@@ -91,7 +94,7 @@ function run(P) {
       // 환생: 퀴즈 때문에 막혔고 토큰이 쏠쏠할 때
       const info = EM.rebirthInfo(s, wall);
       const stuck = st === 'needQuiz' || st === 'done';
-      if (info.can && stuck && info.gain >= Math.max(3, s.rebirthTokens * 0.5 + 3)) {
+      if (!process.env.NOREB && info.can && stuck && info.gain >= Math.max(3, s.rebirthTokens * 0.5 + 3)) {   // NOREB=1: 환생을 모르는 학생
         EM.doRebirth(s, wall); rebirths.push(`${H(act)}h(+${info.gain})`);
         for (let k = 0; k < 60; k++) {
           const c = UPGRADES.filter(U => s.upgrades[U.key] < U.max).map(U => [U, U.cost(s.upgrades[U.key])]).sort((a, b) => a[1] - b[1])[0];
@@ -114,12 +117,16 @@ function run(P) {
         }
       }
     }
+    if (process.env.DUMP_W && s.unlockedWorld >= +process.env.DUMP_W && !s._dumped) {   // 화면 시험용: 그 월드에 닿은 학생 저장을 /tmp/dump_wN.json 으로
+      s._dumped = 1; require('fs').writeFileSync('/tmp/dump_w' + process.env.DUMP_W + '.json', JSON.stringify(s)); console.log('저장', H(act), 'h', EM.fmt(s.coins), EM.fmt(EM.idleCps(s, wall))); process.exit(0);
+    }
     act += 1000; wall += 1000; sessLeft -= 1000;
     if (sessLeft <= 0) { wall += P.gapH * 3600e3; EM.applyOffline(s, wall); s._lastTick = wall; sessLeft = P.sess * 60e3; sessionStart(); }
   }
   console.log(`\n=== ${P.label}: 시간당 정답 ${P.qph}, ${P.sess}분씩 접속 ===`);
   console.log('월드 도달(게임한 시간):', Object.entries(first).map(([w, v]) => `W${w} ${H(v)}h`).join(' · ') || '없음');
   console.log('환생:', rebirths.join(' ') || '없음');
+  if (s._ua) console.log('코인 때문에 기다린 시간(퀴즈 관문 넘은 뒤 → 열 때까지):', Object.entries(s._ua).map(([w, u]) => `W${w} ${H(u.wait || 0)}h(해금비=수익 ${(u.fee / Math.max(1, u.cps) / 3600).toFixed(1)}시간치, 새 알 1개=${Math.round(u.egg || 0)}초)`).join(' · '));
   marks.forEach(m => console.log(' ', m));
   if (s._st) console.log('  다음 월드 열 때 그 월드 스테이지:', [...new Set(s._st)].slice(0, 14).join(' '));
   if (s._pw) Object.entries(s._pw).forEach(([w, t]) => console.log('  W' + w + ':' + t.split(' ').slice(0, 7).join(' ')));

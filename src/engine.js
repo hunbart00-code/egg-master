@@ -239,6 +239,7 @@ const EM = (() => {
         amt = rawCps(s) * b.coinMult * CONFIG.OFFLINE_RATE * dt;
       } else {
         amt = cps(s, now) * dt;
+        noteBestCps(s, now);
       }
       addCoins(s, amt);
     }
@@ -271,7 +272,22 @@ const EM = (() => {
   }
 
   /* ---------------- 월드 ---------------- */
-  const unlockFee = w => (w <= 1 ? 0 : WORLDS[w - 1].price * (CONFIG.UNLOCK_FEE[w] || 10));
+  // (12/15) 처음 여는 월드는 '내 최고 수익 × UNLOCK_CAP_SEC' 를 넘지 않게: 8월드 뒤로 해금비가 수익 65~330시간치까지 커져서
+  //  환생을 잘 안 하는 학생은 10월드에서 '해' 단위 돈을 못 모아 막혔음. 최고 수익(stats.bestCps)은 줄지 않으니 펫을 빼서 값을 낮출 수 없음.
+  //  환생 뒤 다시 여는 월드는 예전 값 그대로.
+  const unlockFeeBase = w => (w <= 1 ? 0 : WORLDS[w - 1].price * (CONFIG.UNLOCK_FEE[w] || 10));
+  function unlockFee(w, s) {
+    const base = unlockFeeBase(w);
+    if (!s || !(w > ((s.stats && s.stats.maxWorld) || 1)) || !CONFIG.UNLOCK_CAP_SEC) return base;
+    const best = (s.stats && s.stats.bestCps) || 0;
+    return best > 0 ? Math.min(base, roundSig(best * CONFIG.UNLOCK_CAP_SEC)) : base;
+  }
+  function noteBestCps(s, now) {
+    if (now - (s._bcAt || 0) < 2000) return;
+    s._bcAt = now;
+    const c = idleCps(s, now);
+    if (c > (s.stats.bestCps || 0)) s.stats.bestCps = c;
+  }
   function worldStatus(s, w) {
     if (w <= s.unlockedWorld) return 'open';
     if (w > s.unlockedWorld + 1) return 'needPrev';
@@ -283,7 +299,7 @@ const EM = (() => {
   function unlockWorld(s, w) {
     const st = worldStatus(s, w);
     if (st !== 'unlockable') return { ok: false, reason: st };
-    const fee = unlockFee(w), gems = unlockGems(s, w);
+    const fee = unlockFee(w, s), gems = unlockGems(s, w);
     if (s.coins < fee) return { ok: false, reason: 'coins' };
     if (s.gems < gems) return { ok: false, reason: 'gems' };
     s.coins -= fee; s.gems -= gems;

@@ -613,6 +613,12 @@ function renderPetVisual(pet, opt = {}) {
   }
   function updateAffordance() {
     if (!S) return;
+    $$('[data-goal]').forEach(el => {
+      const g = +el.dataset.goal, i = el.querySelector('i'), t = el.querySelector('small');
+      if (i) i.style.width = Math.min(100, S.coins / g * 100) + '%';
+      if (t) t.textContent = `${fmt(Math.min(S.coins, g))} / ${fmt(g)}`;
+      el.classList.toggle('done', S.coins >= g);
+    });
     $$('[data-cost], [data-gems], [data-tokens]').forEach(el => {
       if (el.dataset.lock) return;
       el.disabled = (el.dataset.cost != null && S.coins < +el.dataset.cost) || (el.dataset.gems != null && S.gems < +el.dataset.gems) || (el.dataset.tokens != null && S.rebirthTokens < +el.dataset.tokens);
@@ -861,10 +867,12 @@ function renderPetVisual(pet, opt = {}) {
     const name = w ? `${W.name} 알` : '미스터리 알';
     let sub = w ? `${COIN_S} ${fmt(W.price)} · 펫 수익 ${fmt(EM.worldCpsRange(w)[0])}~${fmt(EM.worldCpsRange(w)[1])}/초` : `희귀 이상 · 스페셜 펫 6종 · 수익 ×${CONFIG.MYSTERY_MULT}`;
     let acts = '';
+    // (12/15) 해금비까지 코인 막대: 퀴즈 관문 전부터 보여서 미리 모을 수 있게(updateAffordance 가 계속 채움)
+    const goalBar = fee => `<div class="eb-cbar" data-goal="${fee}">${COIN_S}<div class="bar"><i style="width:${Math.min(100, S.coins / fee * 100)}%"></i></div><small>${fmt(Math.min(S.coins, fee))} / ${fmt(fee)}</small></div>`;
     if (!w) acts = `<button class="btn btn-pink big-hb" data-act="mystery" data-gems="${CONFIG.MYSTERY_EGG_GEMS}"><b>1개 부화</b><span>${GEM_S} ${CONFIG.MYSTERY_EGG_GEMS}</span></button>`;
     else if (st === 'open') acts = `<div class="hatch-btns">${EM.hatchOptions(S).map(k => `<button class="btn ${k === 1 ? '' : k === 10 ? 'btn-blue' : 'btn-purple'} hb" data-act="hatch" data-w="${w}" data-n="${k}" data-cost="${W.price * k}" data-gems="${EM.gemCost('egg', k)}"><b>${k}개</b><span>${COIN_S} ${fmt(W.price * k)}</span><span>${GEM_S} ${EM.gemCost('egg', k)}</span></button>`).join('')}</div>`;
-    else if (st === 'unlockable') { const fee = EM.unlockFee(w), g = EM.unlockGems(S, w); acts = `<button class="btn btn-orange big-hb" data-act="unlock" data-w="${w}" data-cost="${fee}" data-gems="${g}"><b>${ico('icons/unlock', '🔓', 22)} 월드 열기</b><span>${COIN_S} ${fmt(fee)}${g ? ` ${GEM_S} ${g}` : ''}</span></button>`; }
-    else if (st === 'needQuiz') acts = `<div class="eb-lock"><span>${ico('icons/lock', '🔒', 18)} 퀴즈 정답 ${S.totalSolved}/${W.req}</span><div class="bar"><i style="width:${Math.min(100, S.totalSolved / W.req * 100)}%"></i></div><button class="btn btn-blue sm" data-act="tab" data-tab="quiz">퀴즈 풀러 가기</button></div>`;
+    else if (st === 'unlockable') { const fee = EM.unlockFee(w, S), g = EM.unlockGems(S, w); acts = `<button class="btn btn-orange big-hb" data-act="unlock" data-w="${w}" data-cost="${fee}" data-gems="${g}"><b>${ico('icons/unlock', '🔓', 22)} 월드 열기</b><span>${COIN_S} ${fmt(fee)}${g ? ` ${GEM_S} ${g}` : ''}</span>${S.coins < fee ? `<span class="ub-prog" data-goal="${fee}"><i style="width:${Math.min(100, S.coins / fee * 100)}%"></i></span>` : ''}</button>`; }
+    else if (st === 'needQuiz') acts = `<div class="eb-lock"><span>${ico('icons/lock', '🔒', 18)} 퀴즈 정답 ${S.totalSolved}/${W.req}</span><div class="bar"><i style="width:${Math.min(100, S.totalSolved / W.req * 100)}%"></i></div>${w === S.unlockedWorld + 1 ? goalBar(EM.unlockFee(w, S)) : ''}<button class="btn btn-blue sm" data-act="tab" data-tab="quiz">퀴즈 풀러 가기</button></div>`;
     else acts = `<div class="eb-lock"><span>${ico('icons/lock', '🔒', 18)} 앞 월드를 먼저 열어요</span></div>`;
     h += `<div class="egg-banner st-${st} ${w ? '' : 'mys'}"><div class="eb-stage"><div class="eb-rays"></div><div class="eb-egg">${eggHTML(w, st === 'needPrev' ? 'silhouette' : '', 'width:104px;height:128px')}</div><div class="eb-ped"></div></div>
       <div class="eb-info"><div class="eb-name">${w ? `<i>${w}</i>` : ''}${esc(name)}</div><p class="eb-sub">${sub}</p>
