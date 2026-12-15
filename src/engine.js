@@ -382,8 +382,21 @@ const EM = (() => {
       locked: false, w: statWorld, at: Date.now(),
     };
   }
+  // 자동 정리: 고른 등급의 1단계 펫이어도 (12/15) 빈 장착 칸이 있거나 장착한 펫 중 가장 약한 것보다 수익이 높으면 남김
+  //  — 예전엔 환생 뒤(펫 1마리)·끝판(전 등급 자동 정리)에 알을 깨도 전부 팔려 팀을 다시 못 꾸렸음
+  //  장착 칸이 다 찼는데 더 센 펫이 나오면 가장 약한 장착 펫(최애·잠금 빼고)과 바꿔 낌(_autoSwap) — 그래야 가방이 안 참
+  function autoSellWeakest(s) {
+    let worst = null, wc = Infinity;
+    for (const q of equippedPets(s)) { if (q.uid === s.favoriteUid || q.locked) continue; const c = petCps(q); if (c < wc) { wc = c; worst = q; } }
+    return { worst, wc };
+  }
   function shouldAutoSell(s, pet) {
-    return pet.tier === 'e1' && !!(s.settings.autoSell && s.settings.autoSell[pet.grade]);
+    s._autoSwap = null;
+    if (pet.tier !== 'e1' || !(s.settings.autoSell && s.settings.autoSell[pet.grade])) return false;
+    if (s.equippedPetIds.length < slotCount(s)) return false;
+    const { worst, wc } = autoSellWeakest(s);
+    if (worst && petCps(pet) > wc) { s._autoSwap = worst.uid; return false; }
+    return true;
   }
   function sellValue(p) { return Math.floor(WORLDS[p.w - 1].price * CONFIG.SELL_RATE * TIER_BY[p.tier].mult); }
 
@@ -411,7 +424,9 @@ const EM = (() => {
     } else {
       s.inventory.push(pet);
       if (s.equippedPetIds.length < slotCount(s)) s.equippedPetIds.push(pet.uid);
+      else if (s._autoSwap) { const i = s.equippedPetIds.indexOf(s._autoSwap); if (i >= 0) s.equippedPetIds[i] = pet.uid; }
     }
+    s._autoSwap = null;
     if (rank >= 3) {
       const G = GRADE_BY[grade];
       const pct = fmtPct(table[grade] / 100);

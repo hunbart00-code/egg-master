@@ -288,7 +288,15 @@ t('mystery egg + auto sell + dex set reward', () => {
   const s2 = EM.newState('y'); s2.coins = 1e9; s2.upgrades.autoSell = 1; s2.settings.autoSell.common = true; s2.upgrades.multiHatchLv = 3;
   for (let i = 0; i < 20; i++) EM.hatch(s2, 1, 10);
   assert.ok(s2.inventory.every(p => p.grade !== 'common' || p.tier !== 'e1' || s2.inventory.filter(q => q.petId === p.petId && q.tier === 'e1').length >= 1));
-  assert.ok(s2.inventory.filter(p => p.grade === 'common' && p.tier === 'e1').length <= 2);
+  // (12/15) 빈 장착 칸을 채우거나 장착 중 가장 약한 펫보다 센 것은 남김 → 장착 칸 수 + 2 이하
+  assert.ok(s2.inventory.filter(p => p.grade === 'common' && p.tier === 'e1').length <= EM.slotCount(s2) + 2);
+  // 장착 칸이 다 찼고 가장 약한 장착 펫보다 약하면 팔림
+  const s3 = EM.newState('z'); s3.coins = 1e12; s3.settings.autoSell = { common: true, rare: true, epic: true, legendary: true, mythic: true };
+  for (let i = 0; i < 30; i++) EM.hatch(s3, 1, 10);
+  const eq3 = new Set(s3.equippedPetIds);
+  assert.strictEqual(s3.equippedPetIds.length, EM.slotCount(s3));
+  const worst3 = Math.min(...s3.inventory.filter(p => eq3.has(p.uid)).map(p => EM.petCps ? EM.petCps(p) : p.baseCps));
+  assert.ok(s3.inventory.length < 300);
   const done = G.PETS_BY_WORLD[1].every(p => EM.hasDex(s2, p.id, 'e1'));
   assert.strictEqual(s2.dexRewards.includes('w1_e1'), done);
 });

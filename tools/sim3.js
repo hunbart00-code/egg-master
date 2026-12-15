@@ -6,6 +6,7 @@ const G = require('../test/load')();
 const { EM, CT, CONFIG, WORLDS, UPGRADES, PETS } = G;
 const NOCONTENT = process.argv.includes('--base');
 if (process.env.CAP) CONFIG.UNLOCK_CAP_SEC = +process.env.CAP * 3600;
+if (process.env.LAST_EXIT) CONFIG.LAST_EXIT = +process.env.LAST_EXIT;
 if (process.env.GEM_COST) Object.assign(CONFIG.GEM_COST, JSON.parse(process.env.GEM_COST));   // 시험용: GEM_COST='{"egg":0.05}'
 
 const PROFILES = {
@@ -40,7 +41,7 @@ function run(P) {
     for (const e of s.exp.slice()) { const r = CT.expClaim(s, e.id, wall + 1, rnd); if (r.ok) { add.gems += r.got.gems || 0; add.keys += r.got.keys || 0; } }
     for (let k = 0; k < 3; k++) { const busy = CT.expBusy(s), eq = new Set(s.equippedPetIds); const c = s.inventory.filter(p => !busy.has(p.uid) && !eq.has(p.uid)).sort((a, b) => EM.petAtk(b) - EM.petAtk(a)).slice(0, 3); if (!c.length || !CT.expSend(s, s.unlockedWorld, 240, c.map(p => p.uid), wall).ok) break; }
   }
-  s.settings.autoSell = { common: true, rare: true, epic: true, legendary: true };   // 12/15 전설 자동 정리 추가
+  s.settings.autoSell = { common: true, rare: true, epic: true, legendary: true, mythic: true };   // 12/15 전설 자동 정리 추가
   let wall = 0, act = 0;           // 실제 시각(ms), 게임한 시간(ms)
   s._lastTick = 0; s.lastActiveAt = 0;
   const bank = G.DEFAULT_QUESTIONS;
@@ -79,7 +80,7 @@ function run(P) {
           const keep = nw <= WORLDS.length ? EM.unlockGems(s, nw) : 0;
           const n = [100, 10, 1].find(m => W.price * m <= s.coins * 0.9 && EM.gemCost('egg', m) <= s.gems - keep);
           if (!n) break;
-          if (s.inventory.length + n > CONFIG.INVENTORY_MAX - 5) EM.sellPets(s, EM.bulkSellTargets(s, ['common', 'rare', 'epic', 'legendary']));
+          if (s.inventory.length + n > CONFIG.INVENTORY_MAX - 5) EM.sellPets(s, EM.bulkSellTargets(s, ['common', 'rare', 'epic', 'legendary', 'mythic']));
           if (!EM.hatch(s, s.unlockedWorld, n, wall).ok) break;
         }
       }
@@ -112,13 +113,13 @@ function run(P) {
         for (let w = 1; w <= s.unlockedWorld; w++) {
           const n = (s.bt.stage[w] || 0) + 1; if (n > CT.STAGE_N) continue;
           const B = CT.newBattle(s, team(), CT.stageFoes(w, n), 'stage', {});
-          if (CT.quick(B, rnd, 3)) { const r = CT.stageWin(s, w, n); add.gems += r.got.gems || 0; add.keys += r.got.keys || 0; add.stage += 1; }
+          if (CT.quick(B, rnd, 3)) { const r = CT.stageWin(s, w, n); add.gems += r.got.gems || 0; add.keys += r.got.keys || 0; add.stage += 1; if (w === WORLDS.length) (s._last = s._last || []).push(n + '@' + H(act)); }
           break;
         }
       }
     }
-    if (process.env.DUMP_W && s.unlockedWorld >= +process.env.DUMP_W && !s._dumped) {   // 화면 시험용: 그 월드에 닿은 학생 저장을 /tmp/dump_wN.json 으로
-      s._dumped = 1; require('fs').writeFileSync('/tmp/dump_w' + process.env.DUMP_W + '.json', JSON.stringify(s)); console.log('저장', H(act), 'h', EM.fmt(s.coins), EM.fmt(EM.idleCps(s, wall))); process.exit(0);
+    if (((process.env.DUMP_W && s.unlockedWorld >= +process.env.DUMP_W) || (process.env.DUMP_H && act >= +process.env.DUMP_H * 3600e3)) && !s._dumped) {   // 화면 시험용: 그 월드에 닿은 학생 저장을 /tmp/dump_wN.json 으로
+      s._dumped = 1; require('fs').writeFileSync(process.env.DUMP_H ? '/tmp/dump_h' + process.env.DUMP_H + '.json' : '/tmp/dump_w' + process.env.DUMP_W + '.json', JSON.stringify(s)); console.log('저장', H(act), 'h', EM.fmt(s.coins), EM.fmt(EM.idleCps(s, wall))); process.exit(0);
     }
     act += 1000; wall += 1000; sessLeft -= 1000;
     if (sessLeft <= 0) { wall += P.gapH * 3600e3; EM.applyOffline(s, wall); s._lastTick = wall; sessLeft = P.sess * 60e3; sessionStart(); }
@@ -128,6 +129,7 @@ function run(P) {
   console.log('환생:', rebirths.join(' ') || '없음');
   if (s._ua) console.log('코인 때문에 기다린 시간(퀴즈 관문 넘은 뒤 → 열 때까지):', Object.entries(s._ua).map(([w, u]) => `W${w} ${H(u.wait || 0)}h(해금비=수익 ${(u.fee / Math.max(1, u.cps) / 3600).toFixed(1)}시간치, 새 알 1개=${Math.round(u.egg || 0)}초)`).join(' · '));
   marks.forEach(m => console.log(' ', m));
+  if (s._last) console.log('  마지막 월드 스테이지 깬 때:', s._last.join(' '));
   if (s._st) console.log('  다음 월드 열 때 그 월드 스테이지:', [...new Set(s._st)].slice(0, 14).join(' '));
   if (s._pw) Object.entries(s._pw).forEach(([w, t]) => console.log('  W' + w + ':' + t.split(' ').slice(0, 7).join(' ')));
   console.log(`통계: 부화 ${s.stats.hatched} · 진화 ${s.stats.evolved || 0}(실패 ${s.stats.evoFailed || 0}) · 합성 ${s.stats.fused || 0} · 정답 ${s.totalSolved} · 유물 ${EM.relicCount(s)}종 · 남은 보석 ${Math.round(s.gems)} · 환생 ${s.rebirthCount}`);

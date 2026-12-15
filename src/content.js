@@ -307,7 +307,8 @@ const CT = (() => {
   // 그 월드에 처음 들어온 학생의 팀 전투력 ÷ (그 월드 희귀 1단계 3마리) — node tools/sim3.js --base --pow 로 잰 값
   const WORLD_POW = [0.5, 220, 1.2e4, 1.3e4, 2.9e4, 3.7e4, 4.3e4, 5e4, 5.5e4, 5.8e4, 5.8e4, 5.8e4, 5.8e4, 5.8e4, 6e4];   // 11~15: sim3 --base --pow 로 잰 들어올 때 힘 4.5e4~6e4
   const enterPow = w => refAtk(w) * 3 * WORLD_POW[w - 1];
-  const exitPow = w => (w < WORLDS.length ? enterPow(w + 1) : enterPow(WORLDS.length) * 25);
+  // 마지막 월드의 끝 힘: 예전 10월드가 끝일 때 ×25 그대로였더니 15월드 스테이지 6~10은 궁극·초월 팀으로도 못 깸(필요 힘이 팀의 8~28배) → ×LAST_EXIT (12/15)
+  const exitPow = w => (w < WORLDS.length ? enterPow(w + 1) : enterPow(WORLDS.length) * (CONFIG.LAST_EXIT || 3));
   const STAGE_N = 10, STAGE_LO = 0.35, STAGE_HI = 0.55;   // 1스테이지 = 들어올 때 힘의 35%, 10스테이지(보스) = 다음 월드 갈 때 힘의 55%
   const stagePow = (w, n) => { const a = enterPow(w) * STAGE_LO, b = exitPow(w) * STAGE_HI; return a * Math.pow(b / a, (n - 1) / (STAGE_N - 1)); };
   function stageFoes(w, n) {

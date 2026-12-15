@@ -1087,22 +1087,23 @@ function renderPetVisual(pet, opt = {}) {
     }, RM || !H.anim ? (RM ? 0 : 260) : 1150);
   }
   // 자동 정리: 고른 등급의 1단계 펫은 도감에 이미 있으면 부화하자마자 코인으로(새 펫·2·3단계는 그대로)
-  const AUTO_G = ['common', 'rare', 'epic', 'legendary'];
+  const AUTO_G = ['common', 'rare', 'epic', 'legendary', 'mythic'];   // 12/15 신화 추가(끝판에 가방이 신화 1단계로 꽉 차 부화가 멈췄음)
   function autoCleanRow() {
     const a = S.settings.autoSell || {};
     return `<div class="card auto-clean"><h3>${ico('icons/broom', '🧹', 20)} 자동 정리</h3><div class="filters">${AUTO_G.map(g => `<button class="fchip g g-${g} ${a[g] ? 'on' : ''}" data-act="autoClean" data-g="${g}">${GRADE_BY[g].name}</button>`).join('')}</div></div>`;
   }
   function openBagFull(retry) {
     const uids = EM.bulkSellTargets(S, ['common', 'rare']), uidsE = EM.bulkSellTargets(S, ['common', 'rare', 'epic']);
-    const uidsL = EM.bulkSellTargets(S, ['common', 'rare', 'epic', 'legendary']);
+    const uidsL = EM.bulkSellTargets(S, ['common', 'rare', 'epic', 'legendary']), uidsM = EM.bulkSellTargets(S, ['common', 'rare', 'epic', 'legendary', 'mythic']);
     const sum = l => l.reduce((a, u) => a + EM.sellValue(EM.getPet(S, u)), 0);
-    const nE = uidsE.length - uids.length, nL = uidsL.length - uidsE.length;
+    const nE = uidsE.length - uids.length, nL = uidsL.length - uidsE.length, nM = uidsM.length - uidsL.length;
     UI.bagRetry = retry || null;
     openModal(`<h2>🎒 가방이 꽉 찼어요</h2>${uids.length ? `<p style="font-size:18px;text-align:center;margin:10px 0">일반·희귀 ${uids.length}마리 → ${COIN} ${fmt(sum(uids))}</p>
       <div class="modal-acts col"><button class="btn btn-orange" data-act="bagClean" data-auto="1">정리하고 앞으로 자동 정리</button>
       <button class="btn btn-blue" data-act="bagClean">이번만 정리</button></div>` : ''}${nE ? `<p style="font-size:18px;text-align:center;margin:14px 0 10px">영웅 ${nE}마리도 정리하시겠습니까?<br><small>${uids.length ? '일반·희귀 포함 ' + uidsE.length + '마리 → ' : ''}${COIN} ${fmt(sum(uidsE))}</small></p>
       <div class="modal-acts col"><button class="btn btn-purple" data-act="bagClean" data-auto="1" data-epic="1">동의 (영웅도 자동 정리)</button></div>` : ''}${nL ? `<p style="font-size:18px;text-align:center;margin:14px 0 10px">전설 ${nL}마리도 정리하시겠습니까?<br><small>장착·최애·잠금·진화한 펫은 빼고 ${uidsL.length}마리 → ${COIN} ${fmt(sum(uidsL))}</small></p>
-      <div class="modal-acts col"><button class="btn btn-gold" data-act="bagClean" data-auto="1" data-epic="1" data-leg="1">동의 (전설도 자동 정리)</button></div>` : ''}${!uids.length && !nE && !nL ? '<p style="text-align:center;margin:10px 0">정리할 펫이 없어요</p>' : ''}
+      <div class="modal-acts col"><button class="btn btn-gold" data-act="bagClean" data-auto="1" data-epic="1" data-leg="1">동의 (전설도 자동 정리)</button></div>` : ''}${nM ? `<p style="font-size:18px;text-align:center;margin:14px 0 10px">신화 ${nM}마리도 정리하시겠습니까?<br><small>장착·최애·잠금·진화한 펫은 빼고 ${uidsM.length}마리 → ${COIN} ${fmt(sum(uidsM))}</small></p>
+      <div class="modal-acts col"><button class="btn btn-pink" data-act="bagClean" data-auto="1" data-epic="1" data-leg="1" data-myth="1">동의 (신화도 자동 정리)</button></div>` : ''}${!uids.length && !nE && !nL && !nM ? '<p style="text-align:center;margin:10px 0">정리할 펫이 없어요</p>' : ''}
       <div class="modal-acts col"><button class="btn btn-gray" data-act="close">닫기</button></div>`, { name: 'bagfull' });
   }
   function doHatch(w, count) {
@@ -1923,7 +1924,7 @@ function renderPetVisual(pet, opt = {}) {
     hatch: el => doHatch(+el.dataset.w, +el.dataset.n || S.settings.hatchCount),
     autoClean: el => { const a = S.settings.autoSell || (S.settings.autoSell = {}); a[el.dataset.g] = !a[el.dataset.g]; save(); renderPanel(); },
     bagClean: el => {
-      const gs = el.dataset.leg ? ['common', 'rare', 'epic', 'legendary'] : el.dataset.epic ? ['common', 'rare', 'epic'] : ['common', 'rare'];
+      const gs = el.dataset.myth ? ['common', 'rare', 'epic', 'legendary', 'mythic'] : el.dataset.leg ? ['common', 'rare', 'epic', 'legendary'] : el.dataset.epic ? ['common', 'rare', 'epic'] : ['common', 'rare'];
       const r = EM.sellPets(S, EM.bulkSellTargets(S, gs));
       if (el.dataset.auto) { const a = S.settings.autoSell || (S.settings.autoSell = {}); gs.forEach(g => { a[g] = true; }); }
       closeModal(); commit();
