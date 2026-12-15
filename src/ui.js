@@ -2344,10 +2344,34 @@ function renderPetVisual(pet, opt = {}) {
     if (!storageOK) setTimeout(() => toast('⚠️ 이 화면에서는 자동 저장이 안 돼요. 설정 → 저장 코드로 백업하세요', 'bad', 5000), 800);
     showLogin();
     if (Auth.hasCloud()) Auth.connect().then(() => { if ($('#loginRoot')) renderLogin(); });
+    if (MATE) mateEgg();
+  }
+  /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감(학급 5-2).
+     이미 계정이 있으면 처음 한 번만 원래 비밀번호 4자리 → 그다음부터 자동 */
+  async function mateEgg() {
+    const w = MATE.who(); if (!w) return;
+    const cls = w.grade + '-' + w.cls, no = w.no;
+    Login.cls = cls; Login.no = String(no); Login.mode = 'in'; Login.pin = ''; Login.msg = '⏳ 기록을 불러오는 중…'; Login.busy = true; renderLogin();
+    let key = MATE.key('egg'), r = null;
+    if (key) r = await Auth.login({ cls, no, pin: key });
+    else {
+      key = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+      await MATE.setKey('egg', key);
+      r = await Auth.signup({ cls, no, name: String(w.nick || (no + '번')).slice(0, 12), pin: key });
+      if (!r.ok && r.reason !== 'exists') r = await Auth.login({ cls, no, pin: key });
+    }
+    Login.busy = false; Login.msg = '';
+    if (r && r.ok) { startGame(); return; }
+    Login.mode = 'in'; Login.cls = cls; Login.no = String(no); Login.pin = '';
+    if (r && (r.reason === 'exists' || r.reason === 'wrong')) mateLink = { cls, no };
+    else Login.msg = LOGIN_MSG.offline;
+    renderLogin();
   }
 
   /* ---------------- 로그인 ---------------- */
   const Login = { mode: 'in', cls: '', no: '', name: '', pin: '', msg: '', busy: false };
+  const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
+  let mateLink = null;
   const LOGIN_MSG = {
     cls: '학급 코드를 적어 주세요', no: '번호(1~99)를 적어 주세요', name: '이름을 적어 주세요', pin: '비밀번호 숫자 4개를 눌러 주세요',
     exists: '이미 있는 번호예요. [로그인]으로 들어가 주세요',
@@ -2459,12 +2483,14 @@ function renderPetVisual(pet, opt = {}) {
     if (Login.mode === 'tin' || Login.mode === 'tup') { teacherGo(); return; }
     const up = Login.mode === 'up';
     Login.busy = true;
+    const pinUsed = Login.pin;
     const old = $('#lgOld');
     Login.msg = '⏳ 기록을 불러오는 중…'; renderLogin(); Login.msg = '';
     const r = up
       ? await Auth.signup({ cls: Login.cls, no: Login.no, name: Login.name, pin: Login.pin, useOld: !!(old && old.checked) })
       : await Auth.login({ cls: Login.cls, no: Login.no, pin: Login.pin });
     Login.busy = false;
+    if (r.ok && MATE && mateLink && !up && String(Login.no) === String(mateLink.no)) { MATE.setKey('egg', pinUsed); mateLink = null; }
     if (!r.ok) {
       Login.msg = LOGIN_MSG[r.reason] || '다시 해 볼까요?';
       Login.pin = '';
