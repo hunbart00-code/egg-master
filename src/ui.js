@@ -2351,7 +2351,8 @@ function renderPetVisual(pet, opt = {}) {
   async function mateEgg() {
     const w = MATE.who(); if (!w) return;
     const cls = w.grade + '-' + w.cls, no = w.no;
-    Login.cls = cls; Login.no = String(no); Login.mode = 'in'; Login.pin = ''; Login.msg = '⏳ 기록을 불러오는 중…'; Login.busy = true; renderLogin();
+    const put = () => { const c = $('#lgCls'), n = $('#lgNo'); if (c) c.value = cls; if (n) n.value = String(no); Login.cls = cls; Login.no = String(no); };
+    Login.mode = 'in'; Login.pin = ''; Login.msg = '⏳ 기록을 불러오는 중…'; Login.busy = true; put(); renderLogin();
     let key = MATE.key('egg'), r = null;
     if (key) r = await Auth.login({ cls, no, pin: key });
     else {
@@ -2362,9 +2363,9 @@ function renderPetVisual(pet, opt = {}) {
     }
     Login.busy = false; Login.msg = '';
     if (r && r.ok) { startGame(); return; }
-    Login.mode = 'in'; Login.cls = cls; Login.no = String(no); Login.pin = '';
+    Login.mode = 'in'; Login.pin = ''; put();
     if (r && (r.reason === 'exists' || r.reason === 'wrong')) mateLink = { cls, no };
-    else Login.msg = LOGIN_MSG.offline;
+    else Login.msg = LOGIN_MSG[r && r.reason] || LOGIN_MSG.offline;
     renderLogin();
   }
 
