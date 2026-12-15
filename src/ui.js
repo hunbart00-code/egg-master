@@ -2353,6 +2353,8 @@ function renderPetVisual(pet, opt = {}) {
     const cls = w.grade + '-' + w.cls, no = w.no;
     const put = () => { const c = $('#lgCls'), n = $('#lgNo'); if (c) c.value = cls; if (n) n.value = String(no); Login.cls = cls; Login.no = String(no); };
     Login.mode = 'in'; Login.pin = ''; Login.msg = '⏳ 기록을 불러오는 중…'; Login.busy = true; put(); renderLogin();
+    if (Auth.hasCloud()) { try { await Promise.race([Auth.connect(), new Promise(r => setTimeout(r, 12000))]); } catch (e) { } }
+    put();
     let key = MATE.key('egg'), r = null;
     if (key) r = await Auth.login({ cls, no, pin: key });
     else {
@@ -2366,7 +2368,7 @@ function renderPetVisual(pet, opt = {}) {
     Login.mode = 'in'; Login.pin = ''; put();
     if (r && (r.reason === 'exists' || r.reason === 'wrong')) mateLink = { cls, no };
     else Login.msg = LOGIN_MSG[r && r.reason] || LOGIN_MSG.offline;
-    renderLogin();
+    renderLogin(); setTimeout(() => { if ($('#loginRoot') && !Auth.user) { put(); renderLogin(); } }, 1500);
   }
 
   /* ---------------- 로그인 ---------------- */
