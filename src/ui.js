@@ -2749,7 +2749,13 @@ function renderPetVisual(pet, opt = {}) {
     const up = Login.mode === 'tup';
     const pw = ($('#lgPw') || {}).value || '', pw2 = ($('#lgPw2') || {}).value || '';
     Login.busy = true;
-    const r = up ? await Auth.teacherSignup({ cls: Login.cls, name: '선생님', pw, pw2 }) : await Auth.teacherLogin({ cls: Login.cls, pw });
+    let r = up ? await Auth.teacherSignup({ cls: Login.cls, name: '선생님', pw, pw2 }) : await Auth.teacherLogin({ cls: Login.cls, pw });
+    let use = pw;
+    // 12/20 선생님 초기 비밀번호 000000: 계정이 없거나 000000으로 들어오면 새 비밀번호를 정하는 창
+    if (!up && window.TPW && pw === TPW.INIT) {
+      if (!r.ok && r.reason === 'tnone') { use = await TPW.ask(); r = await Auth.teacherSignup({ cls: Login.cls, name: '선생님', pw: use, pw2: use }); }
+      else if (r.ok && !(r.teacher && r.teacher.master)) { use = await TPW.ask(); const c = await Auth.teacherChangePw(pw, use, use); if (!c.ok) r = c; }
+    }
     Login.busy = false;
     if (!r.ok) {
       Login.msg = LOGIN_MSG[r.reason] || '다시 해 볼까요?';
@@ -2758,7 +2764,7 @@ function renderPetVisual(pet, opt = {}) {
       return;
     }
     Login.msg = '';
-    if (MATE_T) MATE_T.setTKey('egg', pw);
+    if (MATE_T) MATE_T.setTKey('egg', use);
     const root = $('#loginRoot'); if (root) root.remove();
     UI.tTab = 'students'; UI.rosterResult = null;
     openTeacherDash();
