@@ -265,6 +265,11 @@ const Auth = (() => {
       else if (r.off || r.err) unread = true;        // 온라인을 못 읽음 → 첫 온라인 저장 전에 다시 확인
     }
     if (remote) {                                   // 온라인 계정이 있으면 그 비밀번호가 기준
+      if (remote.pin == null) {                     // 선생님이 비밀번호를 초기화함 → 지금 넣은 6자리가 새 비밀번호
+        if (legacy) return { ok: false, reason: 'pin' };
+        if (!(await cloudSet(cls, no, { pin: h }))) return { ok: false, reason: 'offline' };
+        remote.pin = h;
+      }
       if (remote.pin !== h) return { ok: false, reason: 'wrong' };
       acc = { cls, no, name: remote.name || (acc && acc.name) || `${no}번`, pin: h, created: remote.createdAt || Date.now(), last: Date.now() };
       putAccount(acc);
@@ -283,6 +288,7 @@ const Auth = (() => {
       remoteBest = remote.best && remote.best.save ? progOfRaw(remote.best.save) : (remote.save ? progOfRaw(remote.save) : [-1, -1]);
     } else {
       if (!acc) return { ok: false, reason: unread ? 'offline' : 'none' };
+      if (acc.pin == null && !legacy && !unread) acc.pin = h;   // 초기화된 이 기기 계정
       if (acc.pin !== h) return { ok: false, reason: 'wrong' };
       // 온라인을 못 읽었고 이 기기에 기록도 없으면 새로 시작하지 않음(빈 기록이 진짜 기록을 덮지 않게)
       if (unread && !ls.raw(saveKey(cls, no)) && !ls.raw(bestKey(cls, no))) return { ok: false, reason: 'offline' };
@@ -651,8 +657,9 @@ const Auth = (() => {
   }
 
   /* ---------- 교사 도구 ---------- */
-  async function resetPin(cls, no, pin = '000000') {
-    const h = await hashPin(cls, no, pin);
+  // 12/20: 초기화 = 비밀번호를 지움 → 학생이 다음에 넣는 6자리가 새 비밀번호 (pin 을 주면 그 비밀번호로 정함)
+  async function resetPin(cls, no, pin = null) {
+    const h = pin == null ? null : await hashPin(cls, no, pin);
     const a = accounts()[keyOf(cls, no)]; if (a) { a.pin = h; putAccount(a); }
     if (fbConfig()) await cloudSet(cls, no, { pin: h });
     return true;

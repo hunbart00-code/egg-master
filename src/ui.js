@@ -2146,7 +2146,12 @@ function renderPetVisual(pet, opt = {}) {
       if (r.ok && UI.sd) openStudentDetail(UI.sd.no, UI.sd.name);
     },
     sdWrong: el => { if (UI.sd) { UI.sd.wrong = el.dataset.v === '1'; paintStudentDetail(); } },
-    accReset: async el => { await Auth.resetPin(el.dataset.cls, +el.dataset.no, '000000'); toast(`${el.dataset.no}번 비밀번호를 000000으로 바꿨어요`, 'good'); renderTeacher(); },
+    accReset: async el => {
+      const key = el.dataset.cls + '|' + el.dataset.no;
+      if (UI.accResetArm !== key) { UI.accResetArm = key; toast('한 번 더 누르면 비밀번호를 초기화해요', 'bad'); return; }
+      UI.accResetArm = null; await Auth.resetPin(el.dataset.cls, +el.dataset.no);
+      toast(`${el.dataset.no}번 비밀번호를 초기화했어요. 다음에 들어올 때 새로 정해요`, 'good'); renderTeacher();
+    },
     accDel: el => {
       if (UI.accDelArm !== el.dataset.key) { UI.accDelArm = el.dataset.key; toast('한 번 더 누르면 이 기기에서 지워져요', 'bad'); return; }
       UI.accDelArm = null; Auth.removeLocal(el.dataset.cls, +el.dataset.no); toast('지웠어요'); renderTeacher();
@@ -2895,7 +2900,7 @@ function renderPetVisual(pet, opt = {}) {
           ${list.length ? '' : `<div class="card tdash-empty"><b>👋 아직 등록된 학생이 없어요</b><span>번호와 이름만 붙여넣으면 반 전체 계정이 한 번에 만들어져요.</span><button class="btn" data-act="tTab" data-v="roster">📝 학생 등록하러 가기</button></div>`}
           <div class="ttable" ${list.length ? '' : 'hidden'}><div class="tt-h">${hb('no', '번호')}<span>이름</span>${hb('solved', '정답')}<span>도감</span>${hb('world', '월드')}${hb('seen', '최근 접속')}<span></span></div>
           ${list.length ? list.map(a => `<div class="tt-r"><b>${a.no}</b><button class="tt-nm" data-act="tStu" data-no="${a.no}" data-name="${esc(a.name || '')}">${esc(a.name || '')}<small>${a.here ? '💾' : ''}</small><i>보기 ›</i></button><span>${a.sum ? a.sum.solved || 0 : '-'}</span><span>${a.sum ? a.sum.dex || 0 : '-'}</span><span>${a.sum ? a.sum.world || 1 : '-'}</span>${a.now ? '<span class="tt-seen on">🟢 지금 접속 중</span>' : `<span class="tt-seen${a.err ? ' bad' : ''}" title="${a.last ? esc(ago(a.last)) : ''}">${a.err ? '⚠️' : ''}${stamp(a.last)}</span>`}
-            <span class="tt-btn"><button class="btn btn-white sm" data-act="accReset" data-cls="${esc(t.cls)}" data-no="${a.no}">0000으로</button>${a.here ? `<button class="btn btn-red sm" data-act="accDel" data-key="${esc(t.cls + '|' + a.no)}" data-cls="${esc(t.cls)}" data-no="${a.no}">지우기</button>` : ''}</span></div>`).join('') : ''}</div>
+            <span class="tt-btn"><button class="btn btn-white sm" data-act="accReset" data-cls="${esc(t.cls)}" data-no="${a.no}">비밀번호 초기화</button>${a.here ? `<button class="btn btn-red sm" data-act="accDel" data-key="${esc(t.cls + '|' + a.no)}" data-cls="${esc(t.cls)}" data-no="${a.no}">지우기</button>` : ''}</span></div>`).join('') : ''}</div>
           <p class="note">이름을 누르면 능력치·푼 문제를 볼 수 있어요. 제목(번호·정답·월드·최근 접속)을 누르면 그 순서로 줄을 세워요. 🟢 = 지금 게임 화면을 보고 있는 학생(3분 안). 💾 이 기기에도 있는 계정. 비밀번호를 잊은 학생은 [0000으로].</p>`;
       };
       body = draw(null, Auth.hasCloud() ? '⏳ 온라인 학생 목록 불러오는 중…' : '');
