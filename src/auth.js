@@ -410,7 +410,7 @@ const Auth = (() => {
       const r = await cloudClassGet(cls);
       if (r.data && r.data.teacher) { t = { name: r.data.teacher.name, pw: r.data.teacher.pw, created: r.data.createdAt || Date.now() }; const all = teachers(); all[cls] = t; ls.set(TEACH_KEY, all); }
     }
-    const master = !!CONFIG.TEACHER_PIN && pw === CONFIG.TEACHER_PIN;   // 관리자 비밀번호(비밀번호를 잊었을 때)
+    const master = BAN.home && !!CONFIG.TEACHER_PIN && pw === CONFIG.TEACHER_PIN;   // 관리자 비밀번호(비밀번호를 잊었을 때) — 다른 학교 칸에서는 안 됨
     if (!t && !master) return { ok: false, reason: 'tnone' };
     if (!master && t.pw !== await hashPw(cls, pw)) return { ok: false, reason: 'twrong' };
     teacher = { cls, name: t ? t.name : '선생님', master };
