@@ -2388,7 +2388,7 @@ function renderPetVisual(pet, opt = {}) {
     Login.mode = last && last.cls ? 'in' : 'up';
     let dcls = ''; try { dcls = localStorage.getItem('eggMaster_defaultClass') || ''; } catch (e) { dcls = ''; }
     Login.cls = last && last.cls ? last.cls : (dcls || CONFIG.DEFAULT_CLASS || '');
-    if (!BAN.home) Login.cls = BAN.key;   // 다른 학교 반: 학급 코드는 주소의 반
+    if (!BAN.home) Login.cls = BAN.cls;   // 다른 학교 반: 학급 코드는 주소의 반
     Login.no = last ? String(last.no) : '';
     Login.name = ''; Login.pin = ''; Login.msg = '';
     let root = $('#loginRoot');
