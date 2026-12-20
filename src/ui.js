@@ -2358,7 +2358,12 @@ function renderPetVisual(pet, opt = {}) {
     Login.mode = 'tin'; Login.msg = ''; put(); renderLogin();
     if (Auth.hasCloud()) { try { await Promise.race([Auth.connect(), new Promise(r => setTimeout(r, 12000))]); } catch (e) { } }
     put(); renderLogin(); put();
-    const k = MATE_T.tKey('egg'), p = $('#lgPw'); if (/^\d{6}$/.test(k || '') && p) { p.value = k; teacherGo(); }
+    // 12/20: 메이트가 기억한 번호가 틀리면 지우고, 초기 비밀번호 000000(또는 아직 계정 없음)이면 바로 새 비밀번호 정하기
+    const k = MATE_T.tKey('egg'), p = $('#lgPw'); if (!p) return;
+    let use = null;
+    if (/^\d{6}$/.test(k || '')) { const r = await Auth.teacherLogin({ cls: Login.cls, pw: k }); if (r.ok) use = k; else if (r.reason !== 'offline') MATE_T.setTKey('egg', ''); }
+    if (!use && window.TPW) { const r = await Auth.teacherLogin({ cls: Login.cls, pw: TPW.INIT }); if (r.ok || r.reason === 'tnone') use = TPW.INIT; }
+    if (use) { p.value = use; teacherGo(); } else p.focus();
   }
   /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감(학급 5-2).
      이미 계정이 있으면 처음 한 번만 원래 비밀번호 4자리 → 그다음부터 자동 */
