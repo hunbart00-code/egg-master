@@ -2348,9 +2348,11 @@ function renderPetVisual(pet, opt = {}) {
   }
   /* 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억 */
   async function mateTeach() {
-    const t = MATE_T.teacher(); Login.mode = 'tin'; Login.cls = (t && t.grade || 5) + '-' + (t && t.cls || 2); Login.msg = ''; renderLogin();
+    const t = MATE_T.teacher(), cls = (t && t.grade || 5) + '-' + (t && t.cls || 2);
+    const put = () => { const c = $('#lgCls'); if (c) c.value = cls; Login.cls = cls; };   // 그리기 전에 칸 값을 다시 읽으므로 칸에도 넣음
+    Login.mode = 'tin'; Login.msg = ''; put(); renderLogin();
     if (Auth.hasCloud()) { try { await Promise.race([Auth.connect(), new Promise(r => setTimeout(r, 12000))]); } catch (e) { } }
-    renderLogin();
+    put(); renderLogin(); put();
     const k = MATE_T.tKey('egg'), p = $('#lgPw'); if (/^\d{6}$/.test(k || '') && p) { p.value = k; teacherGo(); }
   }
   /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감(학급 5-2).
