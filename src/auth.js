@@ -224,7 +224,7 @@ const Auth = (() => {
     if (!cls) return { ok: false, reason: 'cls' };
     if (!no) return { ok: false, reason: 'no' };
     if (!name) return { ok: false, reason: 'name' };
-    if (!/^\d{4}$/.test(pin)) return { ok: false, reason: 'pin' };
+    if (!/^\d{6}$/.test(pin)) return { ok: false, reason: 'pin' };
     if (accounts()[keyOf(cls, no)]) return { ok: false, reason: 'exists' };
     const h = await hashPin(cls, no, pin);
     let online = false;
@@ -254,7 +254,8 @@ const Auth = (() => {
     cls = cleanCls(cls); no = cleanNo(no); pin = String(pin || '');
     if (!cls) return { ok: false, reason: 'cls' };
     if (!no) return { ok: false, reason: 'no' };
-    if (!/^\d{4}$/.test(pin)) return { ok: false, reason: 'pin' };
+    if (!/^(\d{4}|\d{6})$/.test(pin)) return { ok: false, reason: 'pin' };
+    const legacy = pin.length === 4;   // 예전 4자리 계정: 들어온 뒤 새 6자리로 바꿈
     const h = await hashPin(cls, no, pin);
     let acc = accounts()[keyOf(cls, no)];
     let remote = null, unread = false;
@@ -293,7 +294,7 @@ const Auth = (() => {
     startSession(); needCheck = unread;
     if (remote) noteLogin(cls, no, remote.logins);
     ls.set(LAST_KEY, { cls, no, name: acc.name });
-    return { ok: true, user };
+    return { ok: true, needNew: legacy, user };
   }
 
   /* 지금 접속 중(선생님 화면): 게임 화면이 보이는 동안 90초마다 seen 만 씀(기록은 안 건드림),
@@ -384,10 +385,9 @@ const Auth = (() => {
   const hashPw = (cls, pw) => hashPin(cls, 'teacher', pw);
   const hasTeacher = cls => !!teachers()[cleanCls(cls)];
   async function teacherSignup({ cls, name, pw, pw2 }) {
-    cls = cleanCls(cls); name = String(name || '').trim().slice(0, 12); pw = String(pw || '');
+    cls = cleanCls(cls); name = String(name || '').trim().slice(0, 12) || '선생님'; pw = String(pw || '');
     if (!cls) return { ok: false, reason: 'cls' };
-    if (!name) return { ok: false, reason: 'tname' };
-    if (pw.length < 4) return { ok: false, reason: 'pwshort' };
+    if (!/^\d{6}$/.test(pw)) return { ok: false, reason: 'pw6' };
     if (pw !== String(pw2 || '')) return { ok: false, reason: 'pwdiff' };
     if (teachers()[cls]) return { ok: false, reason: 'texists' };
     const h = await hashPw(cls, pw);
@@ -422,7 +422,7 @@ const Auth = (() => {
     const t = teachers()[teacher.cls];
     if (t && !teacher.master && t.pw !== await hashPw(teacher.cls, String(oldPw || ''))) return { ok: false, reason: 'twrong' };
     pw = String(pw || '');
-    if (pw.length < 4) return { ok: false, reason: 'pwshort' };
+    if (!/^\d{6}$/.test(pw)) return { ok: false, reason: 'pw6' };
     if (pw !== String(pw2 || '')) return { ok: false, reason: 'pwdiff' };
     const h = await hashPw(teacher.cls, pw);
     const all = teachers(); all[teacher.cls] = Object.assign({ name: teacher.name, created: Date.now() }, all[teacher.cls] || {}, { pw: h }); ls.set(TEACH_KEY, all);
@@ -434,7 +434,7 @@ const Auth = (() => {
 
   /* 학생 여러 명 한꺼번에 만들기: [{ no, name }] → 시작 비밀번호 */
   async function bulkCreate(cls, rows, pin) {
-    cls = cleanCls(cls); pin = /^\d{4}$/.test(String(pin || '')) ? String(pin) : '0000';
+    cls = cleanCls(cls); pin = /^\d{6}$/.test(String(pin || '')) ? String(pin) : '000000';
     const out = [];
     let remote = null;
     if (fbConfig()) { const l = await cloudList(cls); remote = new Set((l || []).map(a => a.no)); }
@@ -452,7 +452,7 @@ const Auth = (() => {
   /* 학생이 자기 비밀번호 바꾸기 */
   async function changePin(oldPin, newPin) {
     if (!user || user.teacherPlay) return { ok: false, reason: 'none' };
-    if (!/^\d{4}$/.test(String(newPin || ''))) return { ok: false, reason: 'pin' };
+    if (!/^\d{6}$/.test(String(newPin || ''))) return { ok: false, reason: 'pin' };
     const a = accounts()[keyOf(user.cls, user.no)];
     if (!a || a.pin !== await hashPin(user.cls, user.no, String(oldPin || ''))) return { ok: false, reason: 'wrong' };
     const h = await hashPin(user.cls, user.no, String(newPin));
@@ -651,7 +651,7 @@ const Auth = (() => {
   }
 
   /* ---------- 교사 도구 ---------- */
-  async function resetPin(cls, no, pin = '0000') {
+  async function resetPin(cls, no, pin = '000000') {
     const h = await hashPin(cls, no, pin);
     const a = accounts()[keyOf(cls, no)]; if (a) { a.pin = h; putAccount(a); }
     if (fbConfig()) await cloudSet(cls, no, { pin: h });

@@ -1598,7 +1598,7 @@ function renderPetVisual(pet, opt = {}) {
       <div class="field"><textarea id="importBox" placeholder="여기에 저장 코드를 붙여넣고 [불러오기]를 누르세요"></textarea></div>
       <button class="btn btn-orange sm" data-act="importSave">불러오기</button>
       ${u.teacherPlay ? `<h3 style="margin-top:14px">🧑‍🏫 선생님 테스트</h3><div id="teacherBox">${teacherTools()}</div><button class="btn btn-orange sm" data-act="tBack">🧑‍🏫 교사 화면으로</button>`
-        : `<h3 style="margin-top:14px">🔑 비밀번호 바꾸기</h3><div class="row"><input type="password" inputmode="numeric" maxlength="4" id="pinOld" placeholder="지금 번호" class="pin-in"><input type="password" inputmode="numeric" maxlength="4" id="pinNew" placeholder="새 번호" class="pin-in"><button class="btn btn-blue sm" data-act="changePin">바꾸기</button></div>
+        : `<h3 style="margin-top:14px">🔑 비밀번호 바꾸기</h3><div class="row"><input type="password" inputmode="numeric" maxlength="6" id="pinOld" placeholder="지금 번호" class="pin-in"><input type="password" inputmode="numeric" maxlength="6" id="pinNew" placeholder="새 번호" class="pin-in"><button class="btn btn-blue sm" data-act="changePin">바꾸기</button></div>
         <div class="row" style="margin-top:10px"><button class="btn btn-gray sm" data-act="toTeacher">🧑‍🏫 선생님 화면</button></div>`}
       <h3 style="margin-top:14px">⚠️ 처음부터</h3><button class="btn btn-red sm" data-act="resetAll">${UI.resetArm ? '정말요? 한 번 더 누르면 내 기록이 모두 지워져요' : '내 기록 처음부터 다시 하기'}</button>`, { name: 'settings', cls: 'wide' });
   }
@@ -2085,7 +2085,7 @@ function renderPetVisual(pet, opt = {}) {
     logout: () => doLogout(),
     changePin: async () => {
       const r = await Auth.changePin($('#pinOld').value, $('#pinNew').value);
-      if (!r.ok) return toast(r.reason === 'pin' ? '새 비밀번호는 숫자 4개예요' : '지금 비밀번호가 달라요', 'bad');
+      if (!r.ok) return toast(r.reason === 'pin' ? '새 비밀번호는 숫자 6개예요' : '지금 비밀번호가 달라요', 'bad');
       toast('🔑 비밀번호를 바꿨어요', 'good'); closeModal();
     },
     toTeacher: async () => { await doLogout(); Login.mode = Auth.hasTeacher(Login.cls) || Object.keys(Auth.localList()).length ? 'tin' : 'tup'; renderLogin(); },
@@ -2146,7 +2146,7 @@ function renderPetVisual(pet, opt = {}) {
       if (r.ok && UI.sd) openStudentDetail(UI.sd.no, UI.sd.name);
     },
     sdWrong: el => { if (UI.sd) { UI.sd.wrong = el.dataset.v === '1'; paintStudentDetail(); } },
-    accReset: async el => { await Auth.resetPin(el.dataset.cls, +el.dataset.no, '0000'); toast(`${el.dataset.no}번 비밀번호를 0000으로 바꿨어요`, 'good'); renderTeacher(); },
+    accReset: async el => { await Auth.resetPin(el.dataset.cls, +el.dataset.no, '000000'); toast(`${el.dataset.no}번 비밀번호를 000000으로 바꿨어요`, 'good'); renderTeacher(); },
     accDel: el => {
       if (UI.accDelArm !== el.dataset.key) { UI.accDelArm = el.dataset.key; toast('한 번 더 누르면 이 기기에서 지워져요', 'bad'); return; }
       UI.accDelArm = null; Auth.removeLocal(el.dataset.cls, +el.dataset.no); toast('지웠어요'); renderTeacher();
@@ -2358,10 +2358,14 @@ function renderPetVisual(pet, opt = {}) {
     let key = MATE.key('egg'), r = null;
     if (key) r = await Auth.login({ cls, no, pin: key });
     else {
-      key = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+      key = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
       await MATE.setKey('egg', key);
       r = await Auth.signup({ cls, no, name: String(w.nick || (no + '번')).slice(0, 12), pin: key });
       if (!r.ok && r.reason !== 'exists') r = await Auth.login({ cls, no, pin: key });
+    }
+    if (r && r.ok && r.needNew) {
+      const nk = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+      const c = await Auth.changePin(key, nk); if (c.ok) await MATE.setKey('egg', nk);
     }
     Login.busy = false; Login.msg = '';
     if (r && r.ok) { startGame(); return; }
@@ -2376,7 +2380,7 @@ function renderPetVisual(pet, opt = {}) {
   const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
   let mateLink = null;
   const LOGIN_MSG = {
-    cls: '학급 코드를 적어 주세요', no: '번호(1~99)를 적어 주세요', name: '이름을 적어 주세요', pin: '비밀번호 숫자 4개를 눌러 주세요',
+    cls: '학급 코드를 적어 주세요', no: '번호(1~99)를 적어 주세요', name: '이름을 적어 주세요', pin: '비밀번호 숫자 6개를 눌러 주세요', pw6: '비밀번호는 숫자 6자리예요',
     exists: '이미 있는 번호예요. [로그인]으로 들어가 주세요',
     offline: '인터넷 연결이 불안해서 기록을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요',
     nocls: '없는 학급 코드예요. 선생님께 받은 코드를 확인해 주세요',
@@ -2463,7 +2467,7 @@ function renderPetVisual(pet, opt = {}) {
           <label class="lg-f lg-no"><span>번호</span><input id="lgNo" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="3" value="${esc(Login.no)}"></label>
           ${up ? `<label class="lg-f lg-name"><span>이름</span><input id="lgName" maxlength="12" autocomplete="off" placeholder="게임에서 쓸 이름" value="${esc(Login.name)}"></label>` : ''}
         </div>
-        <div class="lg-pin"><span>${up ? '비밀번호 만들기 (숫자 4개)' : '비밀번호'}</span><div class="pin-dots">${[0, 1, 2, 3].map(i => `<i class="${i < Login.pin.length ? 'on' : ''}"></i>`).join('')}</div></div>
+        <div class="lg-pin"><span>${Login.mode === 'newpin' ? '새 비밀번호 (숫자 6개)' : up ? '비밀번호 만들기 (숫자 6개)' : '비밀번호'}</span><div class="pin-dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < Login.pin.length ? 'on' : ''}"></i>`).join('')}</div></div>
         <div class="keypad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `<button class="kp ${k === 'ok' ? 'kp-ok' : k === 'del' ? 'kp-del' : ''}" data-act="${k === 'ok' ? 'loginGo' : 'loginKey'}" data-k="${k}">${k === 'del' ? '⌫' : k === 'ok' ? (up ? '시작!' : '입장') : k}</button>`).join('')}</div>
         ${up && Auth.hasOldSave() ? '<label class="toggle lg-old"><input type="checkbox" id="lgOld" checked> 이 기기에 있던 예전 기록으로 시작하기</label>' : ''}
         <p class="login-msg ${Login.msg ? 'show' : ''}">${esc(Login.msg)}</p>
@@ -2476,15 +2480,33 @@ function renderPetVisual(pet, opt = {}) {
   function loginKey(k) {
     readLoginInputs();
     if (k === 'del') Login.pin = Login.pin.slice(0, -1);
-    else if (/^\d$/.test(k) && Login.pin.length < 4) Login.pin += k;
+    else if (/^\d$/.test(k) && Login.pin.length < 6) Login.pin += k;
     Login.msg = '';
     renderLogin();
-    if (Login.pin.length === 4 && /^\d$/.test(k)) setTimeout(loginGo, 160);
+    if (Login.pin.length === 6 && /^\d$/.test(k)) setTimeout(loginGo, 160);
+    else if (Login.mode === 'in' && Login.pin.length === 4 && /^\d$/.test(k)) legacyTry(Login.pin);
+  }
+  // 예전 4자리 계정: 4자리까지 눌렀을 때 조용히 맞춰 보고, 맞으면 새 6자리 단계로
+  async function legacyTry(p) {
+    if (Login.busy) return;
+    const r = await Auth.login({ cls: Login.cls, no: Login.no, pin: p });
+    if (!r.ok || Login.mode !== 'in' || Login.pin.length === 6) return;
+    Login.mode = 'newpin'; Login.oldPin = p; Login.pin = ''; Login.msg = ''; renderLogin();
   }
   async function loginGo() {
     if (Login.busy) return;
     readLoginInputs();
     if (Login.mode === 'tin' || Login.mode === 'tup') { teacherGo(); return; }
+    if (Login.mode === 'newpin') {
+      if (!/^\d{6}$/.test(Login.pin)) { Login.msg = LOGIN_MSG.pin; renderLogin(); return; }
+      Login.busy = true; const np = Login.pin;
+      const c = await Auth.changePin(Login.oldPin, np);
+      Login.busy = false;
+      if (!c.ok) { Login.msg = LOGIN_MSG.pin; Login.pin = ''; renderLogin(); return; }
+      if (MATE && mateLink && String(Login.no) === String(mateLink.no)) { MATE.setKey('egg', np); mateLink = null; }
+      Login.mode = 'in'; Login.oldPin = ''; Login.pin = '';
+      startGame(); return;
+    }
     const up = Login.mode === 'up';
     Login.busy = true;
     const pinUsed = Login.pin;
@@ -2494,6 +2516,7 @@ function renderPetVisual(pet, opt = {}) {
       ? await Auth.signup({ cls: Login.cls, no: Login.no, name: Login.name, pin: Login.pin, useOld: !!(old && old.checked) })
       : await Auth.login({ cls: Login.cls, no: Login.no, pin: Login.pin });
     Login.busy = false;
+    if (r.ok && r.needNew) { Login.mode = 'newpin'; Login.oldPin = pinUsed; Login.pin = ''; Login.msg = ''; renderLogin(); return; }
     if (r.ok && MATE && mateLink && !up && String(Login.no) === String(mateLink.no)) { MATE.setKey('egg', pinUsed); mateLink = null; }
     if (!r.ok) {
       Login.msg = LOGIN_MSG[r.reason] || '다시 해 볼까요?';
@@ -2696,23 +2719,22 @@ function renderPetVisual(pet, opt = {}) {
     paintLogin(root, loginArt() || '<div class="login-bg"></div>', `
       <div class="login-box t-login">
         <div class="login-logo"><h1>${logoImg()}</h1><p>🧑‍🏫 선생님</p></div>
-        <div class="seg login-seg"><button class="${up ? '' : 'on'}" data-act="loginMode" data-v="tin">선생님 로그인</button><button class="${up ? 'on' : ''}" data-act="loginMode" data-v="tup">선생님 계정 만들기</button></div>
+        ${BAN.home ? `<div class="seg login-seg"><button class="${up ? '' : 'on'}" data-act="loginMode" data-v="tin">선생님 로그인</button><button class="${up ? 'on' : ''}" data-act="loginMode" data-v="tup">선생님 계정 만들기</button></div>` : ''}
         <label class="lg-f"${BAN.home ? '' : ' style="display:none"'}><span>학급 코드${up ? ' (학생들이 로그인할 때 쓰는 이름)' : ''}</span><input id="lgCls" maxlength="20" autocomplete="off" placeholder="예) 5학년2반" value="${esc(Login.cls)}"${BAN.home ? '' : ' readonly'}></label>
-        ${up ? `<label class="lg-f"><span>선생님 이름</span><input id="lgTName" maxlength="12" autocomplete="off" placeholder="예) 김선생님" value="${esc(Login.tname || '')}"></label>` : ''}
-        <label class="lg-f"><span>비밀번호${up ? ' (4글자 이상, 영어·숫자 모두 가능)' : ''}</span><input id="lgPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
-        ${up ? '<label class="lg-f"><span>비밀번호 한 번 더</span><input id="lgPw2" type="password" autocomplete="new-password"></label>' : ''}
+        <label class="lg-f"><span>비밀번호${up ? ' (숫자 6자리)' : ''}</span><input id="lgPw" type="password" inputmode="numeric" maxlength="6" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+        ${up ? '<label class="lg-f"><span>비밀번호 한 번 더</span><input id="lgPw2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' : ''}
         <p class="login-msg ${Login.msg ? 'show' : ''}">${esc(Login.msg)}</p>
         <button class="btn wide" data-act="loginGo">${up ? '계정 만들고 교사 화면 열기' : '교사 화면 열기'}</button>
         <div class="login-foot"><span class="cloud ${cs}">${cs === 'on' ? '🟢 온라인 저장 켜짐' : '💾 이 기기에 저장돼요'}</span><button class="lg-teacher" data-act="loginMode" data-v="in">← 학생 로그인</button></div>
       </div>`);
-    setTimeout(() => { const el = !Login.cls ? $('#lgCls') : up && !Login.tname ? $('#lgTName') : $('#lgPw'); if (el && !UI.modal) el.focus(); }, 30);
+    setTimeout(() => { const el = !Login.cls ? $('#lgCls') : $('#lgPw'); if (el && !UI.modal) el.focus(); }, 30);
   }
   async function teacherGo() {
     if (Login.busy) return;
     const up = Login.mode === 'tup';
     const pw = ($('#lgPw') || {}).value || '', pw2 = ($('#lgPw2') || {}).value || '';
     Login.busy = true;
-    const r = up ? await Auth.teacherSignup({ cls: Login.cls, name: Login.tname, pw, pw2 }) : await Auth.teacherLogin({ cls: Login.cls, pw });
+    const r = up ? await Auth.teacherSignup({ cls: Login.cls, name: '선생님', pw, pw2 }) : await Auth.teacherLogin({ cls: Login.cls, pw });
     Login.busy = false;
     if (!r.ok) {
       Login.msg = LOGIN_MSG[r.reason] || '다시 해 볼까요?';
@@ -2880,7 +2902,7 @@ function renderPetVisual(pet, opt = {}) {
       body = `<div class="tdash-2col"><div class="card"><h3>📝 우리 반 학생 한꺼번에 만들기</h3>
           <p class="note">한 줄에 한 명씩 <b>번호 이름</b>을 적어 주세요. (엑셀·나이스에서 복사해 붙여넣어도 돼요) 이미 있는 번호는 건너뛰어요.</p>
           <div class="field"><textarea id="rosterBox" style="min-height:180px" placeholder="1 김민수&#10;2 이지아&#10;3 박하늘"></textarea></div>
-          <div class="row"><span class="note">시작 비밀번호</span><input id="rosterPin" class="pin-in" inputmode="numeric" maxlength="4" value="0000"><button class="btn" data-act="tRoster">👥 계정 만들기</button></div>
+          <div class="row"><span class="note">시작 비밀번호</span><input id="rosterPin" class="pin-in" inputmode="numeric" maxlength="6" value="000000"><button class="btn" data-act="tRoster">👥 계정 만들기</button></div>
           </div>
         <div class="card tdash-guide"><h3>🧒 학생은 이렇게 들어와요</h3>
           <ol><li>로그인 화면에서 <b>학급 코드</b> <span class="chip">${esc(t.cls)}</span> 입력</li><li>자기 <b>번호</b> 입력</li><li>시작 비밀번호(기본 <b>0000</b>) 누르고 시작</li><li>⚙️설정 → 🔑 비밀번호 바꾸기에서 자기 비밀번호로 바꾸기</li></ol>
