@@ -2388,6 +2388,7 @@ function renderPetVisual(pet, opt = {}) {
     Login.mode = last && last.cls ? 'in' : 'up';
     let dcls = ''; try { dcls = localStorage.getItem('eggMaster_defaultClass') || ''; } catch (e) { dcls = ''; }
     Login.cls = last && last.cls ? last.cls : (dcls || CONFIG.DEFAULT_CLASS || '');
+    if (!BAN.home) Login.cls = BAN.key;   // 다른 학교 반: 학급 코드는 주소의 반
     Login.no = last ? String(last.no) : '';
     Login.name = ''; Login.pin = ''; Login.msg = '';
     let root = $('#loginRoot');
@@ -2458,7 +2459,7 @@ function renderPetVisual(pet, opt = {}) {
         <div class="login-logo"><h1>${logoImg()}</h1></div>
         <div class="seg login-seg"><button class="${up ? '' : 'on'}" data-act="loginMode" data-v="in">로그인</button><button class="${up ? 'on' : ''}" data-act="loginMode" data-v="up">처음이에요</button></div>
         <div class="login-grid">
-          <label class="lg-f"><span>학급 코드</span><input id="lgCls" maxlength="20" autocomplete="off" placeholder="예) 5학년2반" value="${esc(Login.cls)}"></label>
+          <label class="lg-f"><span>학급 코드</span><input id="lgCls" maxlength="20" autocomplete="off" placeholder="예) 5학년2반" value="${esc(Login.cls)}"${BAN.home ? '' : ' readonly'}></label>
           <label class="lg-f lg-no"><span>번호</span><input id="lgNo" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="3" value="${esc(Login.no)}"></label>
           ${up ? `<label class="lg-f lg-name"><span>이름</span><input id="lgName" maxlength="12" autocomplete="off" placeholder="게임에서 쓸 이름" value="${esc(Login.name)}"></label>` : ''}
         </div>
@@ -2696,7 +2697,7 @@ function renderPetVisual(pet, opt = {}) {
       <div class="login-box t-login">
         <div class="login-logo"><h1>${logoImg()}</h1><p>🧑‍🏫 선생님</p></div>
         <div class="seg login-seg"><button class="${up ? '' : 'on'}" data-act="loginMode" data-v="tin">선생님 로그인</button><button class="${up ? 'on' : ''}" data-act="loginMode" data-v="tup">선생님 계정 만들기</button></div>
-        <label class="lg-f"><span>학급 코드${up ? ' (학생들이 로그인할 때 쓰는 이름)' : ''}</span><input id="lgCls" maxlength="20" autocomplete="off" placeholder="예) 5학년2반" value="${esc(Login.cls)}"></label>
+        <label class="lg-f"><span>학급 코드${up ? ' (학생들이 로그인할 때 쓰는 이름)' : ''}</span><input id="lgCls" maxlength="20" autocomplete="off" placeholder="예) 5학년2반" value="${esc(Login.cls)}"${BAN.home ? '' : ' readonly'}></label>
         ${up ? `<label class="lg-f"><span>선생님 이름</span><input id="lgTName" maxlength="12" autocomplete="off" placeholder="예) 김선생님" value="${esc(Login.tname || '')}"></label>` : ''}
         <label class="lg-f"><span>비밀번호${up ? ' (4글자 이상, 영어·숫자 모두 가능)' : ''}</span><input id="lgPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
         ${up ? '<label class="lg-f"><span>비밀번호 한 번 더</span><input id="lgPw2" type="password" autocomplete="new-password"></label>' : ''}
