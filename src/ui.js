@@ -2344,7 +2344,14 @@ function renderPetVisual(pet, opt = {}) {
     if (!storageOK) setTimeout(() => toast('⚠️ 이 화면에서는 자동 저장이 안 돼요. 설정 → 저장 코드로 백업하세요', 'bad', 5000), 800);
     showLogin();
     if (Auth.hasCloud()) Auth.connect().then(() => { if ($('#loginRoot')) renderLogin(); });
-    if (MATE) mateEgg();
+    if (MATE) mateEgg(); else if (MATE_T) mateTeach();
+  }
+  /* 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억 */
+  async function mateTeach() {
+    const t = MATE_T.teacher(); Login.mode = 'tin'; Login.cls = (t && t.grade || 5) + '-' + (t && t.cls || 2); Login.msg = ''; renderLogin();
+    if (Auth.hasCloud()) { try { await Promise.race([Auth.connect(), new Promise(r => setTimeout(r, 12000))]); } catch (e) { } }
+    renderLogin();
+    const k = MATE_T.tKey('egg'), p = $('#lgPw'); if (/^\d{6}$/.test(k || '') && p) { p.value = k; teacherGo(); }
   }
   /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감(학급 5-2).
      이미 계정이 있으면 처음 한 번만 원래 비밀번호 4자리 → 그다음부터 자동 */
@@ -2378,6 +2385,7 @@ function renderPetVisual(pet, opt = {}) {
   /* ---------------- 로그인 ---------------- */
   const Login = { mode: 'in', cls: '', no: '', name: '', pin: '', msg: '', busy: false };
   const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
+  const MATE_T = (() => { try { const B = window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE; if (B && B.teacher && B.teacher()) return B; } catch (e) { } return null; })();
   let mateLink = null;
   const LOGIN_MSG = {
     cls: '학급 코드를 적어 주세요', no: '번호(1~99)를 적어 주세요', name: '이름을 적어 주세요', pin: '비밀번호 숫자 6개를 눌러 주세요', pw6: '비밀번호는 숫자 6자리예요',
@@ -2743,6 +2751,7 @@ function renderPetVisual(pet, opt = {}) {
       return;
     }
     Login.msg = '';
+    if (MATE_T) MATE_T.setTKey('egg', pw);
     const root = $('#loginRoot'); if (root) root.remove();
     UI.tTab = 'students'; UI.rosterResult = null;
     openTeacherDash();
