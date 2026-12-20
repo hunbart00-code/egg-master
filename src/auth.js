@@ -69,7 +69,7 @@ const Auth = (() => {
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
   };
   const cleanCls = c => String(c || '').trim().replace(/[\/.#$\[\]\s]+/g, '').slice(0, 20);
-  const cleanNo = n => { const v = parseInt(String(n || '').replace(/\D/g, ''), 10); return v >= 1 && v <= 99 ? v : 0; };
+  const cleanNo = n => { const v = parseInt(String(n || '').replace(/\D/g, ''), 10); return v >= 1 && v <= 30 ? v : 0; };   // 12/20 반마다 1~30번
   const TEST_NO = 0;                              // 선생님 게임 테스트용 번호
   const keyOf = (cls, no) => cls + '|' + no;
   const saveKey = (cls, no) => `eggMaster_save_${cls}_${no}`;
