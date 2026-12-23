@@ -402,7 +402,7 @@ claude mcp add --transport http pixellab https://api.pixellab.ai/mcp --header "A
   배틀·보스·대결에서는 같은 문제가 4지선다. 듣기는 `speechSynthesis`(en-US, 0.8배) — 문제가 뜰 때 한 번 자동(`autoSay`), 🔊 단추로 다시. `UIX.qText/say/autoSay`.
 - **5-2 넣음**(천재 함순애, T셀파 목차): L5 I'd Like Fried Rice · L6 What Will You Do This Summer? · L7 I Visited My Uncle in Jeju-do · L8 How Much Are the Shoes? —
   낱말(`EXTRA5` '음식 주문/맛/여름 계획/지난 일/물건 사기(5-2)', 단계 15)·문장 20개(단계 20). 학급 퀴즈 설정의 단계는 그대로(새 단계 번호 없음).
-  지금 1555문제: 보통 1052 + 듣기 230 + 철자 213 + 문장 순서 70.
+  지금 1917문제(12/23 교과서 1~12단원 낱말·표현 추가, 예전 1555문제는 글이 그대로라 푼 기록 유지).
 - **마스터 단계**: 세 번 연속 맞힌 '외운 문제'(`s.qmM`) 20개마다 1단계(`s.masterLv`), 오를 때 보석 40·열쇠 1(`emit('master')` → 금색 알림).
   모든 월드를 열면 퀴즈 아래 길이 '마스터 n단계까지 외울 문제 n개'로 바뀜(그 전엔 월드 길 옆에 ⭐n). 업적·칭호 a_ms1/5/10/30/60. 교사 상세에 외운 문제·마스터 단계·본 문제.
 - 검사: `node test/engine.test.js`(문제 기억·마스터 포함) · `python3 test/newq_shot.py [가로 세로 접두어]`(듣기·철자·문장 카드·마스터 캡처) → shots/newq/.
